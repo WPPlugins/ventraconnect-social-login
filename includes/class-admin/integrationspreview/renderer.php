@@ -1,0 +1,52 @@
+<?php
+namespace VentraConnect\SocialLogin\Admin\IntegrationsPreview;
+
+if ( ! defined( 'ABSPATH' ) ) { exit; }
+
+/** Echo integrations preview markup. */
+class Renderer {
+	/**
+	 * @param array<string,mixed> $context
+	 */
+	public static function renderMarkup( array $context ): void {
+		$title       = isset( $context['title'] ) ? (string) $context['title'] : '';
+		$description = isset( $context['description'] ) ? (string) $context['description'] : '';
+		$items       = isset( $context['items'] ) && is_array( $context['items'] ) ? $context['items'] : [];
+	$locked_note = isset( $context['locked_note'] ) ? (string) $context['locked_note'] : '';
+		$upsell      = isset( $context['upsell'] ) && is_array( $context['upsell'] ) ? $context['upsell'] : [];
+
+		echo '<div class="wsc-card wsc-locked">';
+		if ( $title ) {
+			echo '<h3>' . esc_html( $title ) . '</h3>';
+		}
+		if ( $description ) {
+			echo '<p class="wsc-muted">' . esc_html( $description ) . '</p>';
+		}
+		if ( ! empty( $items ) ) {
+			echo '<ul class="wsc-integration-preview">';
+			foreach ( $items as $slug => $item ) {
+				$meta = isset( $item['meta'] ) && is_array( $item['meta'] ) ? $item['meta'] : [];
+				$name = isset( $meta['name'] ) ? (string) $meta['name'] : ucfirst( (string) $slug );
+				$desc = isset( $meta['description'] ) ? (string) $meta['description'] : '';
+				$places = isset( $meta['places'] ) && is_array( $meta['places'] ) ? $meta['places'] : [];
+				echo '<li>';
+				echo '<strong>' . esc_html( $name ) . '</strong>';
+				if ( $desc ) {
+					echo '<p class="wsc-small">' . esc_html( $desc ) . '</p>';
+				}
+				if ( ! empty( $places ) ) {
+					echo '<p class="wsc-tiny wsc-muted">';
+					echo esc_html__( 'Supports:', 'ventraconnect-social-login' ) . ' ';
+					echo esc_html( implode( ', ', array_map( 'ucfirst', array_keys( $places ) ) ) );
+					echo '</p>';
+				}
+				echo '</li>';
+			}
+			echo '</ul>';
+		}
+		if ( $locked_note ) {
+			echo '<p class="wsc-muted">' . esc_html( $locked_note ) . '</p>';
+		}
+		echo '</div>';
+	}
+}
