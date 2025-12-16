@@ -4,7 +4,7 @@
  * Description: One-click login with 15+ popular social networks - Google, Facebook, X (Twitter), LinkedIn, Reddit, Discord, and more.
  * Author: Fahad Aslam
  * Author URI: https://wpventra.com
- * Version: 1.0.0
+ * Version: 1.0.1
  * Requires at least: 6.2
  * Tested up to: 6.8
  * Requires PHP: 7.4
@@ -27,7 +27,7 @@ add_filter( 'plugin_action_links_' . plugin_basename(__FILE__), function( $links
 
 // Core constants.
 if ( ! defined( 'VENTRACONNECT_SL_VERSION' ) ) {
-    define( 'VENTRACONNECT_SL_VERSION', '1.0.0' );
+    define( 'VENTRACONNECT_SL_VERSION', '1.0.1' );
 }
 if ( ! defined( 'VENTRACONNECT_SL_PLUGIN_FILE' ) ) {
     define( 'VENTRACONNECT_SL_PLUGIN_FILE', __FILE__ );
@@ -186,7 +186,6 @@ add_action( 'plugins_loaded', function(){
 add_action( 'ventraconnect_sl_purge_tokens_daily', function(){
     do_action( 'ventraconnect_sl_ext_purge_tokens' );
 } );
-
 
 
 

@@ -595,7 +595,7 @@ class OAuth {
         } elseif ( isset( $state_data['redirect'] ) && is_string( $state_data['redirect'] ) ) {
             $state_redirect = esc_url_raw( $state_data['redirect'] );
         }
-        if ( $state_redirect ) {
+        if ( $state_redirect && empty( $redirect_to ) ) {
             // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Redirect target originates from signed state payload; stored for downstream consumers.
             $_REQUEST['redirect_to'] = $state_redirect;
         }
@@ -731,11 +731,30 @@ class OAuth {
         // Priority: request param -> stored state -> admin default (login/register) -> referer -> Woo My Account -> home
         $prevent   = isset( $settings['prevent_external_override'] ) ? (bool) $settings['prevent_external_override'] : true;
         $home_host = wp_parse_url( home_url(), PHP_URL_HOST );
-        $is_internal = function( $url ) use ( $home_host ) {
-            if ( empty( $url ) ) { return false; }
+        $site_host = wp_parse_url( site_url(), PHP_URL_HOST );
+
+        $norm_host = function( $h ) {
+            $h = strtolower( (string) $h );
+            return ( 0 === strpos( $h, 'www.' ) ) ? substr( $h, 4 ) : $h;
+        };
+
+        $is_internal = function( $url ) use ( $home_host, $site_host, $norm_host ) {
+            if ( empty( $url ) ) {
+                return false;
+            }
+
             $parts = wp_parse_url( (string) $url );
-            if ( ! is_array( $parts ) || empty( $parts['host'] ) ) { return true; }
-            return ( strtolower( (string) $parts['host'] ) === strtolower( (string) $home_host ) );
+
+            // Relative URLs are internal
+            if ( ! is_array( $parts ) || empty( $parts['host'] ) ) {
+                return true;
+            }
+
+            $host = $norm_host( $parts['host'] );
+            $home = $norm_host( $home_host );
+            $site = $norm_host( $site_host );
+
+            return ( $host === $home || $host === $site );
         };
         $blacklist = isset( $settings['redirect_blacklist'] ) && is_array( $settings['redirect_blacklist'] ) ? $settings['redirect_blacklist'] : [];
         $is_blocked = function( $url ) use ( $blacklist ) {
@@ -779,14 +798,17 @@ class OAuth {
         }
 
         // Admin-configured defaults (per-login/register)
-        // NOTE: Use is_new_user to determine which redirect URL to apply
+        // NOTE:
         // - If user was just created (is_new_user = true), use redirect_default_register
         // - If existing user logged in (is_new_user = false), use redirect_default_login
-        $context_key = $is_new_user ? 'redirect_default_register' : 'redirect_default_login';
-        $default_setting = isset( $settings[ $context_key ] ) ? (string) $settings[ $context_key ] : '';
-        if ( ! empty( $default_setting ) ) {
+        //
+        // BUT only when there is no explicit redirect from shortcode / state / request.
+        $has_explicit_override = ! empty( $redirect_to );
+        $context_key           = $is_new_user ? 'redirect_default_register' : 'redirect_default_login';
+        $default_setting       = isset( $settings[ $context_key ] ) ? (string) $settings[ $context_key ] : '';
+
+        if ( ! $has_explicit_override && ! empty( $default_setting ) ) {
             if ( ! $prevent || ( $is_internal( $default_setting ) && ! $is_blocked( $default_setting ) ) ) {
-                // Force admin default as top priority
                 $redirect_to = $default_setting;
             }
         }
@@ -863,7 +885,5 @@ class OAuth {
         return array_values( array_unique( $hosts ) );
     }
 }
-
-
 
 

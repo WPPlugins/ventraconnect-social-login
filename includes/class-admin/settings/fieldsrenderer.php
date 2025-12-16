@@ -253,8 +253,8 @@ example.com/unwanted">
 									<?php echo esc_html__( "You can insert social login buttons anywhere with this shortcode. Use providers='all' to display all active providers, or list a subset like providers='google,facebook'.", 'ventraconnect-social-login' ); ?>
 								</p>
 								<div class="description wsc-small" style="margin-top:6px;">
-									<div><code>[ventraconnect_sl_social_login providers="all" context="login"]</code></div>
-									<div><code>[ventraconnect_sl_social_login providers="google,facebook" context="checkout"]</code></div>
+									<div><code>[ventraconnect_sl_social_login providers="all"]</code></div>
+								<div><code>[ventraconnect_sl_social_login providers="google,facebook"]</code></div>
 									<div><code>[ventraconnect_sl_social_login redirect_to="/my-account/"]</code></div>
 								</div>
 							</td>
