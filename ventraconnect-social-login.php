@@ -4,7 +4,7 @@
  * Description: One-click login with 15+ popular social networks - Google, Facebook, X (Twitter), LinkedIn, Reddit, Discord, and more.
  * Author: Fahad Aslam
  * Author URI: https://wpventra.com
- * Version: 1.0.1
+ * Version: 1.0.2
  * Requires at least: 6.2
  * Tested up to: 6.8
  * Requires PHP: 7.4

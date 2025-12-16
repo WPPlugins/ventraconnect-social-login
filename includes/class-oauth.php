@@ -27,6 +27,42 @@ class OAuth {
     );
 
     /**
+     * Ensure core provider classes are loaded even if the autoloader fails.
+     */
+    private static function ensure_providers_loaded(): void {
+        // If key provider classes already exist, assume autoloading is working.
+        if (
+            class_exists( \VentraConnect\SocialLogin\Providers\Facebook::class )
+            && class_exists( \VentraConnect\SocialLogin\Providers\Google::class )
+        ) {
+            return;
+        }
+
+        $dir   = __DIR__ . '/providers/';
+        $files = array(
+            'abstract-provider.php',
+            'capabilities.php',
+            'normalizer.php',
+            'registry.php',
+            'class-provider-facebook.php',
+            'class-provider-google.php',
+            'class-provider-generic.php',
+            'class-provider-line.php',
+            'class-provider-reddit.php',
+            'class-provider-tiktok.php',
+            'class-provider-twitch.php',
+            'class-provider-twitter.php',
+        );
+
+        foreach ( $files as $file ) {
+            $path = $dir . $file;
+            if ( file_exists( $path ) ) {
+                require_once $path;
+            }
+        }
+    }
+
+    /**
      * Store the most recent state verification error.
      */
     private static function set_last_state_error( string $code = '', string $message = '', array $context = array() ): void {
@@ -84,6 +120,8 @@ class OAuth {
      * Build provider instance by slug.
      */
     public static function provider( $slug ) {
+        self::ensure_providers_loaded();
+
         $all = (array) get_option( 'ventraconnect_sl_provider_creds', [] );
         if ( empty( $all ) ) {
             // Back-compat: read from settings if not yet migrated
@@ -885,5 +923,4 @@ class OAuth {
         return array_values( array_unique( $hosts ) );
     }
 }
-
 

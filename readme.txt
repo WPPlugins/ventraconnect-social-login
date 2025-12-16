@@ -4,7 +4,7 @@ Tags: social login, wordpress login, login with google, oauth login, passwordles
 Requires at least: 6.2
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 1.0.1
+Stable tag: 1.0.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -211,6 +211,9 @@ Each provider has its own Terms of Service and Privacy Policy. You are responsib
 4. Providers settings screen to enable and configure social providers. 
 
 == Changelog ==
+
+= 1.0.2 =
+* Fix: Prevent rare "Class VentraConnect\SocialLogin\Providers\Facebook not found" fatal on some hosting environments.
 
 = 1.0.1 =
 * Fix: Shortcode `redirect_to` parameter is now respected and no longer overridden by the global redirect setting.
