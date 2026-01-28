@@ -1,159 +1,167 @@
 <?php
 namespace VentraConnect\SocialLogin;
 
-if ( ! defined( 'ABSPATH' ) ) {
+if (!defined('ABSPATH')) {
     exit;
 }
 
 /**
- * Shortcode: [ventraconnect_sl_social_login]
+ * Free shortcode: [ventraconnect_sl_social_login]
  * Usage:
  *  - [ventraconnect_sl_social_login providers="all"]
- *  - [ventraconnect_sl_social_login providers="google,facebook" context="checkout"]
+ *  - [ventraconnect_sl_social_login providers="google,facebook"]
  *  - [ventraconnect_sl_social_login redirect_to="/my-account/"]
  */
-class Shortcodes {
-
+class Shortcodes
+{
     /**
-     * Current shortcode-level redirect target, if any.
-     *
-     * We keep this as a simple global for the current render call, rather than
-     * trying to match contexts between Shortcodes and Buttons.
+     * Redirect target for the current shortcode render.
      *
      * @var string
      */
-    private static $current_redirect_to = '';
+    protected static $current_redirect_to = '';
 
-    public static function init() {
-        // Register on init so this plugin's registration overrides any prior registration from external add-ons.
+    public static function init()
+    {
+        // Register on init so Free overrides any prior registration from Pro.
         add_action(
             'init',
             function () {
-                add_shortcode( 'ventraconnect_sl_social_login', [ __CLASS__, 'handle' ] );
+                add_shortcode(
+                    'ventraconnect_sl_social_login',
+                    array(__CLASS__, 'handle')
+                );
+
+                add_filter(
+                    'ventraconnect_sl_oauth_state_extra',
+                    array(__CLASS__, 'filter_state_extra'),
+                    10,
+                    3
+                );
             },
             20
         );
-
-        // Let shortcode-level redirect_to (and context) flow into OAuth state extras.
-        add_filter( 'ventraconnect_sl_oauth_state_extra', [ __CLASS__, 'filter_state_extra' ], 10, 3 );
     }
 
     /**
      * Render shortcode output.
-     *
-     * @param array $atts Shortcode attributes.
-     * @return string
      */
-    public static function handle( $atts = [] ) {
+    public static function handle($atts = [])
+    {
+        // If user is logged in, render a contextual identity message instead of buttons
+        if (is_user_logged_in()) {
+            $uid = get_current_user_id();
+            $provider = '';
+            if ($uid > 0 && class_exists(__NAMESPACE__ . '\\User_Links')) {
+                $provider = (string) \VentraConnect\SocialLogin\Admin\Settings\Persistence::getUserMeta($uid, User_Links::META_PRIMARY, true, '');
+                $provider = sanitize_key($provider);
+            }
+            if ('' !== $provider) {
+                // Prefer Woo helper renderer if available for consistent visuals
+                if (class_exists('\\VentraConnect\\SocialLogin\\Modules\\WooCommerce\\VCS_WC') && method_exists('\\VentraConnect\\SocialLogin\\Modules\\WooCommerce\\VCS_WC', 'render_logged_in_via_provider')) {
+                    return \VentraConnect\SocialLogin\Modules\WooCommerce\VCS_WC::render_logged_in_via_provider($provider);
+                }
+                // Fallback: simple message with optional icon URL from Buttons icon resolver
+                $icon_url = '';
+                if (class_exists(__NAMESPACE__ . '\\Buttons')) {
+                    $src = Buttons::resolve_icon_source($provider, 'compact', 'light');
+                    if (is_array($src) && !empty($src['url'])) {
+                        $icon_url = (string) $src['url'];
+                    }
+                }
+                $name = ucfirst($provider);
+                $img = $icon_url !== '' ? '<img src="' . esc_url($icon_url) . '" alt="' . esc_attr($name) . '" class="vcs-provider-icon" /> ' : '';
+                return '<div class="vcs-logged-in-msg">' . $img . '<span>' . esc_html__("You're logged in via", 'ventraconnect-social-login') . ' <strong>' . esc_html($name) . '</strong>.</span></div>';
+            }
+            return '<div class="vcs-logged-in-msg"><span>' . esc_html__("You're logged in.", 'ventraconnect-social-login') . '</span></div>';
+        }
+
         $atts = shortcode_atts(
-            [
-                'providers'   => '',
-                'context'     => 'shortcode',
+            array(
+                'providers' => '',
+                'context' => 'shortcode',
                 'redirect_to' => '',
                 'show_labels' => 'true',
-            ],
+            ),
             $atts,
             'ventraconnect_sl_social_login'
         );
 
-        $ctx = sanitize_key( (string) $atts['context'] );
-        if ( '' === $ctx ) {
-            $ctx = 'shortcode';
+        // Reset redirect override at the start of each render to avoid leakage between shortcodes.
+        self::$current_redirect_to = '';
+
+        // Normalize context for downstream integrations (e.g. learndash_login).
+        $atts['context'] = sanitize_key((string) $atts['context']);
+
+        $selected = array_filter(array_map('trim', explode(',', (string) $atts['providers'])));
+        if ($selected && count($selected) === 1 && strtolower($selected[0]) === 'all') {
+            $selected = []; // treat as no filter: use all active providers
         }
 
-        // Normalise selected providers.
-        $selected = array_filter(
-            array_map(
-                'trim',
-                explode( ',', (string) $atts['providers'] )
-            )
-        );
-
-        if ( $selected && 1 === count( $selected ) && 'all' === strtolower( $selected[0] ) ) {
-            // Treat "all" as no filter: use all active providers.
-            $selected = [];
+        $settings = (array) \VentraConnect\SocialLogin\Admin\Settings\Persistence::getSettings();
+        $enabled = (array) ($settings['providers'] ?? []); // free stores list of slugs
+        // If a subset is requested, intersect with enabled list
+        if (!empty($selected)) {
+            $sel_lc = array_map('strtolower', $selected);
+            $enabled = array_values(array_filter($enabled, function ($slug) use ($sel_lc) {
+                return in_array(strtolower($slug), $sel_lc, true);
+            }));
         }
-
-        // Load global settings.
-        $settings = (array) get_option( 'ventraconnect_sl_settings', [] );
-        $enabled  = (array) ( $settings['providers'] ?? [] ); // free version stores list of active provider slugs.
-
-        // If a subset is requested, intersect with enabled list.
-        if ( ! empty( $selected ) ) {
-            $sel_lc = array_map( 'strtolower', $selected );
-            $enabled = array_values(
-                array_filter(
-                    $enabled,
-                    function ( $slug ) use ( $sel_lc ) {
-                        return in_array( strtolower( (string) $slug ), $sel_lc, true );
-                    }
-                )
-            );
-        }
-
-        // Build override settings passed into Buttons renderer.
-        $override              = $settings;
+        // Build override settings for Buttons renderer
+        $override = $settings;
         $override['providers'] = $enabled;
-
-        $show_labels = filter_var( $atts['show_labels'], FILTER_VALIDATE_BOOLEAN );
-        if ( ! $show_labels ) {
-            // Reuse existing compact style if labels are disabled.
+        $show_labels = filter_var($atts['show_labels'], FILTER_VALIDATE_BOOLEAN);
+        if (!$show_labels) {
             $override['button_style'] = 'compact';
         }
-
-        // Store shortcode redirect override for this render so it can be injected into OAuth state.
-        $redir = esc_url_raw( (string) $atts['redirect_to'] );
-        if ( '' !== $redir ) {
-            self::$current_redirect_to = $redir;
+        $redirect_raw = esc_url_raw((string) $atts['redirect_to']);
+        if ('' !== $redirect_raw) {
+            self::$current_redirect_to = $redirect_raw;
         }
 
-        // Render buttons for this context.
-        $buttons = new Buttons( $override );
-
+        $buttons = new Buttons($override);
         ob_start();
-        $buttons->render( $ctx );
+
+        // Surface core "new account blocked" error above shortcode-based login blocks.
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only error code from URL for display.
+        $code = isset( $_GET['ventraconnect_sl_err'] )
+            ? sanitize_text_field( wp_unslash( (string) $_GET['ventraconnect_sl_err'] ) )
+            : '';
+
+        if ('core_new_account_blocked' === $code) {
+            echo '<div class="notice notice-error ventraconnect-sl-message">';
+            echo '<p>' . esc_html__(
+                'You can’t create a new account with social login on this screen. Please register using the site’s sign-up form first, then sign in with your social account.',
+                'ventraconnect-social-login'
+            ) . '</p>';
+            echo '</div>';
+        }
+
+        $buttons->render($atts['context']);
         $html = (string) ob_get_clean();
 
-        // Cleanup global redirect so it doesn't leak into other flows in the same request.
-        if ( '' !== $redir ) {
-            self::$current_redirect_to = '';
-        }
+        // Always clear after rendering.
+        self::$current_redirect_to = '';
 
-        // NOTE: We do NOT append redirect_to to provider URLs here.
-        // Redirect handling is driven entirely by OAuth state for correctness and security.
         return $html;
     }
 
     /**
-     * Inject shortcode-specific redirect_to and context into OAuth state extras.
+     * Inject shortcode-level redirect_to into OAuth state extras.
      *
-     * @param array|string $extras   Existing extras passed by the caller.
-     * @param string       $provider Provider slug.
-     * @param string       $context  Flow context (e.g. "shortcode", "woocommerce_login", etc.).
+     * @param array  $extras   Current state extras.
+     * @param string $provider Provider slug.
+     * @param string $context  Render context.
      * @return array
      */
-    public static function filter_state_extra( $extras, string $provider, string $context ) {
-        if ( ! is_array( $extras ) ) {
-            $extras = [];
+    public static function filter_state_extra($extras, $provider, $context)
+    { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter
+        if (!is_array($extras)) {
+            $extras = array();
         }
-
-        // Ensure context is present in state so callback can reconstruct flow.
-        $ctx = sanitize_key( (string) $context );
-        if ( '' !== $ctx ) {
-            if ( empty( $extras['context'] ) ) {
-                $extras['context'] = $ctx;
-            }
-            if ( empty( $extras['ventraconnect_sl_ctx'] ) ) {
-                $extras['ventraconnect_sl_ctx'] = $ctx;
-            }
-        }
-
-        // If the shortcode set a redirect_to for the current request, and
-        // nothing else has already set redirect_to, inject it into state.
-        if ( '' !== self::$current_redirect_to && empty( $extras['redirect_to'] ) ) {
+        if (!empty(self::$current_redirect_to) && empty($extras['redirect_to'])) {
             $extras['redirect_to'] = self::$current_redirect_to;
         }
-
         return $extras;
     }
 }

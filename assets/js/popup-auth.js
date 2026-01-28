@@ -20,8 +20,10 @@
     function handleAnchor(el) {
         if (!el) { return; }
         var href = el.getAttribute('href');
-        // Let anchors with no-op href be ignored
+        // Let anchors with no-op href or token providers be handled by auth.js modal logic
         if (!href || href === '#') { return; }
+        var provider = el.getAttribute('data-provider') || '';
+        if (provider === 'magic_link' || provider === 'otp_email') { return; }
         // Prevent normal navigation
     try { event && event.preventDefault(); } catch (e) {}
     try { event && event.stopImmediatePropagation(); } catch (e) {}
@@ -59,15 +61,10 @@
             if (typeof d === 'string') {
                 try { d = JSON.parse(d); } catch (e) { return; }
             }
-            if (d && d.type === 'ventraconnect_sl_oauth_result') {
-                if (d.success) {
-                    // Redirect parent if payload contains redirect
-                    if (d.redirect) {
-                        try { window.location.href = d.redirect; } catch (e) { /* ignore */ }
-                    }
-                } else {
-                    // Show a lightweight error toast if available
-                    try { showToast(d.error || 'Authentication failed.'); } catch (e) { /* ignore */ }
+            if (d && d.type === 'vcs_oauth_result') {
+                // Redirect parent if payload contains redirect
+                if (d.redirect) {
+                    try { window.location.href = d.redirect; } catch (e) { /* ignore */ }
                 }
                 // Close any open popup polling
                 try { if (popup && !popup.closed) popup.close(); } catch (e) {}
@@ -88,9 +85,10 @@
         document.addEventListener('mousedown', function(ev){
             var a = findAnchorFromEvent(ev);
                 if (!a) return;
-                // Skip no-op anchors
+                // Skip token providers and no-op anchors so auth.js can open modals
                 var href = a.getAttribute('href');
-                if (!href || href === '#') { return; }
+                var provider = a.getAttribute('data-provider') || '';
+                if (!href || href === '#' || provider === 'magic_link' || provider === 'otp_email') { return; }
                 try { ev.preventDefault(); ev.stopImmediatePropagation(); } catch(e) {}
                 // mark handled to avoid duplicate click handling
                 a.setAttribute('data-vcs-handled', '1');
@@ -99,9 +97,10 @@
         document.addEventListener('touchstart', function(ev){
             var a = findAnchorFromEvent(ev);
             if (!a) return;
-            // Skip no-op anchors
+            // Skip token providers and no-op anchors
             var href = a.getAttribute('href');
-            if (!href || href === '#') { return; }
+            var provider = a.getAttribute('data-provider') || '';
+            if (!href || href === '#' || provider === 'magic_link' || provider === 'otp_email') { return; }
             try { ev.preventDefault(); ev.stopImmediatePropagation(); } catch(e) {}
             a.setAttribute('data-vcs-handled', '1');
             handleAnchor(a);
@@ -116,9 +115,10 @@
                 a.removeAttribute('data-vcs-handled');
                 return;
             }
-            // Skip no-op anchors
+            // Skip token providers and no-op anchors so auth.js can handle them
             var href = a.getAttribute('href');
-            if (!href || href === '#') { return; }
+            var provider = a.getAttribute('data-provider') || '';
+            if (!href || href === '#' || provider === 'magic_link' || provider === 'otp_email') { return; }
             // Fallback: handle click if not already handled
             try { ev.preventDefault(); ev.stopImmediatePropagation(); } catch(e) {}
             handleAnchor(a);

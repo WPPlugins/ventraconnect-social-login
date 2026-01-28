@@ -80,7 +80,7 @@ class Avatar {
             $headers           = [];
             $type              = '';
             $length            = 0;
-            $user_agent        = (string) apply_filters( 'ventraconnect_sl_avatar_http_user_agent', 'Mozilla/5.0 (compatible; VCS-SocialLogin/1.0; +https://wpventra.com/)', $url, $host, $user_id );
+            $user_agent        = (string) apply_filters( 'ventraconnect_sl_avatar_http_user_agent', 'Mozilla/5.0 (compatible; VCS-SocialLogin/1.0; +https://ventraconnect.com)', $url, $host, $user_id );
             $fallback_statuses = (array) apply_filters( 'ventraconnect_sl_avatar_head_fallback_codes', [ 401, 403, 405, 999 ], $url, $host, $user_id );
 
             if ( ! $skip_head ) {

@@ -62,4 +62,3 @@ class Google extends Abstract_Provider {
         ];
     }
 }
-

@@ -3,7 +3,9 @@ namespace VentraConnect\SocialLogin\Admin\IntegrationsPreview;
 
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 
-/** Build context for integrations preview. */
+/**
+ * Build context for integrations preview (moved from Settings::build_integrations_preview_context).
+ */
 class Context {
 	/**
 	 * @param string                   $category
@@ -36,7 +38,7 @@ class Context {
 					'places'      => (array) ( $meta['places'] ?? [] ),
 				],
 				'detected'    => [ 'detected' => false, 'version' => '' ],
-				'status_text' => '',
+				'status_text' => esc_html__( 'Requires Pro', 'ventraconnect-social-login' ),
 			];
 		}
 
@@ -52,9 +54,9 @@ class Context {
 			'items'           => $items,
 			'post_login_note' => (string) ( $group['post_login_note'] ?? '' ),
 			'tab_slug'        => (string) ( $group['tab_slug'] ?? $category ),
-			'locked'          => false,
-			'locked_note'     => '',
-			'upsell'          => [],
+			'locked'          => true,
+			'locked_note'     => esc_html__( 'Upgrade to Pro to edit these settings.', 'ventraconnect-social-login' ),
+			'upsell'          => (array) ( $group['upsell'] ?? [] ),
 		];
 	}
 }

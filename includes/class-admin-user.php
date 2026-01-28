@@ -29,14 +29,36 @@ class Admin_User {
         $current_id   = get_current_user_id();
         $is_own       = ( (int) $user->ID === (int) $current_id );
         $conns        = $links->get_connections( $user->ID );
-        $primary      = (string) get_user_meta( $user->ID, User_Links::META_PRIMARY, true );
-        $last_provider = (string) get_user_meta( $user->ID, 'ventraconnect_sl_last_provider', true );
-        $creds      = (array) get_option( 'ventraconnect_sl_provider_creds', [] );
+        $primary      = (string) \VentraConnect\SocialLogin\Admin\Settings\Persistence::getUserMeta( $user->ID, User_Links::META_PRIMARY, true, '' );
+        $linked_slugs = [];
+        foreach ( $conns as $conn ) {
+            $slug = sanitize_key( $conn['provider'] ?? '' );
+            if ( $slug ) {
+                $linked_slugs[] = $slug;
+            }
+        }
+        $linked_slugs = array_values( array_unique( $linked_slugs ) );
+        $last_provider = (string) \VentraConnect\SocialLogin\Admin\Settings\Persistence::getUserMeta( $user->ID, 'ventraconnect_sl_last_provider', true, '' );
+        $creds      = (array) \VentraConnect\SocialLogin\Admin\Settings\Persistence::getProviderCreds();
         $providers  = array_values( array_filter( array_keys( $creds ), function( $slug ) use ( $creds ) {
             if ( in_array( $slug, User_Links::EPHEMERAL_PROVIDERS, true ) ) { return false; }
             $cred = (array) ( $creds[ $slug ] ?? [] );
             return ! empty( $cred['client_id'] ) && ! empty( $cred['client_secret'] );
         } ) );
+        $settings = (array) \VentraConnect\SocialLogin\Admin\Settings\Persistence::getSettings();
+        $enabled_slugs = array_values(
+            array_filter(
+                (array) ( $settings['providers'] ?? [] ),
+                static function ( $slug ) {
+                    return is_string( $slug ) && '' !== $slug;
+                }
+            )
+        );
+        if ( ! empty( $enabled_slugs ) ) {
+            $providers = array_values( array_intersect( $providers, $enabled_slugs ) );
+        } else {
+            $providers = [];
+        }
 
         echo '<div id="vcs-social-login-section">';
         echo '<h2>' . esc_html__( 'Social Login', 'ventraconnect-social-login' ) . '</h2>';
@@ -67,8 +89,8 @@ class Admin_User {
         }
         echo '</td></tr>';
 
-        $last_sync = (string) get_user_meta( $user->ID, 'ventraconnect_sl_last_profile_sync', true );
-        $last_fields = (array) get_user_meta( $user->ID, 'ventraconnect_sl_last_sync_fields', true );
+        $last_sync = (string) \VentraConnect\SocialLogin\Admin\Settings\Persistence::getUserMeta( $user->ID, 'ventraconnect_sl_last_profile_sync', true, '' );
+        $last_fields = (array) \VentraConnect\SocialLogin\Admin\Settings\Persistence::getUserMeta( $user->ID, 'ventraconnect_sl_last_sync_fields', true, [] );
         $field_map = [
             'display_name' => __( 'Display name', 'ventraconnect-social-login' ),
             'first_name'   => __( 'First name', 'ventraconnect-social-login' ),
@@ -114,14 +136,34 @@ class Admin_User {
         } elseif ( ! $is_own ) {
             echo '<span class="description">' . esc_html__( 'Only the account owner can link or unlink providers here.', 'ventraconnect-social-login' ) . '</span>';
         } else {
-            foreach ( $providers as $slug ) {
+            $available_providers = array_values( array_filter( $providers, function( $slug ) use ( $linked_slugs ) {
+                return ! in_array( sanitize_key( $slug ), $linked_slugs, true );
+            } ) );
+
+            if ( empty( $available_providers ) ) {
+                echo '<span class="description">' . esc_html__( 'All configured providers are already linked to this account.', 'ventraconnect-social-login' ) . '</span>';
+            }
+
+            $settings    = (array) \VentraConnect\SocialLogin\Admin\Settings\Persistence::getSettings();
+            $use_popup   = ! empty( $settings['use_popup_oauth'] );
+            $profile_url = admin_url( 'profile.php' );
+            foreach ( $available_providers as $slug ) {
                 $prov = OAuth::provider( $slug );
                 if ( ! $prov ) { continue; }
-                $state = OAuth::generate_state( $slug, [ 'return' => admin_url( 'profile.php' ) ] );
+                $state_extra = [
+                    'return'               => $profile_url,
+                    // Ensure link flows return to the current profile page.
+                    'redirect_to'          => $profile_url,
+                    'ventraconnect_sl_ctx' => 'wp_profile',
+                ];
+                if ( $use_popup ) {
+                    $state_extra['ventraconnect_sl_popup'] = 1;
+                }
+                $state = OAuth::generate_state( $slug, $state_extra );
                 $auth  = $prov->get_auth_url( $state, OAuth::redirect_uri( $slug ) );
                 $icon  = defined( 'VENTRACONNECT_SL_PLUGIN_URL' ) ? VENTRACONNECT_SL_PLUGIN_URL . 'assets/img/provider-icons/' . $slug . '.svg' : '';
                 $has_icon = $icon && file_exists( VENTRACONNECT_SL_PLUGIN_DIR . 'assets/img/provider-icons/' . $slug . '.svg' );
-                echo '<a class="button" style="margin-right:6px;display:inline-flex;align-items:center;gap:6px;" href="' . esc_url( $auth ) . '">';
+                echo '<a class="button" data-provider="' . esc_attr( $slug ) . '" style="margin-right:6px;display:inline-flex;align-items:center;gap:6px;" href="' . esc_url( $auth ) . '">';
                 if ( $has_icon ) { echo '<img alt="" src="' . esc_url( $icon ) . '" width="16" height="16">'; }
                 echo esc_html( sprintf(
                     /* translators: 1: Provider label. */
@@ -169,21 +211,30 @@ class Admin_User {
             wp_enqueue_script( 'jquery' );
             wp_enqueue_script( 'jquery-ui-sortable' );
             wp_enqueue_script( 'wsc-admin', VENTRACONNECT_SL_PLUGIN_URL . 'assets/js/admin.js', [ 'jquery', 'jquery-ui-sortable' ], defined( 'VENTRACONNECT_SL_VERSION' ) ? VENTRACONNECT_SL_VERSION : '1.0', true );
-            wp_localize_script( 'wsc-admin', 'VENTRACONNECT_SL_ADMIN', [
+            wp_localize_script( 'wsc-admin', 'VCS_ADMIN', [
                 'ajax_url' => admin_url( 'admin-ajax.php' ),
-                'nonce'    => wp_create_nonce( 'ventraconnect_sl_provider_order' ),
+                'provider_order_nonce' => wp_create_nonce( 'ventraconnect_sl_provider_order' ),
+                'provider_order_nonce_legacy' => wp_create_nonce( 'vc_provider_order' ),
             ] );
-            wp_localize_script( 'wsc-admin', 'VENTRACONNECT_SL_AUTH', [
-                'ajax_url' => admin_url( 'admin-ajax.php' ),
-                'nonce'    => wp_create_nonce( 'ventraconnect_sl_auth' ),
-            ] );
+            wp_localize_script(
+                'wsc-admin',
+                'VCS_AUTH',
+                [
+                    'ajax_url'     => admin_url( 'admin-ajax.php' ),
+                    'nonce'        => wp_create_nonce( 'ventraconnect_sl_auth' ),
+                    'nonce_legacy' => wp_create_nonce( 'ventraconnect_sl_auth' ),
+                ]
+            );
             if ( in_array( $hook, [ 'profile.php', 'user-edit.php' ], true ) ) {
                 $script = 'document.addEventListener("DOMContentLoaded",function(){var sec=document.getElementById("vcs-social-login-section");if(!sec)return;var nameInput=document.querySelector("input#first_name, input[name=\\"first_name\\"]");if(!nameInput)return;var tbl=nameInput.closest("table.form-table");if(!tbl||!tbl.parentNode)return;var ref=tbl;var prev=tbl.previousElementSibling;if(prev&&prev.tagName==="H2"){ref=prev;}tbl.parentNode.insertBefore(sec, ref);});';
                 wp_add_inline_script( 'jquery', $script );
+                // Enqueue popup auth on profile screens when enabled.
+                $settings        = \VentraConnect\SocialLogin\Admin\Settings\Persistence::getSettings();
+                $use_popup_oauth = ! empty( $settings['use_popup_oauth'] );
+                if ( $use_popup_oauth ) {
+                    wp_enqueue_script( 'vcs-popup-auth', VENTRACONNECT_SL_PLUGIN_URL . 'assets/js/popup-auth.js', [], defined( 'VENTRACONNECT_SL_VERSION' ) ? VENTRACONNECT_SL_VERSION : '1.0', true );
+                }
             }
         }
     }
 }
-
-
-

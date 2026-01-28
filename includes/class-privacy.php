@@ -43,20 +43,20 @@ class Privacy {
                     'item_id'     => 'ventraconnect-sl-connections-' . $user_id,
                     'data'        => [
                         [ 'name' => __( 'Connections', 'ventraconnect-social-login' ), 'value' => wp_json_encode( $conns ) ],
-                        [ 'name' => __( 'Primary Provider', 'ventraconnect-social-login' ), 'value' => (string) get_user_meta( $user_id, '_ventraconnect_sl_primary_provider', true ) ],
-                        [ 'name' => __( 'Local Avatar ID', 'ventraconnect-social-login' ), 'value' => (string) get_user_meta( $user_id, 'ventraconnect_sl_avatar_id', true ) ],
-                        [ 'name' => __( 'Avatar Source URL', 'ventraconnect-social-login' ), 'value' => (string) get_user_meta( $user_id, 'ventraconnect_sl_avatar_source', true ) ],
-                        [ 'name' => __( 'Profile Snapshot', 'ventraconnect-social-login' ), 'value' => wp_json_encode( get_user_meta( $user_id, 'ventraconnect_sl_profile_snapshot', true ) ) ],
-                        [ 'name' => __( 'Last Profile Sync', 'ventraconnect-social-login' ), 'value' => (string) get_user_meta( $user_id, 'ventraconnect_sl_last_profile_sync', true ) ],
-                        [ 'name' => __( 'Last Sync Summary', 'ventraconnect-social-login' ), 'value' => wp_json_encode( get_user_meta( $user_id, 'ventraconnect_sl_last_sync_fields', true ) ) ],
-                        [ 'name' => __( 'Last Provider', 'ventraconnect-social-login' ), 'value' => (string) get_user_meta( $user_id, 'ventraconnect_sl_last_provider', true ) ],
-                        [ 'name' => __( 'Locale', 'ventraconnect-social-login' ), 'value' => (string) get_user_meta( $user_id, 'ventraconnect_sl_locale', true ) ],
-                        [ 'name' => __( 'Profile URL', 'ventraconnect-social-login' ), 'value' => (string) get_user_meta( $user_id, 'ventraconnect_sl_profile_url', true ) ],
-                        [ 'name' => __( 'Company', 'ventraconnect-social-login' ), 'value' => (string) get_user_meta( $user_id, 'ventraconnect_sl_company', true ) ],
-                        [ 'name' => __( 'Headline', 'ventraconnect-social-login' ), 'value' => (string) get_user_meta( $user_id, 'ventraconnect_sl_headline', true ) ],
-                        [ 'name' => __( 'Website', 'ventraconnect-social-login' ), 'value' => (string) get_user_meta( $user_id, 'ventraconnect_sl_website', true ) ],
-                        [ 'name' => __( 'Location', 'ventraconnect-social-login' ), 'value' => (string) get_user_meta( $user_id, 'ventraconnect_sl_location_text', true ) ],
-                        [ 'name' => __( 'Email Overwrite Log', 'ventraconnect-social-login' ), 'value' => wp_json_encode( get_user_meta( $user_id, 'ventraconnect_sl_email_overwrite_log', true ) ) ],
+                        [ 'name' => __( 'Primary Provider', 'ventraconnect-social-login' ), 'value' => (string) \VentraConnect\SocialLogin\Admin\Settings\Persistence::getUserMeta( $user_id, '_ventraconnect_sl_primary_provider', true, '' ) ],
+                        [ 'name' => __( 'Local Avatar ID', 'ventraconnect-social-login' ), 'value' => (string) \VentraConnect\SocialLogin\Admin\Settings\Persistence::getUserMeta( $user_id, 'ventraconnect_sl_avatar_id', true, '' ) ],
+                        [ 'name' => __( 'Avatar Source URL', 'ventraconnect-social-login' ), 'value' => (string) \VentraConnect\SocialLogin\Admin\Settings\Persistence::getUserMeta( $user_id, 'ventraconnect_sl_avatar_source', true, '' ) ],
+                        [ 'name' => __( 'Profile Snapshot', 'ventraconnect-social-login' ), 'value' => wp_json_encode( \VentraConnect\SocialLogin\Admin\Settings\Persistence::getUserMeta( $user_id, 'ventraconnect_sl_profile_snapshot', true, [] ) ) ],
+                        [ 'name' => __( 'Last Profile Sync', 'ventraconnect-social-login' ), 'value' => (string) \VentraConnect\SocialLogin\Admin\Settings\Persistence::getUserMeta( $user_id, 'ventraconnect_sl_last_profile_sync', true, '' ) ],
+                        [ 'name' => __( 'Last Sync Summary', 'ventraconnect-social-login' ), 'value' => wp_json_encode( \VentraConnect\SocialLogin\Admin\Settings\Persistence::getUserMeta( $user_id, 'ventraconnect_sl_last_sync_fields', true, [] ) ) ],
+                        [ 'name' => __( 'Last Provider', 'ventraconnect-social-login' ), 'value' => (string) \VentraConnect\SocialLogin\Admin\Settings\Persistence::getUserMeta( $user_id, 'ventraconnect_sl_last_provider', true, '' ) ],
+                        [ 'name' => __( 'Locale', 'ventraconnect-social-login' ), 'value' => (string) \VentraConnect\SocialLogin\Admin\Settings\Persistence::getUserMeta( $user_id, 'ventraconnect_sl_locale', true, '' ) ],
+                        [ 'name' => __( 'Profile URL', 'ventraconnect-social-login' ), 'value' => (string) \VentraConnect\SocialLogin\Admin\Settings\Persistence::getUserMeta( $user_id, 'ventraconnect_sl_profile_url', true, '' ) ],
+                        [ 'name' => __( 'Company', 'ventraconnect-social-login' ), 'value' => (string) \VentraConnect\SocialLogin\Admin\Settings\Persistence::getUserMeta( $user_id, 'ventraconnect_sl_company', true, '' ) ],
+                        [ 'name' => __( 'Headline', 'ventraconnect-social-login' ), 'value' => (string) \VentraConnect\SocialLogin\Admin\Settings\Persistence::getUserMeta( $user_id, 'ventraconnect_sl_headline', true, '' ) ],
+                        [ 'name' => __( 'Website', 'ventraconnect-social-login' ), 'value' => (string) \VentraConnect\SocialLogin\Admin\Settings\Persistence::getUserMeta( $user_id, 'ventraconnect_sl_website', true, '' ) ],
+                        [ 'name' => __( 'Location', 'ventraconnect-social-login' ), 'value' => (string) \VentraConnect\SocialLogin\Admin\Settings\Persistence::getUserMeta( $user_id, 'ventraconnect_sl_location_text', true, '' ) ],
+                        [ 'name' => __( 'Email Overwrite Log', 'ventraconnect-social-login' ), 'value' => wp_json_encode( \VentraConnect\SocialLogin\Admin\Settings\Persistence::getUserMeta( $user_id, 'ventraconnect_sl_email_overwrite_log', true, [] ) ) ],
                     ],
                 ];
             }
@@ -77,23 +77,23 @@ class Privacy {
         $items_removed = false;
         if ( $user ) {
             $user_id = $user->ID;
-            delete_user_meta( $user_id, User_Links::META_CONNECTIONS );
-            delete_user_meta( $user_id, User_Links::META_CONNECTIONS_LEGACY );
-            delete_user_meta( $user_id, '_ventraconnect_sl_primary_provider' );
-            delete_user_meta( $user_id, 'ventraconnect_sl_avatar_id' );
-            delete_user_meta( $user_id, 'ventraconnect_sl_avatar_source' );
-            delete_user_meta( $user_id, 'ventraconnect_sl_avatar_remote_hash' );
-            delete_user_meta( $user_id, 'ventraconnect_sl_profile_snapshot' );
-            delete_user_meta( $user_id, 'ventraconnect_sl_last_profile_sync' );
-            delete_user_meta( $user_id, 'ventraconnect_sl_last_sync_fields' );
-            delete_user_meta( $user_id, 'ventraconnect_sl_locale' );
-            delete_user_meta( $user_id, 'ventraconnect_sl_profile_url' );
-            delete_user_meta( $user_id, 'ventraconnect_sl_company' );
-            delete_user_meta( $user_id, 'ventraconnect_sl_headline' );
-            delete_user_meta( $user_id, 'ventraconnect_sl_website' );
-            delete_user_meta( $user_id, 'ventraconnect_sl_location_text' );
-            delete_user_meta( $user_id, 'ventraconnect_sl_email_overwrite_log' );
-            delete_user_meta( $user_id, 'ventraconnect_sl_consent_shown' );
+            \VentraConnect\SocialLogin\Admin\Settings\Persistence::deleteUserMeta( $user_id, User_Links::META_CONNECTIONS );
+            \VentraConnect\SocialLogin\Admin\Settings\Persistence::deleteUserMeta( $user_id, User_Links::META_CONNECTIONS_LEGACY );
+            \VentraConnect\SocialLogin\Admin\Settings\Persistence::deleteUserMeta( $user_id, '_ventraconnect_sl_primary_provider' );
+            \VentraConnect\SocialLogin\Admin\Settings\Persistence::deleteUserMeta( $user_id, 'ventraconnect_sl_avatar_id' );
+            \VentraConnect\SocialLogin\Admin\Settings\Persistence::deleteUserMeta( $user_id, 'ventraconnect_sl_avatar_source' );
+            \VentraConnect\SocialLogin\Admin\Settings\Persistence::deleteUserMeta( $user_id, 'ventraconnect_sl_avatar_remote_hash' );
+            \VentraConnect\SocialLogin\Admin\Settings\Persistence::deleteUserMeta( $user_id, 'ventraconnect_sl_profile_snapshot' );
+            \VentraConnect\SocialLogin\Admin\Settings\Persistence::deleteUserMeta( $user_id, 'ventraconnect_sl_last_profile_sync' );
+            \VentraConnect\SocialLogin\Admin\Settings\Persistence::deleteUserMeta( $user_id, 'ventraconnect_sl_last_sync_fields' );
+            \VentraConnect\SocialLogin\Admin\Settings\Persistence::deleteUserMeta( $user_id, 'ventraconnect_sl_locale' );
+            \VentraConnect\SocialLogin\Admin\Settings\Persistence::deleteUserMeta( $user_id, 'ventraconnect_sl_profile_url' );
+            \VentraConnect\SocialLogin\Admin\Settings\Persistence::deleteUserMeta( $user_id, 'ventraconnect_sl_company' );
+            \VentraConnect\SocialLogin\Admin\Settings\Persistence::deleteUserMeta( $user_id, 'ventraconnect_sl_headline' );
+            \VentraConnect\SocialLogin\Admin\Settings\Persistence::deleteUserMeta( $user_id, 'ventraconnect_sl_website' );
+            \VentraConnect\SocialLogin\Admin\Settings\Persistence::deleteUserMeta( $user_id, 'ventraconnect_sl_location_text' );
+            \VentraConnect\SocialLogin\Admin\Settings\Persistence::deleteUserMeta( $user_id, 'ventraconnect_sl_email_overwrite_log' );
+            \VentraConnect\SocialLogin\Admin\Settings\Persistence::deleteUserMeta( $user_id, 'ventraconnect_sl_consent_shown' );
             $items_removed = true;
         }
         return [ 'items_removed' => $items_removed, 'items_retained' => false, 'messages' => [], 'done' => true ];

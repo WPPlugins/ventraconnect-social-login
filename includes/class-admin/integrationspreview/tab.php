@@ -8,7 +8,7 @@ if ( ! defined( 'ABSPATH' ) ) { exit; }
  */
 class Tab {
 	/**
-	 * Render a preview tab for the given category when full integrations are not available.
+	 * Render a preview tab for the given category when Pro is inactive.
 	 *
 	 * @param string                   $category
 	 * @param array<string,mixed>      $settings  Should include optional 'ventraconnect_sl_integrations'
@@ -22,8 +22,13 @@ class Tab {
 			return;
 		}
 		$hook = 'ventraconnect_sl_render_integrations_preview_' . $category;
-	if ( has_action( $hook ) ) {
-			/** Optional extension hook to render full integrations UI. */
+		if ( has_action( $hook ) ) {
+			/**
+			 * Allow Pro (or other extensions) to render full integrations UI.
+			 *
+			 * @since 1.2.0
+			 * @param array<string,mixed> $context
+			 */
 			do_action( $hook, $context );
 			return;
 		}
@@ -31,13 +36,28 @@ class Tab {
 	}
 
 	/**
-	 * Render fallback card using blueprints data.
+	 * Render fallback upsell card using blueprints data.
 	 */
 	private function render_upsell_card( string $category ): void {
 		$blueprints = Blueprints::definitions();
 		if ( empty( $blueprints[ $category ]['upsell'] ) ) {
 			return;
 		}
-		// No content rendered when no blueprint is present.
+		$upsell = $blueprints[ $category ]['upsell'];
+		$title = (string) ( $upsell['title'] ?? '' );
+		$description = (string) ( $upsell['description'] ?? '' );
+		$cta_label = (string) ( $upsell['cta_label'] ?? '' );
+		$cta_url   = (string) ( $upsell['cta_url'] ?? '' );
+		echo '<div class="wsc-card vcs-integrations-upsell">';
+		if ( '' !== $title ) {
+			echo '<h3>' . esc_html( $title ) . '</h3>';
+		}
+		if ( '' !== $description ) {
+			echo '<p class="wsc-muted">' . esc_html( $description ) . '</p>';
+		}
+		if ( '' !== $cta_label && '' !== $cta_url ) {
+			echo '<a class="button button-primary" target="_blank" rel="noopener" href="' . esc_url( $cta_url ) . '">' . esc_html( $cta_label ) . '</a>';
+		}
+		echo '</div>';
 	}
 }

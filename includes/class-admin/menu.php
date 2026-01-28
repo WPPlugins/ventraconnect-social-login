@@ -3,7 +3,11 @@ namespace VentraConnect\SocialLogin\Admin;
 
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 
-/** Admin menu registration for VentraConnect Social Login settings pages. */
+/**
+ * Admin menu registration for VentraConnect Social Login settings pages.
+ *
+ * Moved from Settings::admin_menu with no logic changes.
+ */
 class Menu {
     /**
      * Add top-level and submenu entries for the plugin settings.
@@ -44,4 +48,3 @@ class Menu {
         ( new \VentraConnect\SocialLogin\Settings() )->render_page();
     }
 }
-

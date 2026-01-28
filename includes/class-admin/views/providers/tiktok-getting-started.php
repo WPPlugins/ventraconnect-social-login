@@ -1,5 +1,20 @@
 <?php
-if ( ! defined( 'ABSPATH' ) ) { exit; }
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+// Normalise $domain so it's always a non-empty string.
+$vcsl_home_url = home_url();
+$vcsl_host     = wp_parse_url( $vcsl_home_url, PHP_URL_HOST );
+
+// If wp_parse_url fails or returns something non-string, fall back to the raw home URL.
+if ( ! is_string( $vcsl_host ) ) {
+    $vcsl_host = $vcsl_home_url;
+}
+
+// This is what the rest of the template should use.
+$domain = $vcsl_host;
+
 // Variables expected: $redirect, $domain
 ?>
 <h4><?php echo esc_html__( 'TikTok for Developers Steps', 'ventraconnect-social-login' ); ?></h4>

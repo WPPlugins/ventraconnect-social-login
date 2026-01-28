@@ -58,4 +58,3 @@ class Facebook extends Abstract_Provider {
         ];
     }
 }
-

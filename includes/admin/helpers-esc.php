@@ -1,5 +1,7 @@
 <?php
-if ( ! defined( 'ABSPATH' ) ) { exit; }
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
 if ( ! function_exists( 'ventraconnect_sl_attr_string' ) ) {
     function ventraconnect_sl_attr_string( $attrs, array $allowed_keys = array() ): string {
         if ( empty( $attrs ) ) { return ''; }
@@ -30,12 +32,6 @@ if ( ! function_exists( 'ventraconnect_sl_attr_string' ) ) {
     }
 }
 
-if ( ! function_exists( 'ventraconnect_sl_attr_string' ) ) {
-    function ventraconnect_sl_attr_string( $attrs, array $allowed_keys = array() ): string {
-        return ventraconnect_sl_attr_string( $attrs, $allowed_keys );
-    }
-}
-
 if ( ! function_exists( 'ventraconnect_sl_text' ) ) {
     function ventraconnect_sl_text( $value, string $dest = 'text' ): string {
         switch ( $dest ) {
@@ -44,11 +40,5 @@ if ( ! function_exists( 'ventraconnect_sl_text' ) ) {
             case 'html': return wp_kses_post( (string) $value );
             default:     return esc_html( (string) $value );
         }
-    }
-}
-
-if ( ! function_exists( 'ventraconnect_sl_text' ) ) {
-    function ventraconnect_sl_text( $value, string $dest = 'text' ): string {
-        return ventraconnect_sl_text( $value, $dest );
     }
 }

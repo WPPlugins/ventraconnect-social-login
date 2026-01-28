@@ -16,12 +16,12 @@ class ProviderMeta {
      *
      * @param string $slug Provider slug (e.g. 'google').
      * @param Persistence $persistence Settings persistence instance.
-    * @return array{
+     * @return array{
      *   slug:string,
      *   label:string,
      *   icon_url:string,
      *   redirect_uri:string,
-    *   is_extension_only:bool,
+     *   is_pro_only:bool,
      *   is_connected:bool,
      *   client_id:?string,
      *   client_secret:?string,
@@ -46,12 +46,14 @@ class ProviderMeta {
             'line' => 'LINE',
             'twitter' => 'X',
             'tiktok' => 'TikTok',
+            'magic_link' => 'Magic Link',
+            'otp_email' => 'OTP (Email)',
         ];
 
         $label = $labels[ $slug ] ?? ucfirst( $slug );
         $icon_url = defined( 'VENTRACONNECT_SL_PLUGIN_URL' ) ? ( VENTRACONNECT_SL_PLUGIN_URL . 'assets/img/provider-icons/' . $slug . '.svg' ) : '';
         $redirect = OAuth::redirect_uri( $slug );
-        $is_extension_only = false; // No extension-only providers in free build
+        $is_pro_only = in_array( $slug, [ 'magic_link', 'otp_email' ], true );
 
         $creds = (array) $persistence->getProviderCreds();
         $cid = null;
@@ -68,7 +70,7 @@ class ProviderMeta {
         }
 
         $has_id = ! empty( $cid );
-        $has_secret = ! empty( $sec );
+        $has_secret = $is_pro_only ? true : ( ! empty( $sec ) );
         $is_connected = ( $has_id && $has_secret );
 
         return [
@@ -76,11 +78,10 @@ class ProviderMeta {
             'label' => $label,
             'icon_url' => $icon_url,
             'redirect_uri' => is_string( $redirect ) ? $redirect : '',
-            'is_extension_only' => $is_extension_only,
+            'is_pro_only' => $is_pro_only,
             'is_connected' => (bool) $is_connected,
             'client_id' => $cid,
             'client_secret' => $sec,
         ];
     }
 }
-

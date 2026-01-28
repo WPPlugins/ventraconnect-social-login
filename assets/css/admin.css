@@ -14,11 +14,14 @@
 /* Limit the overall plugin admin UI width and center it */
 .wrap.wsc-admin {
   box-sizing: border-box;
-  max-width: 1370px; /* cap the main frame */
+  max-width: 100%; /* cap the main frame */
+  height: 100%;
   margin-left: auto; /* center horizontally */
   margin-right: auto; /* center horizontally */
   padding-left: 20px; /* keep small breathing room on very narrow screens */
   padding-right: 20px;
+  background: #f8fafc;
+  min-height: 100vh; /* ensure full height bg color */
 }
 
 /* Ensure major inner components respect the container width */
@@ -58,7 +61,25 @@
   margin: 12px 0;
 }
 .wsc-lock { color: #a0a5aa; margin-left: 6px; }
-.wsc-help { background: #f6f7f7; border: 1px solid #dcdcde; padding: 12px; margin: 12px 0; border-radius: 4px; }
+
+.vcs-passwordless-woo-callout {
+  margin-bottom: 16px;
+  padding: 12px 16px;
+  background: #eff6ff;
+  border-left: 4px solid #2563eb;
+  border-radius: 6px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.vcs-passwordless-woo-callout p {
+  margin: 0 0 6px;
+}
+
+.vcs-passwordless-woo-callout p:last-child {
+  margin-bottom: 0;
+}
+.wsc-help { background: #f0f4ff; border: 1px solid #dcdcde; padding: 12px; margin: 12px 0; border-radius: 4px; }
 .wsc-help h4 { margin: 0 0 6px; }
 .wsc-help ol { margin: 6px 0 0 20px; }
 .wsc-row { display: flex; align-items: center; gap: 8px; }
@@ -69,10 +90,12 @@
 .wsc-copy.copied { border-color: #46b450; color: #2f855a; }
 .wsc-small { color: #50575e; font-size: 12px; }
 
-/* Admin polish */
+/* Premium-like admin polish */
 .wsc-admin .wsc-hero {
   margin: 16px 0 12px; padding: 38px; border-radius: 8px;
-  border: 1px solid #dce0e6; background: linear-gradient(180deg, #f7f9fc, #eef2f7);
+  border: 1px solid #dce0e6; 
+  /*background: linear-gradient(180deg, #f7f9fc, #f3eef7); */
+  background: #ffffff;
   display: flex; align-items: center; justify-content: space-between; gap: 16px;
   color: white;
 }
@@ -92,7 +115,7 @@
   color: #b91c1c; /* dark red text */
   border: 1px solid #f5c2c2;
 }
-.wsc-admin .wsc-grid { display: grid; grid-template-columns: fr 1fr; gap: 16px; }
+.wsc-admin .wsc-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; }
 .wsc-admin .wsc-card { background: #fff; border: 1px solid #dcdcde; border-radius: 8px; padding: 16px; }
 .wsc-admin .wsc-card h3 { margin-top: 0; }
 .wsc-admin .wsc-provider-option img,
@@ -104,11 +127,11 @@
 .wsc-admin .wsc-preview .wsc-subtab-panes { display: none !important; }
 /* Hide legacy inline provider setup on General now that deep pages exist */
 #wsc-tab-general .wsc-subtabs,
-#wsc-tab-general .wsc-subtab-panes { display: none !important; }
+#wsc-tab-general .wsc-subtab-panes {  display:none; }
 @media (max-width: 1024px){ .wsc-admin .wsc-grid { grid-template-columns: 1fr; } }
 
-/* Tabs styling */
-.wsc-admin .nav-tab-wrapper { background: linear-gradient(180deg,#f7f9fc,#eef2f7); border: 1px solid #d9dee6; padding: 0 8px; border-radius: 8px; margin-top: 12px; }
+/* Premium tabs styling */
+.wsc-admin .nav-tab-wrapper { background: linear-gradient(180deg,#f7f9fc,#f3eef7); border: 1px solid #d9dee6; padding: 0 8px; border-radius: 8px; margin-top: 12px; }
 .wsc-admin .nav-tab { border: 0; background: transparent; color: #4b5563; font-weight: 600; padding: 10px 14px; margin-right: 4px; }
 .wsc-admin .nav-tab:hover { color: #111827; }
 .wsc-admin .nav-tab-active { background: #fff; border: 1px solid #d9dee6; border-radius: 5px 5px 5px 5px; color: #111827; margin-bottom: 9px; }
@@ -128,7 +151,9 @@
 .wsc-disabled select,
 .wsc-disabled textarea,
 .wsc-disabled button { opacity: .55; }
-.wsc-disabled:after { display: none; }
+.wsc-disabled:after {
+  content: 'Pro'; position: absolute; right: 12px; top: 12px; font-size: 12px; color:#6b7280;
+}
 .wsc-muted { color: #6b7280; }
 
 /* Providers grid */
@@ -221,9 +246,87 @@
 .vcs-field__label { font-weight: 600; }
 .vcs-checkbox-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(220px,1fr)); gap: 10px 14px; }
 .vcs-checkbox-grid label { display: flex; align-items: center; gap: 10px; font-weight: 500; }
-.wsc-switch .wsc-switch-text { margin-left: 12px; font-weight: 500; color: #1f2937; }
+/*.wsc-switch .wsc-switch-text { margin-left: 12px; font-weight: 500; color: #1f2937; } */
 .vcs-custom-url { max-width: 320px; }
 .vcs-integrations-page .description { margin: 0; color: #6b7280; font-size: 13px; }
+
+/* LifterLMS placements table */
+.vcs-field--lifterlms-placements .vcs-lms-placements-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 6px;
+}
+
+.vcs-lms-placements-table th,
+.vcs-lms-placements-table td {
+  padding: 6px 8px;
+  vertical-align: top;
+}
+
+.vcs-lms-placements-table thead th {
+  font-weight: 600;
+  text-align: left;
+}
+
+.vcs-lms-placements-table__col-enable {
+  width: 120px;
+}
+
+.vcs-lms-placements-table__col-placement {
+  width: 60%;
+}
+
+.vcs-lms-placements-table__placements {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+
+.vcs-lms-placements-table__placements .vcs-position-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.vcs-lms-placements-table__form-label {
+  font-weight: 500;
+}
+
+/* LifterLMS integrations grid */
+.vcs-lifterlms-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.5rem;
+  margin-top: 0.75rem;
+}
+
+.vcs-lifterlms-place {
+  padding: 0.75rem 1rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
+  background: #f9fafb;
+}
+
+.vcs-lifterlms-place-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 500;
+  margin-bottom: 0.75rem;
+}
+
+.vcs-lifterlms-positions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.vcs-lifterlms-position-option {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.875rem;
+}
 
 /* Sub-tabs inside provider setup */
 .wsc-subtabs { margin: 8px 0 10px; border-bottom: 1px solid #e5e7eb; }
@@ -240,9 +343,9 @@
 
 /* Hide legacy inline provider setup panes now that deep pages exist */
 #wsc-tab-providers .wsc-subtabs,
-#wsc-tab-providers .wsc-subtab-panes { display: none !important; }
+#wsc-tab-providers .wsc-subtab-panes { display:none; }
 /* Ensure any legacy providers grid is hidden */
-#wsc-tab-providers .wsc-providers-grid { display: none !important; }
+#wsc-tab-providers .wsc-providers-grid { display:none; }
 
 /* Hide legacy providers grid card – replaced by dashboard */
 #wsc-tab-providers > .wsc-card { display: none !important; }
@@ -270,13 +373,31 @@
 .wsc-provider-head img { width: 48px !important; height: 48px !important; }
 .wsc-provider-head h3 { margin: 0; font-size: 20px; }
 
-/* Toggle switch */
+.wsc-provider-lock {
+  margin-left: 4px;
+  font-size: 12px;
+  opacity: 0.7;
+  vertical-align: middle;
+}
+
+html.vcsl-free .wsc-provider-item[data-provider="magic_link"] .name::after,
+html.vcsl-free .wsc-provider-item[data-provider="otp_email"] .name::after {
+  content: "\f160";
+  font-family: dashicons;
+  margin-left: 19px;
+  font-size: 17px;
+  opacity: 0.7;
+  vertical-align: middle;
+}
+
+/* Toggle switch 
 .wsc-switch { position: relative; display: inline-flex; align-items: center; }
 .wsc-switch-input { position: absolute; opacity: 0; width: 0; height: 0; }
 .wsc-switch-ui { width: 42px; height: 24px; background: #d1d5db; border-radius: 999px; position: relative; transition: background .15s ease; display: inline-block; }
 .wsc-switch-ui:after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; background: #fff; border-radius: 50%; box-shadow: 0 1px 2px rgba(0,0,0,.2); transition: transform .15s ease; }
 .wsc-switch-input:checked + .wsc-switch-ui { background: #22c55e; }
 .wsc-switch-input:checked + .wsc-switch-ui:after { transform: translateX(18px); }
+*/
 
 @media (max-width: 1024px){ .wsc-providers-dashboard { grid-template-columns: 1fr; } }
 /* WooCommerce admin tweaks */
@@ -307,4 +428,391 @@ width: 280px;
   border: 1px solid rgba(23,67,107,0.08);
   border-radius: 999px;
   line-height: 1;
+}
+
+/* Toast notifications (top-right) */
+.wsc-toast {
+  position: fixed;
+  z-index: 9999;
+  right: 24px;
+  top: 32px;
+  max-width: 360px;
+  padding: 10px 14px;
+  border-radius: 3px;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+  background: var(--wp-admin-theme-color, #2271b1);
+  color: #fff;
+  font-size: 13px;
+  line-height: 1.4;
+  opacity: 0;
+  transform: translateY(-10px);
+  transition: opacity 0.15s ease-out, transform 0.15s ease-out;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  pointer-events: none;
+}
+.wsc-toast.is-visible { opacity: 1; transform: translateY(0); }
+.wsc-toast__icon { font-size: 14px; }
+.wsc-toast--success { background: #198754; }
+.wsc-toast--error { background: #d63638; }
+.wsc-toast--info { background: var(--wp-admin-theme-color, #2271b1); }
+
+.vcs-pro-notice {
+  margin-bottom: 16px;
+  padding: 16px 20px;
+  border-radius: 6px;
+  background-color: #f6f7f7;
+  border: 1px solid #dcdcde;
+}
+
+.vcs-pro-preview {
+  position: relative;
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+.vcs-pro-badge {
+  font-size: 11px;
+  text-transform: uppercase;
+  color: #646970;
+  margin-left: auto;
+}
+
+
+/* Make the passwordless notice visually prominent */
+        #login .vcs-passwordless-message {
+            background: #eff6ff; /* light blue */
+            border-left: 4px solid #2563eb; /* stronger accent */
+            border-radius: 6px;
+            padding: 12px 16px;
+            font-size: 14px;
+            line-height: 1.5;
+            font-weight: 500;
+            margin-bottom: 18px;
+        }
+
+        #login .vcs-passwordless-message strong {
+            font-weight: 700;
+            display: block;
+            margin-bottom: 4px;
+        }
+
+/* Passwordless settings inline errors */
+.vcsl-passwordless-errors {
+  margin: 0 0 10px;
+}
+
+.vcsl-passwordless-errors .vcsl-error,
+.vcsl-passwordless-errors .vcsl-warning {
+  display: block;
+  padding: 8px 12px;
+  border-radius: 4px;
+  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.04);
+  font-size: 13px;
+  line-height: 1.5;
+  margin: 0 0 6px;
+}
+
+/* Error style (red, like WP notice-error) */
+.vcsl-passwordless-errors .vcsl-error {
+  border-left: 4px solid #d63638; /* WP admin red */
+  background-color: #fef2f2;
+  color: #8a1f11;
+}
+
+/* Warning style (yellow/orange, like WP notice-warning) */
+.vcsl-passwordless-errors .vcsl-warning {
+  border-left: 4px solid #dba617;
+  background-color: #fff8e5;
+  color: #8a6d1f;
+}
+
+.wsc-diag-status-notes {
+  margin: 4px 0 0;
+  padding-left: 18px;
+  font-size: 12px;
+  color: #6c7781;
+}
+
+.wsc-diag-status-notes li {
+  margin: 2px 0;
+}
+
+.vcsl-analytics-cards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.vcsl-analytics-card {
+  flex: 1 1 calc(33.333% - 16px);
+  min-width: 220px;
+  padding: 12px 16px;
+  box-sizing: border-box;
+  text-align: center;
+}
+
+.vcsl-analytics-card h3 {
+  margin-top: 0;
+  margin-bottom: 6px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.vcsl-analytics-card p {
+  margin: 0;
+  font-size: 13px;
+}
+
+.vcsl-analytics-card p strong {
+  display: block;
+  font-size: 20px;
+  line-height: 1.3;
+}
+
+.vcsl-analytics-separator {
+  margin: 24px 0;
+  border: 0;
+  border-top: 1px solid #ccd0d4;
+}
+
+.vcsl-analytics-range-form {
+  margin-bottom: 12px;
+}
+
+.vcsl-analytics-range-form label {
+  margin-right: 4px;
+}
+
+.vcsl-analytics-range-form select {
+  min-width: 140px;
+  margin-right: 4px;
+}
+
+.vcsl-analytics-subtitle {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  color: #646970;
+}
+
+
+
+/* === VentraConnect SaaS-style admin layout === */
+
+.vcsl-layout {
+    display: grid;
+    grid-template-columns: 220px minmax(0, 1fr);
+    gap: 24px;
+    margin-top: 24px;
+}
+
+/* Sidebar shell */
+.vcsl-sidebar {
+    position: sticky;
+    top: 32px; /* keeps menu visible while scrolling content */
+    align-self: flex-start;
+    height: 100%;
+}
+
+/* Nav container */
+.vcsl-nav {
+    background: #ffffff;
+    border: 1px solid #dcdcde;
+    border-radius: 8px;
+    padding: 8px;
+    height: 99%;
+}
+
+/* Individual nav items */
+.vcsl-nav__item {
+    display: block;
+    padding: 8px 12px;
+    margin: 2px 0;
+    border-radius: 0px;
+    text-decoration: none;
+    font-weight: 500;
+    color: #64748b;
+    font-size: 14px;
+}
+
+/* Hover + active states */
+.vcsl-nav__item:hover {
+    background: #f0f4ff;
+    color: #667eea;
+}
+
+.vcsl-nav__item.is-active {
+    background: #f0f4ff;
+    color: #667eea;
+    border-left: 4px solid;
+    border-left-color: #667eea;
+}
+
+/* Main content column */
+.vcsl-main {
+    min-width: 0; /* allow content to shrink properly */
+}
+
+/* Header tweaks */
+.vcsl-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 16px;
+}
+
+.vcsl-header__title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.vcsl-header__actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+/* Pro badge */
+.vcsl-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    border: 1px solid #c3e6cb;
+    background: #ecfff2;
+    color: #198754;
+}
+
+
+
+/* === Modern radio rows (VentraConnect admin only) === */
+
+.wsc-admin .wsc-radio-group {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.wsc-admin .wsc-radio-row {
+    display: flex;
+    align-items: flex-start;
+    padding: 16px 20px;
+    border: 2px solid #e2e8f0;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    background: #ffffff;
+    position: relative;
+}
+
+.wsc-admin .wsc-radio-row:hover {
+    border-color: #667eea;
+    background: #f8f9ff;
+    transform: translateX(4px);
+}
+
+/* Custom radio circle, but only inside our rows */
+.wsc-admin .wsc-radio-row input[type="radio"] {
+    appearance: none;
+    width: 20px;
+    height: 20px;
+    border: 2px solid #cbd5e0;
+    border-radius: 50%;
+    margin-right: 16px;
+    flex-shrink: 0;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    position: relative;
+    margin-top: 2px;
+}
+
+.wsc-admin .wsc-radio-row input[type="radio"]:checked {
+    border-color: #667eea;
+    background: #667eea;
+    box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.1);
+}
+
+.wsc-admin .wsc-radio-row input[type="radio"]:checked::after {
+    content: '';
+    position: absolute;
+    width: 8px;
+    height: 8px;
+    background: #ffffff;
+    border-radius: 50%;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+}
+
+/* Content block inside the row */
+.wsc-admin .wsc-radio-content {
+    flex: 1;
+}
+
+.wsc-admin .wsc-radio-main {
+    display: block;
+    font-size: 15px;
+    font-weight: 600;
+    color: #2d3748;
+    margin-bottom: 4px;
+}
+
+.wsc-admin .wsc-radio-hint {
+    display: block;
+    font-size: 13px;
+    color: #718096;
+    line-height: 1.5;
+}
+
+/* When selected, highlight the title */
+.wsc-admin .wsc-radio-row input[type="radio"]:checked ~ .wsc-radio-content .wsc-radio-main {
+    color: #667eea;
+}
+
+
+.vcs-layout-options {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 12px;
+}
+
+.vcs-layout-option {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    cursor: pointer;
+}
+
+.vcs-layout-option input[type="radio"] {
+    margin-top: 2px;
+}
+
+.vcs-layout-option__label {
+    font-weight: 500;
+}
+
+.vcs-layout-option__hint {
+    font-size: 12px;
+    color: #6b7280;
+}
+
+/* Keep previews from stretching weirdly on wide screens */
+.wsc-card__control--preview .wsc-preview-group {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+}
+
+.provider-title-helper {
+  padding-left: 14px;
+  padding-bottom: 18px;
 }

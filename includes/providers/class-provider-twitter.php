@@ -35,29 +35,14 @@ class Twitter extends Abstract_Provider {
     return 'https://x.com/i/oauth2/authorize?' . http_build_query( $args, '', '&' );
     }
 
-    /**
-     * Exchange authorization code for access token.
-     *
-     * @param string $code         Authorization code returned by Twitter.
-     * @param string $redirect_uri Redirect URI registered with Twitter.
-     * @param string $state        Opaque state hash generated earlier.
-     *
-     * @return array|\WP_Error
-     */
-    public function exchange_code_for_token( $code, $redirect_uri, $state = '' ) {
-        $state = sanitize_text_field( (string) $state );
-        if ( '' === $state ) {
-            return new \WP_Error( 'ventraconnect_sl_missing_state', __( 'Missing OAuth state for Twitter.', 'ventraconnect-social-login' ) );
-        }
-        $verifier = get_transient( 'ventraconnect_sl_pkce_' . $state );
+    public function exchange_code_for_token( $code, $redirect_uri ) {
+    // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- OAuth2 'state' param is used for CSRF protection per spec, not a WordPress nonce.
+    $cb_state = isset( $_GET['state'] ) ? sanitize_text_field( wp_unslash( $_GET['state'] ) ) : '';
+        $verifier = $cb_state ? get_transient( 'ventraconnect_sl_pkce_' . $cb_state ) : '';
         if ( ! $verifier ) {
             return new \WP_Error( 'ventraconnect_sl_pkce_missing', __( 'Missing PKCE code verifier for Twitter.', 'ventraconnect-social-login' ) );
         }
-        delete_transient( 'ventraconnect_sl_pkce_' . $state );
-        $code = sanitize_text_field( (string) $code );
-        if ( '' === $code ) {
-            return new \WP_Error( 'ventraconnect_sl_missing_code', __( 'Missing authorization code for Twitter.', 'ventraconnect-social-login' ) );
-        }
+        delete_transient( 'ventraconnect_sl_pkce_' . $cb_state );
         $body = [
             'grant_type'   => 'authorization_code',
             'code'         => $code,

@@ -27,10 +27,12 @@ spl_autoload_register( function ( $class ) {
         $slug = preg_replace( '/_integration$/', '', $slug );
         $slug = str_replace( '_', '-', $slug );
         $path = $base . 'includes/integrations/class-integration-' . $slug . '.php';
+    } elseif ( false !== strpos( $rel, 'diagnostics/' ) ) {
+        $slug = basename( $rel );
+        $slug = str_replace( '_', '-', $slug );
+        $path = $base . 'includes/diagnostics/class-' . $slug . '.php';
     }
     if ( file_exists( $path ) ) {
         require_once $path;
     }
 } );
-
-

@@ -1,11 +1,28 @@
 <?php
-if ( ! defined( 'ABSPATH' ) ) { exit; }
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+// Normalise $domain so it's always a non-empty string.
+// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- local template variable.
+$vcsl_home_url = home_url();
+// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- local template variable.
+$vcsl_host     = wp_parse_url( $vcsl_home_url, PHP_URL_HOST );
+
+// If wp_parse_url fails or returns something non-string, fall back to the raw home URL.
+if ( ! is_string( $vcsl_host ) ) {
+    $vcsl_host = $vcsl_home_url;
+}
+
+// This is what the rest of the template should use.
+$domain = $vcsl_host;
+
 // Variables expected: $redirect, $domain
 ?>
 <h4><?php echo esc_html__( 'Amazon Getting Started Steps', 'ventraconnect-social-login' ); ?></h4>
 <ol class="wsc-steps">
     <li><?php echo esc_html__( 'To enable Amazon Login in VentraConnect Social Login, you need to create an Amazon app first.', 'ventraconnect-social-login' ); ?></li>
-    <li><a target="_blank" rel="noopener" href="https://developer.amazon.com/loginwithamazon/console/">https://developer.amazon.com/loginwithamazon/console/</a> <?php echo esc_html__( 'and sign in with your Amazon account.', 'ventraconnect-social-login' ); ?></li>
+    <li><a target="_blank" rel="noopener" href="https://developer.amazon.com/lwa/sp/overview.html">https://developer.amazon.com/lwa/sp/overview.html</a> <?php echo esc_html__( 'and sign in with your Amazon account.', 'ventraconnect-social-login' ); ?></li>
     <li><?php echo esc_html__( 'If you don’t have a Security Profile yet, click the orange Create a New Security Profile button on the left side.', 'ventraconnect-social-login' ); ?></li>
     <li><?php echo esc_html__( 'Fill in the following fields:', 'ventraconnect-social-login' ); ?></li>
     <ul>

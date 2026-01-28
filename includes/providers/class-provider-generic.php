@@ -91,52 +91,9 @@ class Generic extends Abstract_Provider {
             'timeout' => 20,
         ] );
         if ( is_wp_error( $resp ) ) { return $resp; }
-        $code = (int) wp_remote_retrieve_response_code( $resp );
-        $body = wp_remote_retrieve_body( $resp );
-        if ( 200 !== $code ) {
-            $settings = (array) get_option( 'ventraconnect_sl_settings', [] );
-            $debug    = ! empty( $settings['debug_mode'] );
-            $snippet  = is_string( $body ) ? substr( $body, 0, 200 ) : '';
-            $message  = __( 'Failed to fetch user profile.', 'ventraconnect-social-login' );
-            if ( 'spotify' === $this->slug ) {
-                if ( 401 === $code || 403 === $code ) {
-                    $message = __( 'Spotify authorization failed. Verify Client ID/Secret, ensure the Redirect URI matches exactly in your Spotify app, and that the requested scopes are allowed.', 'ventraconnect-social-login' );
-                } else {
-                    /* translators: %d: HTTP status code */
-                    $message = sprintf( __( 'Failed to fetch Spotify profile (HTTP %d).', 'ventraconnect-social-login' ), $code );
-                }
-            }
-            if ( $debug ) {
-                \VentraConnect\SocialLogin\Logger::auth( (string) $this->slug, [
-                    'event'    => 'profile_fetch_error',
-                    'httpCode' => $code,
-                    'body'     => is_string( $snippet ) ? $snippet : '',
-                ] );
-            }
-            return new \WP_Error( 'ventraconnect_sl_profile_error', $message, [ 'http_code' => $code, 'body' => $snippet ] );
-        }
-        // Decode defensively; strip UTF-8 BOM if present.
-        $body_str = is_string( $body ) ? $body : '';
-        if ( 0 === strpos( $body_str, "\xEF\xBB\xBF" ) ) {
-            $body_str = substr( $body_str, 3 );
-        }
-        $data = json_decode( $body_str, true );
+        $data = json_decode( wp_remote_retrieve_body( $resp ), true );
         if ( ! is_array( $data ) ) {
-            $settings = (array) get_option( 'ventraconnect_sl_settings', [] );
-            $debug    = ! empty( $settings['debug_mode'] );
-            $snippet  = is_string( $body ) ? substr( $body, 0, 200 ) : '';
-            $message  = __( 'Failed to parse user profile.', 'ventraconnect-social-login' );
-            if ( 'spotify' === $this->slug ) {
-                $message = __( 'Unexpected response from Spotify profile endpoint.', 'ventraconnect-social-login' );
-            }
-            if ( $debug ) {
-                \VentraConnect\SocialLogin\Logger::auth( (string) $this->slug, [
-                    'event'    => 'profile_parse_error',
-                    'httpCode' => $code,
-                    'body'     => is_string( $snippet ) ? $snippet : '',
-                ] );
-            }
-            return new \WP_Error( 'ventraconnect_sl_profile_error', $message, [ 'http_code' => $code, 'body' => $snippet ] );
+            return new \WP_Error( 'ventraconnect_sl_profile_error', __( 'Failed to parse user profile.', 'ventraconnect-social-login' ) );
         }
         if ( 'spotify' === $this->slug ) {
             if ( isset( $data['display_name'] ) && '' === trim( (string) ( $data['name'] ?? '' ) ) ) {

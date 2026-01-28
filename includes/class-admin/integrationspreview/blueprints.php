@@ -3,7 +3,9 @@ namespace VentraConnect\SocialLogin\Admin\IntegrationsPreview;
 
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 
-/** Integrations preview blueprints. */
+/**
+ * Integrations preview blueprints (moved from Settings::integration_preview_blueprints).
+ */
 class Blueprints {
 	/**
 	 * Return blueprint metadata for integrations grouped by category.
@@ -18,7 +20,12 @@ class Blueprints {
 				'option_group'    => 'ventraconnect_sl_integrations_memberships',
 				'tab_slug'        => 'community_memberships',
 				'post_login_note' => __( 'Choose where members land after signing in with social login.', 'ventraconnect-social-login' ),
-				'upsell'          => [],
+				'upsell'          => [
+					'title'       => __( 'Unlock Community & Membership Integrations', 'ventraconnect-social-login' ),
+					'description' => __( 'Pair VentraConnect Social Login with leading community and membership plugins for instant onboarding.', 'ventraconnect-social-login' ),
+					'cta_label'   => __( 'Upgrade to Pro', 'ventraconnect-social-login' ),
+					'cta_url'     => \VentraConnect\SocialLogin\Pro_Gates::upsell_link( 'integrations-community' ),
+				],
 				'integrations'    => [
 					'woo_memberships' => [
 						'name'        => __( 'WooCommerce Memberships', 'ventraconnect-social-login' ),
@@ -68,7 +75,12 @@ class Blueprints {
 				'option_group'    => 'ventraconnect_sl_integrations_lms',
 				'tab_slug'        => 'courses_lms',
 				'post_login_note' => __( 'Choose where learners land after a successful social login.', 'ventraconnect-social-login' ),
-				'upsell'          => [],
+				'upsell'          => [
+					'title'       => __( 'Unlock Courses & LMS Integrations', 'ventraconnect-social-login' ),
+					'description' => __( 'Use social login on checkout, enrollment, and dashboards across your favorite learning platforms.', 'ventraconnect-social-login' ),
+					'cta_label'   => __( 'Upgrade to Pro', 'ventraconnect-social-login' ),
+					'cta_url'     => \VentraConnect\SocialLogin\Pro_Gates::upsell_link( 'integrations-courses' ),
+				],
 				'integrations'    => [
 					'learndash' => [
 						'name'        => __( 'LearnDash', 'ventraconnect-social-login' ),

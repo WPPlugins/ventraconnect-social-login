@@ -1,15 +1,14 @@
 <?php
 namespace VentraConnect\SocialLogin\Auth;
 
-if ( ! defined( 'ABSPATH' ) ) { exit; }
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
 
 if ( ! defined( 'VENTRACONNECT_PRO' ) || ! VENTRACONNECT_PRO ) { return; }
 
-use function delete_transient;
-use function get_transient;
 use function hash_equals;
 use function hash_hmac;
-use function set_transient;
 use function wp_generate_uuid4;
 use function wp_json_encode;
 use function wp_salt;
@@ -36,8 +35,8 @@ function ventraconnect_sl_build_signed_state( array $data ): string {
     $sig     = hash_hmac( 'sha256', $encoded, state_secret(), true );
     $digest  = rtrim( strtr( base64_encode( $sig ), '+/', '-_' ), '=' );
 
-    // One-time nonce storage.
-    set_transient( nonce_key( (string) $payload['nonce'] ), 1, STATE_TTL );
+    // One-time nonce storage (use Persistence helper to support canonical + legacy).
+    \VentraConnect\SocialLogin\Admin\Settings\Persistence::setTransient( nonce_key( (string) $payload['nonce'] ), 1, STATE_TTL );
 
     return $encoded . '.' . $digest;
 }
@@ -86,24 +85,12 @@ function ventraconnect_sl_parse_and_verify_state( string $state ): array {
     }
 
     $nonce_key = nonce_key( $nonce );
-    if ( ! get_transient( $nonce_key ) ) {
+    if ( ! \VentraConnect\SocialLogin\Admin\Settings\Persistence::getTransient( $nonce_key ) ) {
         return [];
     }
-    delete_transient( $nonce_key );
+    \VentraConnect\SocialLogin\Admin\Settings\Persistence::deleteTransient( $nonce_key );
 
     return $data;
-}
-
-if ( ! function_exists( __NAMESPACE__ . '\\ventraconnect_sl_build_signed_state' ) ) {
-    function ventraconnect_sl_build_signed_state( array $data ): string {
-        return ventraconnect_sl_build_signed_state( $data );
-    }
-}
-
-if ( ! function_exists( __NAMESPACE__ . '\\ventraconnect_sl_parse_and_verify_state' ) ) {
-    function ventraconnect_sl_parse_and_verify_state( string $state ): array {
-        return ventraconnect_sl_parse_and_verify_state( $state );
-    }
 }
 
 /**

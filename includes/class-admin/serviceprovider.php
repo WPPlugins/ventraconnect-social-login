@@ -25,7 +25,11 @@ class ServiceProvider {
         add_action( 'admin_enqueue_scripts', [ $this, 'on_admin_enqueue' ] );
 
         // AJAX: provider order save
+        add_action( 'wp_ajax_vc_save_provider_order', [ $this, 'on_ajax_save_provider_order' ] );
+        // Canonical AJAX action (new): also register canonical action name for forwards-compat
         add_action( 'wp_ajax_ventraconnect_sl_save_provider_order', [ $this, 'on_ajax_save_provider_order' ] );
+        // AJAX: provider settings save
+        add_action( 'wp_ajax_ventraconnect_sl_save_provider_settings', [ new \VentraConnect\SocialLogin\Admin\Settings\Ajax(), 'ajax_save_provider_settings' ] );
     }
 
     /**
@@ -48,6 +52,16 @@ class ServiceProvider {
      * Delegate AJAX handler to Admin\Settings\Ajax class.
      */
     public function on_ajax_save_provider_order(): void {
+        if ( ! current_user_can( 'manage_options' ) ) {
+            wp_send_json_error(
+                array(
+                    'code'    => 'forbidden',
+                    'message' => __( 'You do not have permission to perform this action.', 'ventraconnect-social-login' ),
+                ),
+                403
+            );
+        }
+
         ( new \VentraConnect\SocialLogin\Admin\Settings\Ajax() )->ajax_save_provider_order();
     }
 }

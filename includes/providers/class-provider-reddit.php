@@ -9,7 +9,7 @@ if ( ! defined( 'ABSPATH' ) ) { exit; }
 class Reddit extends Abstract_Provider {
     private function user_agent(): string {
         $version = defined( 'VENTRACONNECT_SL_VERSION' ) ? VENTRACONNECT_SL_VERSION : '1.0.0';
-        return 'VentraConnectSocialLogin/' . $version . ' (+https://wpventra.com/)';
+        return 'VentraConnectSocialLogin/' . $version . ' (+https://ventraconnect.com/)';
     }
 
     public function get_slug() { return 'reddit'; }
@@ -31,7 +31,7 @@ class Reddit extends Abstract_Provider {
     public function get_scopes() {
         // Reddit requires manual approval for the `email` scope. Default to `identity`
         // so the flow works out-of-the-box; developers can add `email` via the
-        
+        // OAuth scopes filter once their app is approved.
         return [ 'identity' ];
     }
 
@@ -103,4 +103,3 @@ class Reddit extends Abstract_Provider {
         ];
     }
 }
-

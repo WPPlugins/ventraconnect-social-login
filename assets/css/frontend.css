@@ -11,33 +11,89 @@
 .wsc-buttons .wsc-linked { font-weight:500; color:#2c3338; }
 /* WP login context adjustments */
 .login .wsc-buttons { margin:12px 0; }
-.login .vcs-login-divider {
-  display:flex;
-  align-items:center;
-  gap:12px;
-  margin:50px 0 20px;
-  font-size:12px;
-  font-weight:600;
-  letter-spacing:0.08em;
-  text-transform:uppercase;
-  color:#6b7280;
+/* Global OR separator (top + around Magic Link / OTP) */
+.vcs-login-divider.vcs-or-separator[data-vcs-divider="1"] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin: 10px 0 0;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #6b7280;
+  width: 100%;
+  padding-top: 10px;
 }
-.login .vcs-login-divider::before,
-.login .vcs-login-divider::after {
-  content:"";
-  flex:1 1 auto;
-  height:1px;
-  background:#d1d5db;
-}
-.login .vcs-login-divider span { display:inline-block; }
 
-/* Legacy button compatibility */
-.wsc-button { display:inline-flex; align-items:center; gap:8px; padding:10px 14px; border-radius:4px; border:1px solid rgba(0,0,0,0.08); background:#f3f4f6; color:#111827; text-decoration:none; font-weight:600; cursor:pointer; }
-.wsc-button:hover { background:#e5e7eb; }
-.wsc-button:focus { outline:2px solid #005fcc; outline-offset:2px; }
-.wsc-button img { width:28px !important; height:28px !important; display:inline-block; object-fit:contain; }
-.wsc-button-google { background:#F5F5F5; color:#363636; width: 100%; }
-.wsc-button-facebook { background:#1877F2; color: #ffffff; width: 100%;}
+.vcs-login-divider.vcs-or-separator[data-vcs-divider="1"]::before,
+.vcs-login-divider.vcs-or-separator[data-vcs-divider="1"]::after {
+  content: "";
+  flex: 1 1 auto;
+  height: 1px;
+  background: #d1d5db;
+}
+
+.vcs-login-divider.vcs-or-separator[data-vcs-divider="1"] span {
+  display: inline-block;
+}
+
+/* When buttons are in a flex row (BuddyPress, Woo, etc.), make OR a full-width row */
+.vcs-buttons .vcs-login-divider.vcs-or-separator[data-vcs-divider="1"] {
+  flex: 0 0 100%;
+  width: 100%;
+}
+
+/* Legacy button compatibility (unchanged) */
+.wsc-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: 4px;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  background: #f3f4f6;
+  color: #111827;
+  text-decoration: none;
+  font-weight: 600;
+  cursor: pointer;
+}
+.wsc-button:hover {
+  background: #e5e7eb;
+}
+.wsc-button:focus {
+  outline: 2px solid #005fcc;
+  outline-offset: 2px;
+}
+.wsc-button img {
+  width: 28px !important;
+  height: 28px !important;
+  display: inline-block;
+  object-fit: contain;
+}
+.wsc-button-google {
+  background: #f5f5f5;
+  color: #363636;
+  width: 100%;
+}
+.wsc-button-facebook {
+  background: #1877f2;
+  color: #ffffff;
+  width: 100%;
+}
+
+form.woocommerce-form.woocommerce-form-login.login .vcs-wc-block.vcs-style-inline {
+    width: 300px;
+}
+
+form.woocommerce-form.woocommerce-form-register.register .vcs-wc-block.vcs-style-inline {
+    width: 300px;
+}
+
+form.checkout.woocommerce-checkout .wsc-buttons.wsc-style-wide {
+    width: 300px;
+}
 
 .wsc-style-compact .wsc-button {
 
@@ -59,7 +115,7 @@
 .wsc-button-tiktok { background:#000; color:#fff; }
 
 /* Social provider badge next to avatars (comments) */
-.vcs-badge { display:inline-block; width:16px; height:16px; margin-left:4px; vertical-align:middle; background-size:contain; background-repeat:no-repeat; background-position:center; }
+.vcs-badge { display:inline-block; width:20px; height:20px; margin-left:-10px; vertical-align:bottom; background-size:contain; background-repeat:no-repeat; background-position:center; }
 .vcs-badge-google { background-image:url('../img/provider-icons/google.svg'); }
 .vcs-badge-facebook { background-image:url('../img/provider-icons/facebook.svg'); }
 .vcs-badge-github { background-image:url('../img/provider-icons/github.svg'); }
@@ -76,3 +132,215 @@
 .vcs-badge-reddit { background-image:url('../img/provider-icons/reddit.svg'); }
 .vcs-badge-tiktok { background-image:url('../img/provider-icons/tiktok.svg'); }
 .vcs-badge-slack { background-image:url('../img/provider-icons/slack.svg'); }
+
+/* Comment form logged-in summary */
+.vcs-comment-user-summary { display:flex; align-items:center; gap:12px; margin:12px 0 18px; padding:12px 14px; border:1px solid rgba(15,23,42,0.08); border-radius:8px; background:#f9fafb; }
+.vcs-comment-user-summary__avatar-img { width:56px; height:56px; border-radius:50%; display:block; object-fit:cover; }
+.vcs-comment-user-summary__avatar img {border-radius: 50%;}
+.vcs-comment-user-summary__avatar-wrap { position:relative; display:flex; align-items:center; }
+.vcs-comment-user-summary__providers { position:absolute; bottom:-6px; right:-6px; display:flex; gap:4px; }
+.vcs-comment-user-summary__providers .vcs-comment-provider-icon { box-shadow:0 0 0 2px #fff; }
+.vcs-comment-user-summary__details { display:flex; flex-direction:column; gap:6px; font-size:14px; color:#1f2937; }
+.vcs-comment-user-summary__greeting { margin:0; font-weight:600; }
+.vcs-comment-user-summary__links { margin:0; font-size:13px; color:#4b5563; display:flex; gap:8px; flex-wrap:wrap; }
+.vcs-comment-user-summary__links a { color:inherit; text-decoration:underline; }
+.vcs-comment-user-summary--logged-out { flex-direction:column; align-items:flex-start; }
+.vcs-comment-user-summary__helper { margin:0; font-size:14px; color:#1f2937; }
+.vcs-comment-user-summary__buttons { width:100%; }
+.vcs-comment-user-summary__buttons .wsc-buttons { margin:0; }
+.vcs-comment-provider-icon { width:22px; height:22px; display:inline-flex; align-items:center; justify-content:center; border-radius:50%; background:#fff; border:1px solid rgba(15,23,42,0.12); overflow:hidden; }
+.vcs-comment-provider-icon img { width:100%; height:100%; object-fit:contain; }
+.vcs-comment-provider-icon.is-active { border-color:#2563eb; box-shadow:0 0 0 2px rgba(37,99,235,0.15); }
+
+
+
+/* WooCommerce logged-in identity card */
+.vcs-logged-in-msg{display:flex;align-items:center;gap:.5em;background:#f9fafb;padding:.5em .75em;border-radius:.375em;font-size:.9em;color:#333}
+.vcs-logged-in-msg .vcs-provider-icon{width:18px;height:18px;display:inline-block;object-fit:contain}
+
+.vcs-logged-in-msg img {
+    width: 50px;
+}
+
+/* LifterLMS social login wrapper + separator */
+.vcs-lifterlms-social {
+    margin: 1.5rem 0;
+}
+
+.vcs-lifterlms-social--above_form {
+    margin-bottom: 2rem;
+}
+
+.vcs-lifterlms-social--inside_form {
+    margin: 1.5rem 0 0;
+}
+
+.vcs-lifterlms-social--below_form {
+    margin-top: 2rem;
+}
+
+.vcs-lifterlms-separator {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+    font-size: 0.875rem;
+    color: #6b7280;
+}
+
+.vcs-lifterlms-separator::before,
+.vcs-lifterlms-separator::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: #e5e7eb;
+}
+
+/* LifterLMS profile social accounts */
+.vcsl-lifter-profile-social {
+    margin-top: 2rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid #e5e5e5;
+}
+
+.vcsl-lifter-profile-social__header {
+    margin-bottom: 1rem;
+}
+
+.vcsl-lifter-profile-social__title {
+    margin: 0 0 0.25rem;
+}
+
+.vcsl-lifter-profile-social__help {
+    margin: 0;
+    color: #666;
+    font-size: 0.9em;
+}
+
+.vcsl-lifter-profile-social__body {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2rem;
+}
+
+.vcsl-lifter-profile-social__linked,
+.vcsl-lifter-profile-social__link-new {
+    flex: 1 1 260px;
+}
+
+.vcsl-lifter-profile-social__subtitle {
+    margin: 0 0 0.5rem;
+    font-size: 1rem;
+}
+
+.vcsl-lifter-profile-social__list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.vcsl-lifter-profile-social__item {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0.25rem 0;
+}
+
+.vcsl-lifter-profile-social__icon-wrap {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.vcsl-lifter-profile-social__icon {
+    display: block;
+}
+
+.vcsl-lifter-profile-social__provider-label {
+    flex: 0 0 auto;
+}
+
+.vcsl-lifter-profile-social__unlink {
+    margin-left: 1rem;
+}
+
+.vcsl-lifter-profile-social__link-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 0.5rem;
+}
+
+.vcsl-lifter-profile-social__link-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.vcsl-lifter-profile-social__empty {
+    margin: 0.25rem 0 0;
+}
+
+.vcsl-error-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 99999;
+    background: rgba(15, 23, 42, 0.75);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+}
+
+.vcsl-error-overlay__inner {
+    max-width: 420px;
+    width: 100%;
+    background: #ffffff;
+    border-radius: 8px;
+    box-shadow: 0 20px 40px rgba(15, 23, 42, 0.35);
+    padding: 18px 20px 16px;
+    font-family: inherit;
+    color: #0f172a;
+}
+
+.vcsl-error-overlay__title {
+    font-size: 16px;
+    font-weight: 600;
+    margin-bottom: 8px;
+}
+
+.vcsl-error-overlay__message {
+    font-size: 14px;
+    line-height: 1.5;
+    margin: 0 0 12px;
+}
+
+.vcsl-error-overlay__close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 6px 12px;
+    border-radius: 4px;
+    border: none;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 500;
+    background: #111827;
+    color: #f9fafb;
+}
+.ld-login-modal-form .wsc-buttons.wsc-style-wide {
+    justify-content: center;
+}
+.learn-press-form-login .wsc-buttons.wsc-style-wide {
+    justify-content: center;
+}
+
+.learn-press-form-register .wsc-buttons.wsc-style-wide {
+    justify-content: center;
+}
+.um-login .wsc-buttons.wsc-style-wide {
+    justify-content: center;
+}
+.um-register .wsc-buttons.wsc-style-wide {
+    justify-content: center;
+}

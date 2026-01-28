@@ -1,5 +1,6 @@
 <?php
 namespace VentraConnect\SocialLogin;
+use function VentraConnect\SocialLogin\Helpers\can_create_new_account;
 
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 
@@ -17,7 +18,7 @@ class User_Links {
     const META_CONNECTIONS        = '_ventraconnect_sl_linked_providers';
     const META_CONNECTIONS_LEGACY = '_ventraconnect_sl_connections';
     const META_PRIMARY            = '_ventraconnect_sl_primary_provider';
-    const EPHEMERAL_PROVIDERS     = [];
+    const EPHEMERAL_PROVIDERS     = [ 'magic_link', 'otp_email' ];
 
     /**
      * Optional helper to sanitize and verify unlink requests coming via GET.
@@ -25,20 +26,28 @@ class User_Links {
      */
     public static function maybe_verify_unlink_from_query(): void {
         // Sanitize GET params
-        $unlink = isset( $_GET['ventraconnect_sl_unlink'] ) ? sanitize_text_field( wp_unslash( $_GET['ventraconnect_sl_unlink'] ) ) : '';
-        $nonce  = isset( $_GET['_wpnonce'] ) ? sanitize_text_field( wp_unslash( $_GET['_wpnonce'] ) ) : '';
+        // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- sanitized immediately below.
+        $unlink_raw = isset( $_GET['ventraconnect_sl_unlink'] ) ? wp_unslash( (string) $_GET['ventraconnect_sl_unlink'] ) : '';
+        $unlink_key = sanitize_key( $unlink_raw );
+
+        // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- used only in wp_verify_nonce checks.
+        $nonce_raw         = isset( $_GET['_wpnonce'] ) ? wp_unslash( (string) $_GET['_wpnonce'] ) : '';
+        $nonce_legacy_raw  = isset( $_GET['_wpnonce_legacy'] ) ? wp_unslash( (string) $_GET['_wpnonce_legacy'] ) : '';
+        $nonce             = $nonce_raw;
+        $nonce_legacy      = $nonce_legacy_raw;
 
         // Verify nonce before unlinking if requested
-        if ( $unlink ) {
+        if ( $unlink_key ) {
             if ( is_admin() && ! current_user_can( 'read' ) ) {
                 wp_die( esc_html__( 'Security check failed.', 'ventraconnect-social-login' ) );
             }
-            // Support both specific and generic actions for backward-compat
-            $ok = ( ! empty( $nonce ) && (
-                wp_verify_nonce( $nonce, 'ventraconnect_sl_unlink_' . $unlink ) ||
-                wp_verify_nonce( $nonce, 'ventraconnect_sl_unlink_' . $unlink ) ||
-                wp_verify_nonce( $nonce, 'ventraconnect_sl_unlink' )
-            ) );
+            // Verify only canonical unlink actions.
+            $ok = (
+                ( ! empty( $nonce ) && (
+                    wp_verify_nonce( $nonce, 'ventraconnect_sl_unlink_' . $unlink_key ) || wp_verify_nonce( $nonce, 'ventraconnect_sl_unlink' )
+                ) )
+                || ( ! empty( $nonce_legacy ) && wp_verify_nonce( $nonce_legacy, 'ventraconnect_sl_unlink_' . $unlink_key ) )
+            );
             if ( ! $ok ) {
                 wp_die( esc_html__( 'Security check failed.', 'ventraconnect-social-login' ) );
             }
@@ -64,17 +73,13 @@ class User_Links {
      * Profile keys: provider,id,email,name,avatar,raw
      * @param array $profile
      * @param array $tokens
-     * @return int|\WP_Error user_id or array with ['user_id' => int, 'is_new_user' => bool]
+     * @return array|\WP_Error When successful returns ['user_id' => int, 'is_new_user' => bool]
      */
     public function link_or_login_user( $profile, array $tokens = [] ) {
-        $is_new_user = false; // Track if this is a newly created user
-        
+        $is_new_user = false;
         $meta_source = [];
         if ( isset( $profile['meta'] ) && is_array( $profile['meta'] ) ) {
             $meta_source = (array) $profile['meta'];
-        }
-        if ( isset( $profile['_ventraconnect_sl_meta'] ) && is_array( $profile['_ventraconnect_sl_meta'] ) ) {
-            $meta_source = array_merge( $meta_source, (array) $profile['_ventraconnect_sl_meta'] );
         }
 
         $email_raw = $profile['email'] ?? '';
@@ -94,27 +99,139 @@ class User_Links {
             return new \WP_Error( 'ventraconnect_sl_missing_profile', __( 'Missing profile data.', 'ventraconnect-social-login' ) );
         }
 
-        $rules = $this->woo_linking_rules();
-        $allow_email_link  = $rules['auto_link_by_email'];
-        $allow_new_account = $rules['allow_new_account'];
+        $allow_new_account = can_create_new_account();
+
+        // LifterLMS-specific: optionally block new account creation from the Lifter login form only.
+        // phpcs:disable WordPress.Security.NonceVerification.Recommended
+        $sl_ctx = '';
+        if ( isset( $_REQUEST['ventraconnect_sl_ctx'] ) ) {
+            $sl_ctx = sanitize_text_field( wp_unslash( (string) $_REQUEST['ventraconnect_sl_ctx'] ) );
+        }
+        // phpcs:enable WordPress.Security.NonceVerification.Recommended
+        $ctx     = $sl_ctx;
+        $is_lifter_login = ( 'lifterlms_login' === $ctx );
+        $block_lifter_new_account = false;
+
+        // LearnDash-specific: optionally block new account creation from the LearnDash login form only.
+        $is_learndash_login          = ( 'learndash_login' === $ctx );
+        $block_learndash_new_account = false;
+
+        // LearnPress-specific: optionally block new account creation from the LearnPress login form only.
+        $is_learnpress_login         = ( 'learnpress_login' === $ctx );
+        $block_learnpress_new_account = false;
+
+        // MemberPress-specific: optionally block new account creation from the MemberPress login form only.
+        $is_memberpress_login          = ( 'memberpress_login' === $ctx );
+        $block_memberpress_new_account = false;
+
+        if ( class_exists( '\VentraConnect\SocialLogin\Pro\Options\Integrations', false ) ) {
+            $all = \VentraConnect\SocialLogin\Pro\Options\Integrations::get();
+
+            if ( $is_lifter_login ) {
+                $lif = isset( $all['lifterlms'] ) && is_array( $all['lifterlms'] ) ? $all['lifterlms'] : [];
+                $block_lifter_new_account = array_key_exists( 'allow_auto_create_on_login', $lif ) && ! $lif['allow_auto_create_on_login'];
+            }
+
+            if ( $is_learndash_login ) {
+                $ld = isset( $all['learndash'] ) && is_array( $all['learndash'] ) ? $all['learndash'] : [];
+                $block_learndash_new_account = array_key_exists( 'allow_auto_create_on_login', $ld ) && ! $ld['allow_auto_create_on_login'];
+            }
+
+            if ( $is_learnpress_login ) {
+                $lp  = isset( $all['learnpress'] ) && is_array( $all['learnpress'] ) ? $all['learnpress'] : [];
+                $block_learnpress_new_account = array_key_exists( 'allow_auto_create_on_login', $lp ) && ! $lp['allow_auto_create_on_login'];
+            }
+
+            if ( $is_memberpress_login ) {
+                $mp  = isset( $all['memberpress'] ) && is_array( $all['memberpress'] ) ? $all['memberpress'] : [];
+                $block_memberpress_new_account = array_key_exists( 'allow_auto_create_on_login', $mp ) && ! $mp['allow_auto_create_on_login'];
+            }
+        }
 
         $user_id = $this->find_user_by_connection( $provider, $pid );
-        if ( ! $user_id && $email && $allow_email_link ) {
+        if ( ! $user_id && $email ) {
             $user = get_user_by( 'email', $email );
             if ( $user ) {
                 $user_id = (int) $user->ID;
             }
         }
 
-        $email_exists = $email ? email_exists( $email ) : false;
-        if ( ! $user_id && $email_exists && ! $allow_email_link ) {
-            $this->log_x_attempt( $provider, $email_granted, $email_error, false );
-            return new \WP_Error( 'ventraconnect_sl_wc_email_link_blocked', __( 'An account already exists for this email. Please log in with your WooCommerce credentials to continue.', 'ventraconnect-social-login' ) );
+        // Profile-linking contexts: if no user found yet but a user is logged in,
+        // link this provider to the current user instead of creating a new account.
+        if ( ! $user_id ) {
+            $current_user_id = get_current_user_id();
+            if ( $current_user_id > 0 ) {
+                $is_profile_link = false;
+                $ctx_str        = (string) $ctx;
+
+                // Explicit core WP profile context.
+                if ( 'wp_profile' === $ctx_str ) {
+                    $is_profile_link = true;
+                } else {
+                    // Generic rule: any ctx containing "profile" or "account"
+                    // is treated as an account/profile page, not a login form.
+                    if ( false !== strpos( $ctx_str, 'profile' ) || false !== strpos( $ctx_str, 'account' ) ) {
+                        $is_profile_link = true;
+                    }
+                }
+
+                if ( $is_profile_link ) {
+                    $user_id = $current_user_id;
+                }
+            }
         }
 
         $is_x = ( 'twitter' === $provider );
 
-        if ( ! $user_id ) {
+        if ( ! $user_id && $block_lifter_new_account ) {
+            return new \WP_Error(
+                'ventraconnect_sl_lifter_new_account_blocked',
+                __( 'We couldn’t find a student account for this social login. Please register for an account first, then sign in with social.', 'ventraconnect-social-login' )
+            );
+        }
+
+        if ( ! $user_id && $block_learnpress_new_account ) {
+            return new \WP_Error(
+                'ventraconnect_sl_learnpress_new_account_blocked',
+                __( 'We couldnƒ?Tt find a student account for this social login. Please use the LearnPress registration or checkout form to create your account first, then sign in with social.', 'ventraconnect-social-login' )
+            );
+        }
+
+          if ( ! $user_id && $block_memberpress_new_account ) {
+              return new \WP_Error(
+                  'ventraconnect_sl_memberpress_new_account_blocked',
+                  __( 'We couldn\'t find an existing MemberPress account for this social login. Please complete your membership signup first, then sign in with social.', 'ventraconnect-social-login' )
+              );
+          }
+
+          if ( ! $user_id ) {
+            // Default: allow user creation unless integrations/global settings veto it.
+            $can_create = true;
+
+            /**
+             * Filter whether VentraConnect is allowed to create a new user for this login context.
+             *
+             * @param bool   $can_create Whether user creation is allowed for this request.
+             * @param string $context    Login context string (e.g. 'core_login', 'learndash_login', 'wc_checkout').
+             * @param array  $profile    Normalised social profile data.
+             * @param string $provider   Social provider key.
+             */
+            $can_create = apply_filters(
+                'ventraconnect_sl_can_create_user',
+                $can_create,
+                $ctx,
+                $profile,
+                $provider
+            );
+
+            if ( ! $can_create ) {
+                $this->log_x_attempt( $provider, $email_granted, $email_error, false );
+                return new \WP_Error(
+                    'ventraconnect_sl_new_accounts_disabled',
+                    __( 'You can’t create a new account with social login on this screen. Please register using the site’s sign-up form first, then sign in with your social account.', 'ventraconnect-social-login' )
+                );
+            }
+
             if ( empty( $email ) && $is_x ) {
                 if ( ! $allow_new_account ) {
                     $this->log_x_attempt( $provider, $email_granted, $email_error, false );
@@ -139,7 +256,7 @@ class User_Links {
                         $this->log_x_attempt( $provider, $email_granted, $email_error, false );
                         return $user_id;
                     }
-                    $is_new_user = true; // Mark as new user
+                    $is_new_user = true;
                 }
             } else {
                 if ( ! $allow_new_account ) {
@@ -165,7 +282,7 @@ class User_Links {
                         $this->log_x_attempt( $provider, $email_granted, $email_error, false );
                         return $user_id;
                     }
-                    $is_new_user = true; // Mark as new user
+                    $is_new_user = true;
                 }
             }
         }
@@ -175,16 +292,23 @@ class User_Links {
             $this->link_provider( $user_id, $provider, $pid, $profile, $tokens );
         }
 
-        wp_set_current_user( $user_id );
-        wp_set_auth_cookie( $user_id, true );
-        $userdata = get_userdata( $user_id );
-        do_action( 'wp_login', $userdata ? $userdata->user_login : '', $userdata );
+        $current_user_before = get_current_user_id();
+        $should_set_auth     = ( 0 === $current_user_before ) || ( $user_id === $current_user_before );
+
+        if ( $should_set_auth ) {
+            wp_set_current_user( $user_id );
+            wp_set_auth_cookie( $user_id, true );
+            $userdata = get_userdata( $user_id );
+            if ( $userdata ) {
+                // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- core WordPress hook.
+                do_action( 'wp_login', $userdata->user_login, $userdata );
+            }
+        }
 
         $this->log_x_attempt( $provider, $email_granted, $email_error, false );
 
-        // Return array with user_id and is_new_user flag
         return [
-            'user_id'     => $user_id,
+            'user_id'     => (int) $user_id,
             'is_new_user' => $is_new_user,
         ];
     }
@@ -259,15 +383,26 @@ class User_Links {
 
         $this->write_connections( $user_id, array_values( $by_slug ) );
 
-        if ( ! get_user_meta( $user_id, self::META_PRIMARY, true ) ) {
-            update_user_meta( $user_id, self::META_PRIMARY, $provider );
+        $primary = \VentraConnect\SocialLogin\Admin\Settings\Persistence::getUserMeta( $user_id, self::META_PRIMARY, true, '' );
+        if ( '' === $primary ) {
+            $primary = \VentraConnect\SocialLogin\Admin\Settings\Persistence::getUserMeta( $user_id, 'ventraconnect_sl_last_login_provider', true, '' );
         }
+        if ( ! $primary ) {
+            \VentraConnect\SocialLogin\Admin\Settings\Persistence::updateUserMeta( $user_id, self::META_PRIMARY, $provider );
+        }
+
+        // Detect whether this provider link is new for this user.
+        // If there was no existing row before upserting, treat as a new link.
+        $is_new_link = empty( $existing );
 
         $event_profile = [
             'provider_user_id' => $provider_user_id,
             'email'            => $email,
             'profile'          => $profile_payload,
             'tokens'           => $tokens_payload,
+            // Expose "is_new_link" both as a dedicated arg and inside the payload
+            // so 3-arg listeners can still read it.
+            'is_new_link'      => $is_new_link,
         ];
 
         /**
@@ -275,7 +410,7 @@ class User_Links {
          *
          * @since 1.1.0
          */
-        do_action( 'ventraconnect_sl/social-linked', $user_id, $provider, $event_profile );
+        do_action( 'ventraconnect_sl_social_linked', $user_id, $provider, $event_profile, $is_new_link );
         do_action( 'ventraconnect_sl_after_user_linked', $user_id, $provider, $by_slug[ $provider ] );
     }
 
@@ -328,36 +463,32 @@ class User_Links {
             return self::normalize_provider_slug( $c['provider'] ?? '' ) !== $provider;
         } ) );
         $this->write_connections( $user_id, $connections );
-        $primary = get_user_meta( $user_id, self::META_PRIMARY, true );
+        $primary = \VentraConnect\SocialLogin\Admin\Settings\Persistence::getUserMeta( $user_id, self::META_PRIMARY, true, '' );
+        if ( '' === $primary ) {
+            $primary = \VentraConnect\SocialLogin\Admin\Settings\Persistence::getUserMeta( $user_id, 'ventraconnect_sl_last_login_provider', true, '' );
+        }
         if ( strtolower( $primary ) === $provider ) {
-            delete_user_meta( $user_id, self::META_PRIMARY );
+            \VentraConnect\SocialLogin\Admin\Settings\Persistence::deleteUserMeta( $user_id, self::META_PRIMARY );
+            \VentraConnect\SocialLogin\Admin\Settings\Persistence::deleteUserMeta( $user_id, 'ventraconnect_sl_last_login_provider' );
         }
     }
 
     private function woo_linking_rules(): array {
         $defaults = [
-            'auto_link_by_email' => true,
             'allow_new_account'  => true,
         ];
-        // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized,WordPress.Security.ValidatedSanitizedInput.MissingUnslash,WordPress.Security.NonceVerification.Recommended -- Raw context read once and sanitized below; state nonce already verified separately.
-        $ctx_raw_source = array_key_exists( 'ventraconnect_sl_ctx', $_REQUEST ) ? $_REQUEST['ventraconnect_sl_ctx'] : '';
-        $ctx_raw        = is_string( $ctx_raw_source ) ? wp_unslash( $ctx_raw_source ) : '';
-        $ctx            = '' !== $ctx_raw ? sanitize_key( $ctx_raw ) : '';
-        $signature  = isset( $_REQUEST['_ventraconnect_sl_ctx_sig'] ) ? sanitize_text_field( wp_unslash( $_REQUEST['_ventraconnect_sl_ctx_sig'] ) ) : '';
-        if ( '' === $ctx ) {
+        $ctx_raw = filter_input( INPUT_POST, 'ventraconnect_sl_ctx', FILTER_UNSAFE_RAW, FILTER_NULL_ON_FAILURE );
+        if ( null === $ctx_raw || '' === $ctx_raw || false === $ctx_raw ) {
+            $ctx_raw = filter_input( INPUT_GET, 'ventraconnect_sl_ctx', FILTER_UNSAFE_RAW, FILTER_NULL_ON_FAILURE );
+        }
+        if ( null === $ctx_raw || '' === $ctx_raw || false === $ctx_raw ) {
             return $defaults;
         }
-        if ( ! $ctx ) { return $defaults; }
-        if ( ! $signature || ! wp_verify_nonce( $signature, 'ventraconnect_sl_woo_linking_rules_' . $ctx ) ) {
-            return $defaults;
-        }
+        $ctx_raw = is_string( $ctx_raw ) ? $ctx_raw : '';
+        $ctx = sanitize_text_field( wp_unslash( $ctx_raw ) );
         if ( 'checkout' !== $ctx ) { return $defaults; }
-        if ( is_admin() && ! current_user_can( 'manage_woocommerce' ) ) {
-            return $defaults;
-        }
         $settings = $this->get_wc_settings();
         $linking = (array) ( $settings['linking'] ?? [] );
-        $defaults['auto_link_by_email'] = ! empty( $linking['auto_link_by_email'] );
         $defaults['allow_new_account']  = ! empty( $linking['allow_new_account'] );
         return $defaults;
     }
@@ -366,9 +497,8 @@ class User_Links {
      * Determine which role should be applied to newly created users.
      */
     private function resolve_social_login_role(): ?string {
-        if ( class_exists( '\VentraConnect\SocialLogin\Ext\Helpers\UserRoles' ) ) {
-            // Allow external add-on to provide default social role resolution
-            $role = \VentraConnect\SocialLogin\Ext\Helpers\UserRoles::resolve_default_social_role();
+        if ( class_exists( '\VentraConnect\SocialLogin\Pro\Helpers\UserRoles' ) ) {
+            $role = \VentraConnect\SocialLogin\Pro\Helpers\UserRoles::resolve_default_social_role();
             if ( is_string( $role ) && $role !== '' ) {
                 return $role;
             }
@@ -426,32 +556,25 @@ class User_Links {
     }
 
     /**
-     * Load, merge legacy data, normalize and optionally persist.
+     * Load and normalize connections for a user.
      */
     private function read_connections( int $user_id ): array {
-        $current = get_user_meta( $user_id, self::META_CONNECTIONS, true );
-        if ( ! is_array( $current ) ) { $current = []; }
-
-        $legacy = get_user_meta( $user_id, self::META_CONNECTIONS_LEGACY, true );
-        if ( is_array( $legacy ) && ! empty( $legacy ) ) {
-            $current = array_merge( $current, $legacy );
+        $current = \VentraConnect\SocialLogin\Admin\Settings\Persistence::getUserMeta( $user_id, self::META_CONNECTIONS, true, [] );
+        if ( ! is_array( $current ) ) {
+            $current = [];
         }
-
         $normalized = $this->normalize_connections( $current );
-        if ( $normalized !== $current ) {
-            update_user_meta( $user_id, self::META_CONNECTIONS, $normalized );
-        } elseif ( ! metadata_exists( 'user', $user_id, self::META_CONNECTIONS ) ) {
-            update_user_meta( $user_id, self::META_CONNECTIONS, $normalized );
+        if ( $normalized !== $current || ! metadata_exists( 'user', $user_id, self::META_CONNECTIONS ) ) {
+            \VentraConnect\SocialLogin\Admin\Settings\Persistence::updateUserMeta( $user_id, self::META_CONNECTIONS, $normalized );
         }
-        if ( ! empty( $legacy ) ) {
-            delete_user_meta( $user_id, self::META_CONNECTIONS_LEGACY );
-        }
+        // Drop any legacy mirror if present.
+        \VentraConnect\SocialLogin\Admin\Settings\Persistence::deleteUserMeta( $user_id, self::META_CONNECTIONS_LEGACY );
         return $normalized;
     }
 
     private function write_connections( int $user_id, array $connections ): void {
         $normalized = $this->normalize_connections( $connections );
-        update_user_meta( $user_id, self::META_CONNECTIONS, $normalized );
+        \VentraConnect\SocialLogin\Admin\Settings\Persistence::updateUserMeta( $user_id, self::META_CONNECTIONS, $normalized );
     }
 
     private function normalize_connections( array $connections ): array {
@@ -496,4 +619,3 @@ class User_Links {
         return array_values( $by_slug );
     }
 }
-

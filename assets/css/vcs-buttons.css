@@ -388,9 +388,65 @@
     --vcs-border:#d1d5db;
   }
 
+  /* Ensure provider icons stay small inside MemberPress forms (override generic img/svg rules). */
+  .mepr-form .vcs-btn .vcs-btn__icon,
+  .mepr-login-form .vcs-btn .vcs-btn__icon,
+  .mepr-checkout-form .vcs-btn .vcs-btn__icon {
+    width: var(--vcs-icon-size);
+    height: var(--vcs-icon-size);
+    max-width: var(--vcs-icon-size);
+    max-height: var(--vcs-icon-size);
+  }
+
+  .mepr-form .vcs-btn__icon > svg,
+  .mepr-login-form .vcs-btn__icon > svg,
+  .mepr-checkout-form .vcs-btn__icon > svg,
+  .mepr-form .vcs-btn__icon > img,
+  .mepr-login-form .vcs-btn__icon > img,
+  .mepr-checkout-form .vcs-btn__icon > img {
+    width: 100%;
+    height: 100%;
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    display: inline-block;
+  }
+
   /* Facebook and others above ensure >=4.5:1 contrast in light/dark. */
 
-  /* Token-based providers removed in the free build */
+  /* Magic Link (token-based) */
+  .vcs-btn.vcs-btn--magic-link[data-theme="light"]{
+    --vcs-bg:#cecece;
+    --vcs-fg:#000000;
+    --vcs-border:#0b1220;
+  }
+  .vcs-btn.vcs-btn--magic-link[data-theme="dark"] {
+    --vcs-bg:#262C36;
+    --vcs-fg:#fff;
+    --vcs-border:#020617;
+  }
+  .vcs-btn.vcs-btn--magic-link[data-theme="minimal"]{
+    --vcs-bg:transparent;
+    --vcs-fg:#1f1f1f;
+    --vcs-border:#e5e7eb;
+  }
+
+  /* OTP Email (token-based) */
+  .vcs-btn.vcs-btn--otp[data-theme="light"]{
+    --vcs-bg:#4ea6c8;
+    --vcs-fg:#fff;
+    --vcs-border:#8b8b8b;
+  }
+  .vcs-btn.vcs-btn--otp[data-theme="dark"] {
+    --vcs-bg:#262C36;
+    --vcs-fg:#fff;
+    --vcs-border:#052e28;
+  }
+  .vcs-btn.vcs-btn--otp[data-theme="minimal"]{
+    --vcs-bg:transparent;
+    --vcs-fg:#1f1f1f;
+    --vcs-border:#065f4633;
+  }
 }
 
 @layer vcs-modal {
@@ -416,7 +472,7 @@
     border-radius:20px;
     border:1px solid rgba(148,163,184,.25);
     box-shadow:0 30px 70px rgba(15,23,42,.22), 0 1px 0 rgba(255,255,255,.9) inset;
-    padding:clamp(26px, 6vw, 36px) clamp(22px, 6vw, 34px) clamp(28px, 6vw, 34px);
+    padding:clamp(26px, 6vw, 36px) clamp(22px, 6vw, 34px) clamp(28px, 6vw, 34px) !important;
     transform: translateY(8px);
     animation:vcs-slide-up .22s ease-out both;
     overflow:hidden;
@@ -456,7 +512,7 @@
     z-index:3;
   }
   .vcs-modal__close:hover{ background:#1e293b; color:#f8fafc; transform:translateY(-1px); border-color:rgba(30,41,59,.7); }
-  .vcs-modal__header{ margin-bottom:18px; position:relative; z-index:2; }
+  .vcs-modal__header{ margin-bottom:18px !important; position:relative; z-index:2; }
   .vcs-modal__header h3{ margin:0; font-size:1.6rem; font-weight:700; color:#0f172a; letter-spacing:-0.01em; }
   .vcs-modal__header p{ margin:8px 0 0; color:#4b5563; font-size:1rem; line-height:1.55; }
   .vcs-modal__notice{
@@ -475,7 +531,7 @@
   .vcs-alert{
     position:relative;
     border-radius:16px;
-    padding:16px 20px;
+    padding:16px 20px !important;
     font-weight:600;
     font-size:.95rem;
     border:1px solid transparent;
@@ -540,7 +596,7 @@
     align-items:center;
     justify-content:space-between;
     gap:12px;
-    padding:12px 16px;
+    padding:12px 16px !important;
     border-radius:14px;
     background:rgba(15,23,42,.06);
     border:1px solid rgba(148,163,184,.35);
@@ -585,7 +641,8 @@
   display: flex;
   gap: 12px;
   align-items: stretch;
-  flex-wrap: nowrap; /* change to wrap if you want multi-row on narrow screens */
+  flex-wrap: wrap; 
+  flex-direction: row;/* change to wrap if you want multi-row on narrow screens */
 }
 
 .wsc-buttons.wsc-style-wide .vcs-btn {
@@ -616,7 +673,7 @@
    Uses CSS variables so you can tweak min/max/basis in one place. */
 .wsc-buttons.wsc-style-wide {
   /* Center buttons while still allowing them to grow within their bounds */
-  justify-content: center;
+  justify-content: flex-start;
 }
 
 /* Admin preview: keep wide buttons centered while capping width */
@@ -684,7 +741,7 @@
 
 .wsc-buttons.wsc-style-wide .vcs-btn--wide,
 .wsc-buttons.wsc-style-wide .wsc-button {
-  min-width: 160px !important;
+  min-width: 250px !important;
   max-width: 300px !important;
   width: auto !important;
   flex: 1 1 auto !important;
@@ -708,6 +765,7 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  text-underline-position: none;
 }
 
 .wsc-buttons .vcs-compact-divider {
@@ -752,5 +810,24 @@
   border-radius: 999px;
 }
 
+/* Center the whole button stack inside MemberPress forms */
+.mepr-login-form .vcs-sl-buttons,
+.mepr-form .vcs-sl-buttons {
+    text-align: center;
+}
 
+/* Keep buttons nicely stacked and not full-width if theme forces it */
+.mepr-login-form .vcs-sl-buttons .vcs-sl-button,
+  .mepr-form .vcs-sl-buttons .vcs-sl-button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0.25rem 0;
+  }
 
+/* Center social buttons only on MemberPress login + checkout 
+.vcs-sl-mp-login-container .wsc-buttons.wsc-style-wide,
+.vcs-sl-mp-checkout-container .wsc-buttons.wsc-style-wide {
+    justify-content: center !important;
+}
+*/

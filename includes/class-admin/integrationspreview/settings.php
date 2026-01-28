@@ -3,7 +3,9 @@ namespace VentraConnect\SocialLogin\Admin\IntegrationsPreview;
 
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 
-/** Integrations preview settings/defaults. */
+/**
+ * Integrations preview settings/defaults (moved from Settings::*integration* methods).
+ */
 class Settings {
 	/**
 	 * Defaults for integrations preview.
@@ -32,11 +34,20 @@ class Settings {
 				'custom_url' => '',
 			],
 			'ultimate_member' => [
-				'enabled' => false,
-				'places'  => [
+				'enabled'   => false,
+				'places'    => [
 					'login'    => true,
 					'register' => true,
 				],
+				'positions' => [
+					'login'    => 'below_form',
+					'register' => 'below_form',
+				],
+				'post_login_login'    => 'stay',
+				'post_login_register' => 'stay',
+				'custom_url_login'    => '',
+				'custom_url_register' => '',
+				'show_profile_links'  => true,
 			],
 			'buddypress' => [
 				'enabled' => false,

@@ -1,6 +1,8 @@
 <?php
 namespace VentraConnect\SocialLogin\Admin\Settings;
 
+use VentraConnect\SocialLogin\Passwordless;
+
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 
 /**
@@ -8,17 +10,44 @@ if ( ! defined( 'ABSPATH' ) ) { exit; }
  */
 class FieldsRenderer {
 	/**
+	 * Render the Pro upsell card for a provider.
+	 * Copy/markup moved verbatim from Settings::render_provider_upsell_card().
+	 *
+	 * @param array $copy ['title' => string, 'description' => string, 'cta_url' => string]
+	 */
+	public function render_provider_upsell_card( array $copy ): void {
+		if ( empty( $copy ) ) {
+			return;
+		}
+		echo '<div class="wsc-card vcs-integrations-upsell">';
+		if ( ! empty( $copy['title'] ) ) {
+			echo '<h3>' . esc_html( $copy['title'] ) . '</h3>';
+		}
+		if ( ! empty( $copy['description'] ) ) {
+			echo '<p class="wsc-muted">' . esc_html( $copy['description'] ) . '</p>';
+		}
+		if ( ! empty( $copy['cta_url'] ) ) {
+			echo '<a class="button button-primary" target="_blank" rel="noopener" href="' . esc_url( $copy['cta_url'] ) . '">' . esc_html__( 'Upgrade to Pro', 'ventraconnect-social-login' ) . '</a>';
+		}
+		echo '</div>';
+	}
+	/**
 	 * Render the General tab markup.
 	 *
 	 * Contract:
 	 * - $state contains all data needed by the markup (no option lookups here)
-	* - $isExt() callable returns true when an extension enables additional features
+	 * - $isPro() callable returns true when Pro is active
 	 * - Echoes markup 1:1 to preserve IDs/classes/strings
 	 *
 	 * @param array<string,mixed> $state
 	 * @param callable            $isPro
+	 * @param bool                $is_active Whether to mark the General tab active
 	 */
-	public function renderGeneralTab( array $state, callable $isPro ): void {
+	public function renderGeneralTab( array $state, callable $isPro, bool $is_active = true ): void {
+		$preview_only = ! empty( $state['preview_only'] );
+		if ( $preview_only ) {
+			ob_start();
+		}
 		// Local vars expected by the template (match original variable names)
 		$settings = (array) ( $state['settings'] ?? [] );
 		$enabled  = (array) ( $state['enabled'] ?? [] );
@@ -37,421 +66,1396 @@ class FieldsRenderer {
 		$redirect_discord   = isset( $state['redirect_discord'] ) ? (string) $state['redirect_discord'] : '';
 		$redirect_wordpress = isset( $state['redirect_wordpress'] ) ? (string) $state['redirect_wordpress'] : '';
 		$redirect_slack     = isset( $state['redirect_slack'] ) ? (string) $state['redirect_slack'] : '';
+        
+         // --------------- STATUS COMPUTATION (for Login status card) ---------------
+        $pro_active = (bool) $isPro();
+
+        // Map known provider slugs to human labels; fall back to prettified slugs.
+        $provider_label_map = array(
+            'google'       => __( 'Google', 'ventraconnect-social-login' ),
+            'facebook'     => __( 'Facebook', 'ventraconnect-social-login' ),
+            'twitter'      => __( 'X', 'ventraconnect-social-login' ),
+            'x'            => __( 'X', 'ventraconnect-social-login' ),
+            'microsoft'    => __( 'Microsoft', 'ventraconnect-social-login' ),
+            'linkedin'     => __( 'LinkedIn', 'ventraconnect-social-login' ),
+            'amazon'       => __( 'Amazon', 'ventraconnect-social-login' ),
+            'github'       => __( 'GitHub', 'ventraconnect-social-login' ),
+            'wordpress'    => __( 'WordPress.com', 'ventraconnect-social-login' ),
+            'yahoo'        => __( 'Yahoo', 'ventraconnect-social-login' ),
+            'discord'      => __( 'Discord', 'ventraconnect-social-login' ),
+            'tiktok'       => __( 'TikTok', 'ventraconnect-social-login' ),
+            'slack'        => __( 'Slack', 'ventraconnect-social-login' ),
+            'spotify'      => __( 'Spotify', 'ventraconnect-social-login' ),
+            'line'         => __( 'LINE', 'ventraconnect-social-login' ),
+            'twitch'       => __( 'Twitch', 'ventraconnect-social-login' ),
+            'reddit'       => __( 'Reddit', 'ventraconnect-social-login' ),
+        );
+
+        // Build a list of enabled provider slugs from $enabled.
+        $active_provider_slugs_all = array();
+
+        foreach ( $enabled as $key => $value ) {
+            // Shape A: ['google', 'facebook', 'twitter', ...]
+            if ( is_int( $key ) && is_string( $value ) && $value !== '' ) {
+                $active_provider_slugs_all[] = $value;
+                continue;
+            }
+
+            // Shape B: ['google' => 1, 'facebook' => 0, ...]
+            if ( is_string( $key ) && $key !== '' && ! empty( $value ) ) {
+                $active_provider_slugs_all[] = $key;
+            }
+        }
+
+        // Normalise and de-duplicate.
+        $active_provider_slugs_all = array_values( array_unique( $active_provider_slugs_all ) );
+
+        // Pro-only providers we *never* want to show inside the Social Login list.
+        $pro_only_slugs = array(
+            'otp',
+            'otp_email',
+            'otp-email',
+            'magic_link',
+            'magic-link',
+        );
+
+        // Social Login list = enabled providers minus Magic Link / OTP.
+        $social_provider_slugs = array_values(
+            array_diff( $active_provider_slugs_all, $pro_only_slugs )
+        );
+
+        // Human-readable Social Login text.
+        $active_provider_labels = array();
+
+        foreach ( $social_provider_slugs as $slug ) {
+            $label = $provider_label_map[ $slug ] ?? ucwords( str_replace( array( '-', '_' ), ' ', (string) $slug ) );
+            $active_provider_labels[] = $label;
+        }
+
+        if ( empty( $active_provider_labels ) ) {
+            $social_login_status_text = __( 'No providers active – set up Social Login.', 'ventraconnect-social-login' );
+        } else {
+            $social_login_status_text = implode( ', ', $active_provider_labels );
+        }
+
+        // Magic Link & OTP status flags (for Pro view).
+        $magic_link_enabled = in_array( 'magic_link', $active_provider_slugs_all, true )
+            || in_array( 'magic-link', $active_provider_slugs_all, true );
+
+        $otp_enabled = in_array( 'otp_email', $active_provider_slugs_all, true )
+            || in_array( 'otp-email', $active_provider_slugs_all, true )
+            || in_array( 'otp', $active_provider_slugs_all, true );
+
+        // Passwordless mode label (Off / Recommended / Strict).
+        $passwordless_mode_label = __( 'Off', 'ventraconnect-social-login' );
+
+        if ( class_exists( '\\VentraConnect\\SocialLogin\\Passwordless' ) ) {
+            $mode = 'off';
+
+            if ( method_exists( '\\VentraConnect\\SocialLogin\\Passwordless', 'get_mode' ) ) {
+                $mode = (string) \VentraConnect\SocialLogin\Passwordless::get_mode();
+            }
+
+            switch ( $mode ) {
+                case 'strict':
+                    $passwordless_mode_label = __( 'Strict', 'ventraconnect-social-login' );
+                    break;
+                case 'recommended':
+                    $passwordless_mode_label = __( 'Recommended', 'ventraconnect-social-login' );
+                    break;
+                default:
+                    $passwordless_mode_label = __( 'Off', 'ventraconnect-social-login' );
+                    break;
+            }
+        }
+
+        // WooCommerce presence + high-level status.
+        $has_woocommerce  = class_exists( 'WooCommerce' );
+        $woo_status_label = __( 'Not installed', 'ventraconnect-social-login' );
+
+        if ( $has_woocommerce ) {
+            $woo_status_label = __( 'Installed – see WooCommerce tab', 'ventraconnect-social-login' );
+
+            if (
+                class_exists( '\\VentraConnect\\SocialLogin\\Passwordless' ) &&
+                method_exists( '\\VentraConnect\\SocialLogin\\Passwordless', 'get_login_context_status' )
+            ) {
+                $contexts = \VentraConnect\SocialLogin\Passwordless::get_login_context_status();
+                $woo_ctx  = $contexts['woo_login'] ?? null;
+
+                if ( is_array( $woo_ctx ) ) {
+                    if ( ! empty( $woo_ctx['enabled'] ) ) {
+                        $woo_status_label = __( 'Active', 'ventraconnect-social-login' );
+                    } elseif ( empty( $woo_ctx['available'] ) ) {
+                        $woo_status_label = __( 'Not available', 'ventraconnect-social-login' );
+                    } else {
+                        $woo_status_label = __( 'Installed – not configured', 'ventraconnect-social-login' );
+                    }
+                }
+            }
+        }
+        // ------------- END STATUS COMPUTATION -------------
 		?>
-				<div id="wsc-tab-general" class="wsc-tab is-active">
-					<div class="wsc-grid">
-						<div class="wsc-card">
-							<h3><?php echo esc_html__( 'Setup', 'ventraconnect-social-login' ); ?></h3>
-							<table class="form-table" role="presentation">
-                        
-						<tr>
-							<th scope="row"><?php echo esc_html__( 'Show on WordPress login/register', 'ventraconnect-social-login' ); ?></th>
-							<td>
-								<div style="display:flex;align-items:center;gap:22px;flex-wrap:wrap;">
-									<div>
-										<span class="wsc-small" style="display:block;margin-bottom:4px;"><?php echo esc_html__( 'Login form', 'ventraconnect-social-login' ); ?></span>
-										<input type="hidden" name="ventraconnect_sl_settings[wp_login_enabled]" value="0">
-										<label class="wsc-switch">
-											<input type="checkbox" class="wsc-switch-input" name="ventraconnect_sl_settings[wp_login_enabled]" value="1" <?php checked( ! empty( $settings['wp_login_enabled'] ) ); ?>>
-											<span class="wsc-switch-ui" aria-hidden="true"></span>
-											<span class="screen-reader-text"><?php echo esc_html__( 'Enable on login form', 'ventraconnect-social-login' ); ?></span>
-										</label>
-									</div>
-									<div>
-										<span class="wsc-small" style="display:block;margin-bottom:4px;"><?php echo esc_html__( 'Register form', 'ventraconnect-social-login' ); ?></span>
-										<input type="hidden" name="ventraconnect_sl_settings[wp_register_enabled]" value="0">
-										<label class="wsc-switch">
-											<input type="checkbox" class="wsc-switch-input" name="ventraconnect_sl_settings[wp_register_enabled]" value="1" <?php checked( ! empty( $settings['wp_register_enabled'] ) ); ?>>
-											<span class="wsc-switch-ui" aria-hidden="true"></span>
-											<span class="screen-reader-text"><?php echo esc_html__( 'Enable on register form', 'ventraconnect-social-login' ); ?></span>
-										</label>
-									</div>
-								</div>
-							</td>
-						</tr>
-                        
-						<!-- Comments placement moved to Comments tab -->
-						<tr>
-							<th scope="row"><?php echo esc_html__( 'Use popup for OAuth', 'ventraconnect-social-login' ); ?></th>
-							<td>
-								<div style="display:flex;align-items:center;gap:22px;flex-wrap:wrap;">
-									<div>
-										<input type="hidden" name="ventraconnect_sl_settings[use_popup_oauth]" value="0">
-										<label class="wsc-switch">
-											<input type="checkbox" class="wsc-switch-input" name="ventraconnect_sl_settings[use_popup_oauth]" value="1" <?php checked( ! empty( $settings['use_popup_oauth'] ) ); ?>>
-											<span class="wsc-switch-ui" aria-hidden="true"></span>
-											<span class="screen-reader-text"><?php echo esc_html__( 'Enable popup for OAuth', 'ventraconnect-social-login' ); ?></span>
-										</label>
-										<div style="margin-top:6px;"><span class="wsc-small"><?php echo esc_html__( 'Open provider authorization in a popup window (recommended)', 'ventraconnect-social-login' ); ?></span></div>
-									</div>
-								</div>
-								<p class="description wsc-small"><?php echo esc_html__( 'When enabled, provider auth will open in a centered popup and close after authentication. Useful for preserving the current page context.', 'ventraconnect-social-login' ); ?></p>
-							</td>
-						</tr>
-						<tr>
-							<th scope="row"><?php echo esc_html__( 'Button style', 'ventraconnect-social-login' ); ?></th>
-							<td>
-								<label style="display:inline-flex;align-items:center;gap:10px;margin-right:80px; flex-direction: column; height:300px;">
-									<input type="radio" name="ventraconnect_sl_settings[button_style]" value="wide" <?php checked( $button_style, 'wide' ); ?>>
-									<span><?php echo esc_html__( 'Wide (label)', 'ventraconnect-social-login' ); ?></span>
-									<span class="wsc-preview-inline wsc-preview-wide">
-										<?php
-										// Use the same button markup and icons as provider previews.
-										$preview_providers = [ 'google' => 'Google', 'facebook' => 'Facebook', 'twitter' => 'X' ];
-										$style_variant = 'wide';
-										foreach ( $preview_providers as $slug => $label ) {
-											$icon_variants = [];
-											// Resolve icons using Buttons helper when available (same logic as provider partial)
-											if ( class_exists( '\\VentraConnect\\SocialLogin\\Buttons' ) && method_exists( '\\VentraConnect\\SocialLogin\\Buttons', 'resolve_icon_source' ) ) {
-												foreach ( [ 'light', 'dark', 'minimal' ] as $icon_theme ) {
-													$icon_source = \VentraConnect\SocialLogin\Buttons::resolve_icon_source( $slug, $style_variant, $icon_theme );
-													$icon_variants[ $icon_theme ] = is_array( $icon_source ) ? ( $icon_source['svg'] ?? '' ) : '';
-												}
-											}
-											// Fallback to raw SVG file when needed
-											if ( empty( $icon_variants['light'] ) && defined( 'VENTRACONNECT_SL_PLUGIN_DIR' ) ) {
-												$svg_path = VENTRACONNECT_SL_PLUGIN_DIR . 'assets/img/provider-icons/' . $slug . '.svg';
-												$svg = ( $svg_path && file_exists( $svg_path ) ) ? file_get_contents( $svg_path ) : '';
-												foreach ( [ 'light', 'dark', 'minimal' ] as $icon_theme ) {
-													if ( empty( $icon_variants[ $icon_theme ] ) ) { $icon_variants[ $icon_theme ] = $svg; }
-												}
-											}
-											$svg_current = $icon_variants[ $global_theme ] ?? ( reset( $icon_variants ) ?: '' );
-											$icon_data_attrs = '';
-											foreach ( [ 'light', 'dark', 'minimal' ] as $icon_theme ) {
-												$encoded = base64_encode( $icon_variants[ $icon_theme ] ?? '' );
-												$icon_data_attrs .= ' data-icon-' . esc_attr( $icon_theme ) . '="' . esc_attr( $encoded ) . '"';
-											}
-												echo '<span class="wsc-buttons wsc-style-wide vcs-admin-general-preview">';
-												echo '<a class="vcs-btn vcs-btn--wide wsc-button wsc-button-' . esc_attr( $slug ) . '" href="#" onclick="return false;" data-provider="' . esc_attr( $slug ) . '" data-theme="' . esc_attr( $global_theme ) . '"';
-												echo wp_kses_data( ventraconnect_sl_attr_string( $icon_data_attrs, [ 'id','class','style','aria-label','aria-hidden','role','data-provider','data-action','data-icon','data-icon-light','data-icon-dark','data-icon-minimal','data-variant' ] ) );
-												echo '>';
-											echo '<span class="vcs-btn__icon" aria-hidden="true">' . wp_kses_post( $svg_current ) . '</span>';
-											echo '<span class="vcs-btn__label">' . esc_html( sprintf(
-												/* translators: 1: Provider label. */
-												__( 'Continue with %1$s', 'ventraconnect-social-login' ),
-												$label
-											) ) . '</span>';
-											echo '</a>';
-											echo '</span>';
-										}
-										?>
-									</span>
-								</label>
-								<label style="display:inline-flex;align-items:center;gap:10px; flex-direction: column; height:300px;">
-									<input type="radio" name="ventraconnect_sl_settings[button_style]" value="compact" <?php checked( $button_style, 'compact' ); ?>>
-									<span><?php echo esc_html__( 'Compact (icons)', 'ventraconnect-social-login' ); ?></span>
-									<span class="wsc-preview-inline wsc-preview-compact">
-										<?php
-										// Compact previews (icons only) using same button markup so JS can update them by theme
-										$preview_providers = [ 'google' => 'Google', 'facebook' => 'Facebook', 'twitter' => 'X' ];
-										$style_variant = 'compact';
-										foreach ( $preview_providers as $slug => $label ) {
-											$icon_variants = [];
-											if ( class_exists( '\\VentraConnect\\SocialLogin\\Buttons' ) && method_exists( '\\VentraConnect\\SocialLogin\\Buttons', 'resolve_icon_source' ) ) {
-												foreach ( [ 'light', 'dark', 'minimal' ] as $icon_theme ) {
-													$icon_source = \VentraConnect\SocialLogin\Buttons::resolve_icon_source( $slug, $style_variant, $icon_theme );
-													$icon_variants[ $icon_theme ] = is_array( $icon_source ) ? ( $icon_source['svg'] ?? '' ) : '';
-												}
-											}
-											if ( empty( $icon_variants['light'] ) && defined( 'VENTRACONNECT_SL_PLUGIN_DIR' ) ) {
-												$svg_path = VENTRACONNECT_SL_PLUGIN_DIR . 'assets/img/provider-icons/' . $slug . '.svg';
-												$svg = ( $svg_path && file_exists( $svg_path ) ) ? file_get_contents( $svg_path ) : '';
-												foreach ( [ 'light', 'dark', 'minimal' ] as $icon_theme ) {
-													if ( empty( $icon_variants[ $icon_theme ] ) ) { $icon_variants[ $icon_theme ] = $svg; }
-												}
-											}
-											$svg_current = $icon_variants[ $global_theme ] ?? ( reset( $icon_variants ) ?: '' );
-											$icon_data_attrs = '';
-											foreach ( [ 'light', 'dark', 'minimal' ] as $icon_theme ) {
-												$encoded = base64_encode( $icon_variants[ $icon_theme ] ?? '' );
-												$icon_data_attrs .= ' data-icon-' . esc_attr( $icon_theme ) . '="' . esc_attr( $encoded ) . '"';
-											}
-												echo '<span class="wsc-buttons wsc-style-compact vcs-admin-general-preview">';
-												echo '<a class="vcs-btn vcs-btn--compact wsc-button wsc-button-' . esc_attr( $slug ) . '" href="#" onclick="return false;" data-provider="' . esc_attr( $slug ) . '" data-theme="' . esc_attr( $global_theme ) . '"';
-												echo wp_kses_data( ventraconnect_sl_attr_string( $icon_data_attrs, [ 'id','class','style','aria-label','aria-hidden','role','data-provider','data-action','data-icon','data-icon-light','data-icon-dark','data-icon-minimal','data-variant' ] ) );
-												echo ' aria-label="' . esc_attr( sprintf(
-													/* translators: 1: Provider label. */
-													__( 'Continue with %1$s', 'ventraconnect-social-login' ),
-													$label
-												) ) . '">';
-											echo '<span class="vcs-btn__icon" aria-hidden="true">' . wp_kses_post( $svg_current ) . '</span>';
-											echo '<span class="vcs-btn__label" style="display:none">' . esc_html( sprintf(
-												/* translators: 1: Provider label. */
-												__( 'Continue with %1$s', 'ventraconnect-social-login' ),
-												$label
-											) ) . '</span>';
-											echo '</a>';
-											echo '</span>';
-										}
-										?>
-									</span>
-								</label>
-								<p class="description wsc-small" style="margin-top:6px;"><?php echo esc_html__( 'Choose between full-width labeled buttons or compact icon buttons.', 'ventraconnect-social-login' ); ?></p>
-							</td>
-						</tr>
-						<tr>
-							<th scope="row"><?php echo esc_html__( 'Global theme', 'ventraconnect-social-login' ); ?></th>
-							<td>
-								<fieldset>
-									<?php foreach ( [ 'light' => __( 'Light', 'ventraconnect-social-login' ), 'dark' => __( 'Dark', 'ventraconnect-social-login' ), 'minimal' => __( 'Minimal', 'ventraconnect-social-login' ) ] as $val => $lab ) : ?>
-										<label style="margin-right:14px;">
-											<input type="radio" name="ventraconnect_sl_settings[global_theme]" value="<?php echo esc_attr( $val ); ?>" <?php checked( $global_theme, $val ); ?>>
-											<?php echo esc_html( $lab ); ?>
-										</label>
-									<?php endforeach; ?>
-								</fieldset>
-								<p class="description wsc-small" style="margin-top:6px;"><?php echo esc_html__( 'Applies to all providers unless overridden per provider.', 'ventraconnect-social-login' ); ?></p>
 
-							</td>
-						</tr>
-						<tr>
-							<th scope="row"><?php echo esc_html__( 'Prevent external redirect overrides', 'ventraconnect-social-login' ); ?></th>
-							<td>
-								<label><input type="checkbox" name="ventraconnect_sl_settings[prevent_external_override]" value="1" <?php checked( $prevent_external ); ?>> <?php echo esc_html__( 'Disable external redirects', 'ventraconnect-social-login' ); ?></label>
-								<p class="description wsc-small"><?php echo esc_html__( 'Ignores unsafe redirect_to parameters and restricts redirects to your site.', 'ventraconnect-social-login' ); ?></p>
-							</td>
-						</tr>
-						<tr>
-							<th scope="row"><?php echo esc_html__( 'Default redirect URL', 'ventraconnect-social-login' ); ?></th>
-							<td>
-								<label><?php echo esc_html__( 'for Login', 'ventraconnect-social-login' ); ?> &nbsp;<input type="url" class="regular-text" name="ventraconnect_sl_settings[redirect_default_login]" value="<?php echo esc_attr( $redirect_default_login ); ?>" placeholder="<?php echo esc_attr( home_url('/') ); ?>"></label><br>
-								<label><?php echo esc_html__( 'for Register', 'ventraconnect-social-login' ); ?> &nbsp;<input type="url" class="regular-text" name="ventraconnect_sl_settings[redirect_default_register]" value="<?php echo esc_attr( $redirect_default_register ); ?>" placeholder="<?php echo esc_attr( home_url('/') ); ?>"></label>
-								<p class="description wsc-small"><?php echo esc_html__( 'If empty, falls back to the referer URL or admin dashboard.', 'ventraconnect-social-login' ); ?></p>
-							</td>
-						</tr>
-						<tr>
-							<th scope="row"><?php echo esc_html__( 'Blacklisted redirects', 'ventraconnect-social-login' ); ?></th>
-							<td>
-								<textarea class="large-text code" rows="4" name="ventraconnect_sl_settings[redirect_blacklist]" placeholder="/wp-admin
-?preview=
-example.com/unwanted">
-<?php echo esc_textarea( implode( "\n", $redirect_blacklist ) ); ?></textarea>
-								<p class="description wsc-small"><?php echo esc_html__( 'Block matching patterns (one per line, case-insensitive).', 'ventraconnect-social-login' ); ?></p>
-							</td>
-						</tr>
-						<tr>
-							<th scope="row"><?php echo esc_html__( 'Privacy', 'ventraconnect-social-login' ); ?></th>
-							<td>
-								<p><label><input type="checkbox" name="ventraconnect_sl_settings[privacy_notice_ack]" value="1" <?php checked( ! empty( $settings['privacy_notice_ack'] ) ); ?>> <?php echo esc_html__( 'I have reviewed the privacy notice and updated my policy accordingly.', 'ventraconnect-social-login' ); ?></label></p>
-								<div class="description">
-									<?php
-									$privacy = __( 'This plugin requests basic profile and email from the selected provider. Data stored: provider id, email, name, avatar URL. Users can unlink from their account page.', 'ventraconnect-social-login' );
-									echo wp_kses_post( apply_filters( 'ventraconnect_sl_privacy_notice_html', esc_html( $privacy ) ) );
-									?>
-								</div>
-							</td>
-						</tr>
-						<tr>
-							<th scope="row"><?php echo esc_html__( 'Shortcodes & Template Usage', 'ventraconnect-social-login' ); ?></th>
-							<td>
-								<div class="wsc-row" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-									<input id="vcs-shortcode-main" type="text" class="regular-text code" readonly value='[ventraconnect_sl_social_login providers="all"]' style="max-width:420px;">
-									<button type="button" class="button wsc-copy" data-copy="#vcs-shortcode-main" data-label="<?php echo esc_attr__( 'Copy', 'ventraconnect-social-login' ); ?>" data-copied-label="<?php echo esc_attr__( 'Copied', 'ventraconnect-social-login' ); ?>"><?php echo esc_html__( 'Copy', 'ventraconnect-social-login' ); ?></button>
-								</div>
-								<p class="description wsc-small" style="margin-top:6px;">
-									<?php echo esc_html__( "You can insert social login buttons anywhere with this shortcode. Use providers='all' to display all active providers, or list a subset like providers='google,facebook'.", 'ventraconnect-social-login' ); ?>
-								</p>
-								<div class="description wsc-small" style="margin-top:6px;">
-									<div><code>[ventraconnect_sl_social_login providers="all"]</code></div>
-								<div><code>[ventraconnect_sl_social_login providers="google,facebook"]</code></div>
-									<div><code>[ventraconnect_sl_social_login redirect_to="/my-account/"]</code></div>
-								</div>
-							</td>
-						</tr>
-						<tr>
-							<th scope="row"><?php echo esc_html__( 'Provider Setup', 'ventraconnect-social-login' ); ?></th>
-							<td>
-								<div class="wsc-subtabs">
-									<a href="#" class="wsc-subtab is-active" data-type="getting-started"><?php echo esc_html__( 'Getting Started', 'ventraconnect-social-login' ); ?></a>
-									<a href="#" class="wsc-subtab" data-type="credentials"><?php echo esc_html__( 'Credentials', 'ventraconnect-social-login' ); ?></a>
-								</div>
-								<div class="wsc-subtab-panes">
-									<!-- Google Getting Started -->
-									<div class="wsc-subtab-pane" data-provider="google" data-type="getting-started">
-										<div class="wsc-help" style="display:block;">
-											<h4><?php echo esc_html__( 'Google Cloud Console Steps', 'ventraconnect-social-login' ); ?></h4>
-											<ol class="wsc-steps">
-												<li><a target="_blank" rel="noopener" href="https://console.cloud.google.com/apis/credentials">console.cloud.google.com/apis/credentials</a></li>
-												<li><?php echo esc_html__( 'Create or select a Project.', 'ventraconnect-social-login' ); ?></li>
-												<li><?php echo esc_html__( 'Open OAuth consent screen → User Type = External. Keep status as Testing and add yourself as a Test User. Add your site domain to Authorized domains.', 'ventraconnect-social-login' ); ?></li>
-												<li><?php echo esc_html__( 'Go to Credentials → Create credentials → OAuth client ID → Application type = Web application.', 'ventraconnect-social-login' ); ?></li>
-												<li><?php echo esc_html__( 'Under Authorized redirect URIs, paste the Redirect URI below exactly.', 'ventraconnect-social-login' ); ?></li>
-												<li><?php echo esc_html__( 'Save, then copy the Client ID and Client Secret into the Credentials tab here.', 'ventraconnect-social-login' ); ?></li>
-												<li><?php echo esc_html__( 'Click Verify Settings to test login (only Test Users can sign in while consent screen is in Testing).', 'ventraconnect-social-login' ); ?></li>
-											</ol>
-											<p class="description wsc-small"><?php echo esc_html__( 'Redirect URI', 'ventraconnect-social-login' ); ?>:</p>
-											<div class="wsc-row"><code id="wsc-redirect-google2"><?php echo esc_html( $redirect_google ); ?></code> <button type="button" class="button wsc-copy" data-copy="#wsc-redirect-google2" data-label="<?php echo esc_attr__( 'Copy', 'ventraconnect-social-login' ); ?>" data-copied-label="<?php echo esc_attr__( 'Copied', 'ventraconnect-social-login' ); ?>"><?php echo esc_html__( 'Copy', 'ventraconnect-social-login' ); ?></button></div>
-											<p class="description wsc-small wsc-muted" style="margin-top:8px;">
-												<?php echo esc_html__( 'Notes: Google allows http://localhost for local testing. For public sites use HTTPS. Scopes (openid, email, profile) are requested automatically by the plugin; you do not need to add them manually.', 'ventraconnect-social-login' ); ?>
-											</p>
-										</div>
-									</div>
-									  <!-- Google Credentials -->
-									  <div class="wsc-subtab-pane" data-provider="google" data-type="credentials">
-										  <label><?php echo esc_html__( 'Google Client ID', 'ventraconnect-social-login' ); ?><br>
-											  <input type="text" class="regular-text" name="ventraconnect_sl_settings[credentials][google][client_id]" value="<?php echo esc_attr( $creds['google']['client_id'] ?? '' ); ?>"></label><br><br>
-										  <label><?php echo esc_html__( 'Google Client Secret', 'ventraconnect-social-login' ); ?><br>
-											  <input type="text" class="regular-text" name="ventraconnect_sl_settings[credentials][google][client_secret]" value="<?php echo esc_attr( $creds['google']['client_secret'] ?? '' ); ?>"></label>
-									  </div>
+	<div id="wsc-tab-general" class="wsc-tab<?php echo $is_active ? ' is-active' : ''; ?>">
+        <div class="wsc-grid">
 
-									  <!-- GitHub Getting Started -->
-									  <div class="wsc-subtab-pane" data-provider="github" data-type="getting-started">
-										  <div class="wsc-help" style="display:block;">
-											  <h4><?php echo esc_html__( 'GitHub OAuth App Steps', 'ventraconnect-social-login' ); ?></h4>
-											  <ol class="wsc-steps">
-												  <li><a target="_blank" rel="noopener" href="https://github.com/settings/developers">github.com/settings/developers</a></li>
-												  <li><?php echo esc_html__( 'New OAuth App: set an Application name and Homepage URL (your site home).', 'ventraconnect-social-login' ); ?></li>
-												  <li><?php echo esc_html__( 'Authorization callback URL: paste the Redirect URI below exactly.', 'ventraconnect-social-login' ); ?></li>
-												  <li><?php echo esc_html__( 'Create the app and Generate a new client secret.', 'ventraconnect-social-login' ); ?></li>
-												  <li><?php echo esc_html__( 'Copy the Client ID and Client Secret into the Credentials tab here.', 'ventraconnect-social-login' ); ?></li>
-												  <li><?php echo esc_html__( 'Click Verify Settings to test login.', 'ventraconnect-social-login' ); ?></li>
-											  </ol>
-											  <p class="description wsc-small"><?php echo esc_html__( 'Redirect URI', 'ventraconnect-social-login' ); ?>:</p>
-											  <div class="wsc-row"><code id="wsc-redirect-github2"><?php echo esc_html( $redirect_github ); ?></code> <button type="button" class="button wsc-copy" data-copy="#wsc-redirect-github2" data-label="<?php echo esc_attr__( 'Copy', 'ventraconnect-social-login' ); ?>" data-copied-label="<?php echo esc_attr__( 'Copied', 'ventraconnect-social-login' ); ?>"><?php echo esc_html__( 'Copy', 'ventraconnect-social-login' ); ?></button></div>
-											  <p class="description wsc-small wsc-muted" style="margin-top:8px;">
-												  <?php echo esc_html__( 'Notes: Scopes read:user and user:email are requested automatically. GitHub accepts http://localhost for local testing as long as the callback matches exactly.', 'ventraconnect-social-login' ); ?>
-											  </p>
-										  </div>
-									  </div>
-									  <!-- GitHub Credentials -->
-									  <div class="wsc-subtab-pane" data-provider="github" data-type="credentials">
-										  <label><?php echo esc_html__( 'GitHub Client ID', 'ventraconnect-social-login' ); ?><br>
-											  <input type="text" class="regular-text" name="ventraconnect_sl_settings[credentials][github][client_id]" value="<?php echo esc_attr( $creds['github']['client_id'] ?? '' ); ?>"></label><br><br>
-										  <label><?php echo esc_html__( 'GitHub Client Secret', 'ventraconnect-social-login' ); ?><br>
-											  <input type="text" class="regular-text" name="ventraconnect_sl_settings[credentials][github][client_secret]" value="<?php echo esc_attr( $creds['github']['client_secret'] ?? '' ); ?>"></label>
-									  </div>
+            <?php
+            // ---------- GENERAL SETTINGS / SETUP CARD ----------
+            ?>
+            <div class="wsc-card">
+                <div class="wsc-section-header">
+                    <h2 class="wsc-section-header__title">
+                        <?php echo esc_html__( 'General Settings', 'ventraconnect-social-login' ); ?>
+                    </h2>
+                    <p class="wsc-section-header__description">
+                        <?php echo esc_html__( 'Configure global settings for social login including display options, redirects, and authentication behavior.', 'ventraconnect-social-login' ); ?>
+                    </p>
+                </div>
 
-									  <!-- Slack Getting Started -->
-									  <div class="wsc-subtab-pane" data-provider="slack" data-type="getting-started">
-										  <div class="wsc-help" style="display:block;">
-											  <h4><?php echo esc_html__( 'Slack App Steps', 'ventraconnect-social-login' ); ?></h4>
-											  <ol class="wsc-steps">
-												  <li><a target="_blank" rel="noopener" href="https://api.slack.com/apps">api.slack.com/apps</a></li>
-												  <li><?php echo esc_html__( 'Create New App → From scratch, select your workspace.', 'ventraconnect-social-login' ); ?></li>
-												  <li><?php echo esc_html__( 'Left nav → OAuth & Permissions → Redirect URLs: add the Redirect URI below and Save.', 'ventraconnect-social-login' ); ?></li>
-												  <li><?php echo esc_html__( 'In OAuth & Permissions → OpenID Connect Scopes: add openid, email, profile.', 'ventraconnect-social-login' ); ?></li>
-												  <li><?php echo esc_html__( 'Left nav → Install App → Install to Workspace.', 'ventraconnect-social-login' ); ?></li>
-												  <li><?php echo esc_html__( 'Basic Information → App Credentials: copy Client ID and Client Secret, then paste into the Credentials tab here and Verify Settings.', 'ventraconnect-social-login' ); ?></li>
-											  </ol>
-											  <p class="description wsc-small"><?php echo esc_html__( 'Redirect URI', 'ventraconnect-social-login' ); ?>:</p>
-											  <div class="wsc-row"><code id="wsc-redirect-slack2"><?php echo esc_html( $redirect_slack ); ?></code> <button type="button" class="button wsc-copy" data-copy="#wsc-redirect-slack2" data-label="<?php echo esc_attr__( 'Copy', 'ventraconnect-social-login' ); ?>" data-copied-label="<?php echo esc_attr__( 'Copied', 'ventraconnect-social-login' ); ?>"><?php echo esc_html__( 'Copy', 'ventraconnect-social-login' ); ?></button></div>
-											  <p class="description wsc-small wsc-muted" style="margin-top:8px;">
-												  <?php echo esc_html__( 'Notes: Testers must belong to the selected Slack workspace. Redirect URL must match exactly. For non-distributed apps, supply the Team ID on the Credentials tab to lock the flow to your workspace.', 'ventraconnect-social-login' ); ?>
-											  </p>
-										  </div>
-									  </div>
-									  <!-- Slack Credentials -->
-									  <div class="wsc-subtab-pane" data-provider="slack" data-type="credentials">
-										  <label><?php echo esc_html__( 'Slack Client ID', 'ventraconnect-social-login' ); ?><br>
-											  <input type="text" class="regular-text" name="ventraconnect_sl_settings[credentials][slack][client_id]" value="<?php echo esc_attr( $creds['slack']['client_id'] ?? '' ); ?>"></label><br><br>
-										  <label><?php echo esc_html__( 'Slack Client Secret', 'ventraconnect-social-login' ); ?><br>
-											  <input type="text" class="regular-text" name="ventraconnect_sl_settings[credentials][slack][client_secret]" value="<?php echo esc_attr( $creds['slack']['client_secret'] ?? '' ); ?>"></label><br><br>
-										  <label><?php echo esc_html__( 'Slack Team ID (optional)', 'ventraconnect-social-login' ); ?><br>
-											  <input type="text" class="regular-text" name="ventraconnect_sl_settings[credentials][slack][team]" value="<?php echo esc_attr( $creds['slack']['team'] ?? '' ); ?>"></label>
-										  <p class="description wsc-small wsc-muted">
-											  <?php echo esc_html__( 'Required if your app is not distributed. Find it under Basic Information → App-Level Tokens (Team ID) or by visiting https://slack.com/api/team.info with your bot token.', 'ventraconnect-social-login' ); ?>
-										  </p>
-									  </div>
+                <?php
+                // 1. Show on WordPress login/register.
+                ?>
+                <div class="wsc-card wsc-card--row" style="margin-top: 20px;">
+                    <div class="wsc-card__content">
+                        <div class="wsc-card__title">
+                            <?php echo esc_html__( 'Show on WordPress login/register', 'ventraconnect-social-login' ); ?>
+                        </div>
+                        <p class="wsc-card__description">
+                            <?php echo esc_html__( 'Display social login buttons on the standard WordPress login and registration pages.', 'ventraconnect-social-login' ); ?>
+                        </p>
+                    </div>
+                    <div class="wsc-card__control">
+                        <div style="display:flex;align-items:flex-end;gap:24px;flex-wrap:wrap;">
+                            <div>
+                                <span class="wsc-small" style="display:block;margin-bottom:4px;">
+                                    <?php echo esc_html__( 'Login form', 'ventraconnect-social-login' ); ?>
+                                </span>
+                                <input type="hidden" name="ventraconnect_sl_settings[wp_login_enabled]" value="0">
+                                <label class="wsc-switch">
+                                    <input type="checkbox"
+                                           class="wsc-switch-input"
+                                           name="ventraconnect_sl_settings[wp_login_enabled]"
+                                           value="1" <?php checked( ! empty( $settings['wp_login_enabled'] ) ); ?>>
+                                    <span class="wsc-switch-ui" aria-hidden="true"></span>
+                                    <span class="screen-reader-text">
+                                        <?php echo esc_html__( 'Enable on login form', 'ventraconnect-social-login' ); ?>
+                                    </span>
+                                </label>
+                            </div>
+                            <div>
+                                <span class="wsc-small" style="display:block;margin-bottom:4px;">
+                                    <?php echo esc_html__( 'Register form', 'ventraconnect-social-login' ); ?>
+                                </span>
+                                <input type="hidden" name="ventraconnect_sl_settings[wp_register_enabled]" value="0">
+                                <label class="wsc-switch">
+                                    <input type="checkbox"
+                                           class="wsc-switch-input"
+                                           name="ventraconnect_sl_settings[wp_register_enabled]"
+                                           value="1" <?php checked( ! empty( $settings['wp_register_enabled'] ) ); ?>>
+                                    <span class="wsc-switch-ui" aria-hidden="true"></span>
+                                    <span class="screen-reader-text">
+                                        <?php echo esc_html__( 'Enable on register form', 'ventraconnect-social-login' ); ?>
+                                    </span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
 
-									  <!-- Discord Getting Started -->
-									  <div class="wsc-subtab-pane" data-provider="discord" data-type="getting-started">
-										  <div class="wsc-help" style="display:block;">
-											  <h4><?php echo esc_html__( 'Discord Application Steps', 'ventraconnect-social-login' ); ?></h4>
-											  <ol class="wsc-steps">
-												  <li><a target="_blank" rel="noopener" href="https://discord.com/developers/applications">discord.com/developers/applications</a></li>
-												  <li><?php echo esc_html__( 'New Application → name it, then open the app.', 'ventraconnect-social-login' ); ?></li>
-												  <li><?php echo esc_html__( 'OAuth2 → General → Redirects: add the Redirect URI below exactly.', 'ventraconnect-social-login' ); ?></li>
-												  <li><?php echo esc_html__( 'OAuth2 → General: copy Client ID; click Reset Secret to reveal Client Secret.', 'ventraconnect-social-login' ); ?></li>
-												  <li><?php echo esc_html__( 'Paste Client ID and Client Secret into the Credentials tab here, then Verify Settings.', 'ventraconnect-social-login' ); ?></li>
-											  </ol>
-											  <p class="description wsc-small"><?php echo esc_html__( 'Redirect URI', 'ventraconnect-social-login' ); ?>:</p>
-											  <div class="wsc-row"><code id="wsc-redirect-discord2"><?php echo esc_html( $redirect_discord ); ?></code> <button type="button" class="button wsc-copy" data-copy="#wsc-redirect-discord2" data-label="<?php echo esc_attr__( 'Copy', 'ventraconnect-social-login' ); ?>" data-copied-label="<?php echo esc_attr__( 'Copied', 'ventraconnect-social-login' ); ?>"><?php echo esc_html__( 'Copy', 'ventraconnect-social-login' ); ?></button></div>
-											  <p class="description wsc-small wsc-muted" style="margin-top:8px;">
-												  <?php echo esc_html__( 'Notes: Scopes identify and email are requested automatically. Localhost is accepted for testing if the callback matches exactly.', 'ventraconnect-social-login' ); ?>
-											  </p>
-										  </div>
-									  </div>
-									  <!-- Discord Credentials -->
-									  <div class="wsc-subtab-pane" data-provider="discord" data-type="credentials">
-										  <label><?php echo esc_html__( 'Discord Client ID', 'ventraconnect-social-login' ); ?><br>
-											  <input type="text" class="regular-text" name="ventraconnect_sl_settings[credentials][discord][client_id]" value="<?php echo esc_attr( $creds['discord']['client_id'] ?? '' ); ?>"></label><br><br>
-										  <label><?php echo esc_html__( 'Discord Client Secret', 'ventraconnect-social-login' ); ?><br>
-											  <input type="text" class="regular-text" name="ventraconnect_sl_settings[credentials][discord][client_secret]" value="<?php echo esc_attr( $creds['discord']['client_secret'] ?? '' ); ?>"></label>
-										</div>
+                <?php
+                // 2. Allow new accounts from default login forms.
+                $allow_core_login_checked = isset( $settings['allow_core_login_account_creation'] )
+                    ? ! empty( $settings['allow_core_login_account_creation'] )
+                    : true;
+                ?>
+                <div class="wsc-card wsc-card--row" style="margin-top: 16px;">
+                    <div class="wsc-card__content">
+                        <div class="wsc-card__title">
+                            <?php echo esc_html__( 'Allow new accounts from default login forms', 'ventraconnect-social-login' ); ?>
+                        </div>
+                        <p class="wsc-card__description">
+                            <?php
+                            echo esc_html__(
+                                'When disabled, social login on standard login forms (wp-login and theme login widgets/shortcodes) can only sign in existing users. New accounts must be created via your registration or checkout forms.',
+                                'ventraconnect-social-login'
+                            );
+                            ?>
+                        </p>
+                    </div>
+                    <div class="wsc-card__control">
+                        <label class="wsc-switch">
+                            <input type="hidden" name="ventraconnect_sl_settings[allow_core_login_account_creation]" value="0">
+                            <input
+                                type="checkbox"
+                                class="wsc-switch-input"
+                                name="ventraconnect_sl_settings[allow_core_login_account_creation]"
+                                value="1"
+                                <?php checked( $allow_core_login_checked ); ?>
+                            >
+                            <span class="wsc-switch-ui" aria-hidden="true"></span>
+                            <span class="screen-reader-text">
+                                <?php echo esc_html__( 'Allow new accounts from default login forms', 'ventraconnect-social-login' ); ?>
+                            </span>
+                        </label>
+                    </div>
+                </div>
 
-									  <!-- WordPress.com Getting Started -->
-									  <div class="wsc-subtab-pane" data-provider="wordpress" data-type="getting-started">
-										  <div class="wsc-help" style="display:block;">
-											  <h4><?php echo esc_html__( 'WordPress.com App Steps', 'ventraconnect-social-login' ); ?></h4>
-											  <ol class="wsc-steps">
-												  <li><a target="_blank" rel="noopener" href="https://developer.wordpress.com/apps/">developer.wordpress.com/apps</a></li>
-												  <li><?php echo esc_html__( 'Create a new application with a name and description.', 'ventraconnect-social-login' ); ?></li>
-												  <li><?php echo esc_html__( 'Website URL: enter your site home (e.g., https://YOUR-SITE/).', 'ventraconnect-social-login' ); ?></li>
-												  <li><?php echo esc_html__( 'Redirect URLs: paste the Redirect URI below exactly.', 'ventraconnect-social-login' ); ?></li>
-												  <li><?php echo esc_html__( 'Save, then copy the Client ID and generate a Client Secret.', 'ventraconnect-social-login' ); ?></li>
-												  <li><?php echo esc_html__( 'Paste Client ID and Client Secret into the Credentials tab here, then Verify Settings.', 'ventraconnect-social-login' ); ?></li>
-											  </ol>
-											  <p class="description wsc-small"><?php echo esc_html__( 'Redirect URI', 'ventraconnect-social-login' ); ?>:</p>
-											  <div class="wsc-row"><code id="wsc-redirect-wordpress2"><?php echo esc_html( $redirect_wordpress ); ?></code> <button type="button" class="button wsc-copy" data-copy="#wsc-redirect-wordpress2" data-label="<?php echo esc_attr__( 'Copy', 'ventraconnect-social-login' ); ?>" data-copied-label="<?php echo esc_attr__( 'Copied', 'ventraconnect-social-login' ); ?>"><?php echo esc_html__( 'Copy', 'ventraconnect-social-login' ); ?></button></div>
-											  <p class="description wsc-small wsc-muted" style="margin-top:8px;">
-												  <?php echo esc_html__( 'Notes: HTTPS is recommended. For local development, use a public HTTPS tunnel if redirects fail.', 'ventraconnect-social-login' ); ?>
-											  </p>
-										  </div>
-									  </div>
-									  <!-- WordPress.com Credentials -->
-									  <div class="wsc-subtab-pane" data-provider="wordpress" data-type="credentials">
-										  <label><?php echo esc_html__( 'WordPress.com Client ID', 'ventraconnect-social-login' ); ?><br>
-											  <input type="text" class="regular-text" name="ventraconnect_sl_settings[credentials][wordpress][client_id]" value="<?php echo esc_attr( $creds['wordpress']['client_id'] ?? '' ); ?>"></label><br><br>
-										  <label><?php echo esc_html__( 'WordPress.com Client Secret', 'ventraconnect-social-login' ); ?><br>
-											  <input type="text" class="regular-text" name="ventraconnect_sl_settings[credentials][wordpress][client_secret]" value="<?php echo esc_attr( $creds['wordpress']['client_secret'] ?? '' ); ?>"></label>
-									  </div>
+                <?php
+                // 3. Use popup for OAuth.
+                ?>
+                <div class="wsc-card wsc-card--row" style="margin-top: 16px;">
+                    <div class="wsc-card__content">
+                        <div class="wsc-card__title">
+                            <?php echo esc_html__( 'Use popup for OAuth', 'ventraconnect-social-login' ); ?>
+                        </div>
+                        <p class="wsc-card__description">
+                            <?php
+                            echo esc_html__(
+                                'Open provider authorization in a popup window (recommended). When enabled, provider auth will open in a centered popup and close after authentication. Useful for preserving the current page context.',
+                                'ventraconnect-social-login'
+                            );
+                            ?>
+                        </p>
+                    </div>
+                    <div class="wsc-card__control">
+                        <label class="wsc-switch">
+                            <input type="hidden" name="ventraconnect_sl_settings[use_popup_oauth]" value="0">
+                            <input type="checkbox"
+                                   class="wsc-switch-input"
+                                   name="ventraconnect_sl_settings[use_popup_oauth]"
+                                   value="1" <?php checked( ! empty( $settings['use_popup_oauth'] ) ); ?>>
+                            <span class="wsc-switch-ui" aria-hidden="true"></span>
+                            <span class="screen-reader-text">
+                                <?php echo esc_html__( 'Use popup for OAuth', 'ventraconnect-social-login' ); ?>
+                            </span>
+                        </label>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- /General Settings card -->
+<?php
+// ---------- LOGIN STATUS + UPSELL CARD ----------
+?>
+<div class="wsc-login-status">
+    <div class="wsc-login-status__header">
+        <h2 class="wsc-login-status__title">
+            <?php echo esc_html__( 'Login status', 'ventraconnect-social-login' ); ?>
+        </h2>
+        <p class="wsc-login-status__description">
+            <?php echo esc_html__( 'See which login methods are active and what\'s available on your site.', 'ventraconnect-social-login' ); ?>
+        </p>
+    </div>
 
-									  <!-- Facebook Getting Started -->
-									<div class="wsc-subtab-pane" data-provider="facebook" data-type="getting-started">
-										<div class="wsc-help" style="display:block;">
-											<h4><?php echo esc_html__( 'Meta for Developers Steps', 'ventraconnect-social-login' ); ?></h4>
-											<ol class="wsc-steps">
-												<li><a target="_blank" rel="noopener" href="https://developers.facebook.com/apps/">developers.facebook.com/apps</a></li>
-												<li><?php echo esc_html__( 'Create App -> Consumer.', 'ventraconnect-social-login' ); ?></li>
-												<li><?php echo esc_html__( 'Add Facebook Login -> Settings.', 'ventraconnect-social-login' ); ?></li>
-												<li><?php echo esc_html__( 'Add Valid OAuth Redirect URI: paste the Redirect URI below.', 'ventraconnect-social-login' ); ?></li>
-												<li><?php echo esc_html__( 'Copy App ID & App Secret into the fields on the Credentials tab.', 'ventraconnect-social-login' ); ?></li>
-												<li><?php echo esc_html__( 'Switch app to Live mode for real emails.', 'ventraconnect-social-login' ); ?></li>
-											</ol>
-											<p class="description wsc-small"><?php echo esc_html__( 'Valid OAuth Redirect URI', 'ventraconnect-social-login' ); ?>:</p>
-											<div class="wsc-row"><code id="wsc-redirect-facebook2"><?php echo esc_html( $redirect_facebook ); ?></code> <button type="button" class="button wsc-copy" data-copy="#wsc-redirect-facebook2" data-label="<?php echo esc_attr__( 'Copy', 'ventraconnect-social-login' ); ?>" data-copied-label="<?php echo esc_attr__( 'Copied', 'ventraconnect-social-login' ); ?>"><?php echo esc_html__( 'Copy', 'ventraconnect-social-login' ); ?></button></div>
-										</div>
-									</div>
-									<!-- Facebook Credentials -->
-									<div class="wsc-subtab-pane" data-provider="facebook" data-type="credentials">
-										<label><?php echo esc_html__( 'Facebook App ID', 'ventraconnect-social-login' ); ?><br>
-											<input type="text" class="regular-text" name="ventraconnect_sl_settings[credentials][facebook][client_id]" value="<?php echo esc_attr( $creds['facebook']['client_id'] ?? '' ); ?>"></label><br><br>
-										<label><?php echo esc_html__( 'Facebook App Secret', 'ventraconnect-social-login' ); ?><br>
-											<input type="text" class="regular-text" name="ventraconnect_sl_settings[credentials][facebook][client_secret]" value="<?php echo esc_attr( $creds['facebook']['client_secret'] ?? '' ); ?>"></label>
-									</div>
-								</div>
-							</td>
-						</tr>
-						</table>
+<div class="wsc-login-status__body">
+    <?php
+    // Determine if we have any active providers from the status text.
+    // We set the "no providers" message earlier, so key off that.
+    $social_inactive_prefix = __( 'No providers active', 'ventraconnect-social-login' );
+    $social_has_active      = true;
 
-						<!-- Moved: Debug controls placed at bottom of General tab for better UX -->
-						<table class="form-table" role="presentation">
-						<tr>
-							<th scope="row"><?php echo esc_html__( 'Debug mode', 'ventraconnect-social-login' ); ?></th>
-							<td>
-								<label><input type="checkbox" name="ventraconnect_sl_settings[debug_mode]" value="1" <?php checked( $debug_mode ); ?>> <?php echo esc_html__( 'Enable', 'ventraconnect-social-login' ); ?></label>
-								<p class="description wsc-small"><?php echo esc_html__( 'Logs OAuth errors to PHP error log and surfaces extra details in admin notices.', 'ventraconnect-social-login' ); ?></p>
-							</td>
-						</tr>
-						<!-- Integration debug controls are reserved for extensions -->
+    if (
+        '' === trim( (string) $social_login_status_text ) ||
+        0 === strpos( $social_login_status_text, $social_inactive_prefix )
+    ) {
+        $social_has_active = false;
+    }
 
-						</table>
+    $social_icon_state  = $social_has_active ? 'active' : 'warning';
+    $social_icon_symbol = $social_has_active ? '✓' : '!';
+    $social_config_url  = admin_url( 'admin.php?page=ventraconnect-sl-settings&tab=providers' );
+    ?>
 
-						</div>
-		</div>
+    <!-- Social Login -->
+    <div class="wsc-login-status-item">
+        <div class="wsc-login-status-item__icon wsc-login-status-item__icon--<?php echo esc_attr( $social_icon_state ); ?>">
+            <?php echo esc_html( $social_icon_symbol ); ?>
+        </div>
+        <div class="wsc-login-status-item__content">
+            <div class="wsc-login-status-item__label">
+                <?php echo esc_html__( 'Social Login', 'ventraconnect-social-login' ); ?>
+            </div>
+
+            <?php if ( $social_has_active ) : ?>
+                <div class="wsc-login-status-item__value">
+                    <?php
+        printf(
+            /* translators: %s: comma-separated list of active providers. */
+            esc_html__( 'Active: %s', 'ventraconnect-social-login' ),
+            esc_html( $social_login_status_text )
+        );
+        ?>
+                </div>
+            <?php else : ?>
+                <div class="wsc-login-status-item__value">
+                    <?php echo esc_html( $social_login_status_text ); ?>
+                    <a href="<?php echo esc_url( $social_config_url ); ?>" class="wsc-login-status-item__link">
+                        <?php echo esc_html__( 'Configure in Social Login tab', 'ventraconnect-social-login' ); ?>
+                    </a>
+                </div>
+            <?php endif; ?>
+        </div>
+    </div>
+
+        <?php if ( ! $pro_active ) : ?>
+
+            <!-- FREE: everything else is a Pro feature -->
+            <div class="wsc-login-status-item">
+                <div class="wsc-login-status-item__icon wsc-login-status-item__icon--inactive">○</div>
+                <div class="wsc-login-status-item__content">
+                    <div class="wsc-login-status-item__label">
+                        <?php echo esc_html__( 'Passwordless mode', 'ventraconnect-social-login' ); ?>
+                    </div>
+                    <div class="wsc-login-status-item__value">
+                        <span class="wsc-badge wsc-badge-status--info" style="margin-left: 0px;padding: 1px 5px;font-size: 10px;border: 1px solid #cee5ff;color: #6173ae;">
+                            <?php echo esc_html__( 'Pro', 'ventraconnect-social-login' ); ?>
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <?php if ( $has_woocommerce ) : ?>
+                <div class="wsc-login-status-item">
+                    <div class="wsc-login-status-item__icon wsc-login-status-item__icon--inactive">○</div>
+                    <div class="wsc-login-status-item__content">
+                        <div class="wsc-login-status-item__label">
+                            <?php echo esc_html__( 'WooCommerce login', 'ventraconnect-social-login' ); ?>
+                        </div>
+                        <div class="wsc-login-status-item__value">
+                            <span class="wsc-badge wsc-badge-status--info" style="margin-left: 0px;padding: 1px 5px;font-size: 10px;border: 1px solid #cee5ff;color: #6173ae;">
+                                <?php echo esc_html__( 'Pro', 'ventraconnect-social-login' ); ?>
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            <?php endif; ?>
+
+            <div class="wsc-login-status-item">
+                <div class="wsc-login-status-item__icon wsc-login-status-item__icon--inactive">○</div>
+                <div class="wsc-login-status-item__content">
+                    <div class="wsc-login-status-item__label">
+                        <?php echo esc_html__( 'Magic Link', 'ventraconnect-social-login' ); ?>
+                    </div>
+                    <div class="wsc-login-status-item__value">
+                        <span class="wsc-badge wsc-badge-status--info" style="margin-left: 0px;padding: 1px 5px;font-size: 10px;border: 1px solid #cee5ff;color: #6173ae;">
+                            <?php echo esc_html__( 'Pro', 'ventraconnect-social-login' ); ?>
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="wsc-login-status-item">
+                <div class="wsc-login-status-item__icon wsc-login-status-item__icon--inactive">○</div>
+                <div class="wsc-login-status-item__content">
+                    <div class="wsc-login-status-item__label">
+                        <?php echo esc_html__( 'OTP Email', 'ventraconnect-social-login' ); ?>
+                    </div>
+                    <div class="wsc-login-status-item__value">
+                        <span class="wsc-badge wsc-badge-status--info" style="margin-left: 0px;padding: 1px 5px;font-size: 10px;border: 1px solid #cee5ff;color: #6173ae;">
+                            <?php echo esc_html__( 'Pro', 'ventraconnect-social-login' ); ?>
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+        <?php else : ?>
+
+            <!-- PRO: show real state instead of "Pro feature" -->
+
+            <div class="wsc-login-status-item">
+                <div class="wsc-login-status-item__icon wsc-login-status-item__icon--<?php echo ( $passwordless_mode_label === 'Off' ) ? 'inactive' : 'active'; ?>">
+                    <?php echo ( $passwordless_mode_label === 'Off' ) ? '○' : '✓'; ?>
+                </div>
+                <div class="wsc-login-status-item__content">
+                    <div class="wsc-login-status-item__label">
+                        <?php echo esc_html__( 'Passwordless mode', 'ventraconnect-social-login' ); ?>
+                    </div>
+                    <div class="wsc-login-status-item__value">
+                        <?php echo esc_html( $passwordless_mode_label ); ?>
+                    </div>
+                </div>
+            </div>
+
+<?php if ( $has_woocommerce ) : ?>
+    <?php
+    // Map Woo status label to icon style + symbol.
+    $woo_icon_state  = 'inactive';
+    $woo_icon_symbol = '○';
+
+    if ( $woo_status_label === __( 'Active', 'ventraconnect-social-login' ) ) {
+        $woo_icon_state  = 'active';
+        $woo_icon_symbol = '✓';
+    } elseif ( $woo_status_label === __( 'Installed – not configured', 'ventraconnect-social-login' ) ) {
+        $woo_icon_state  = 'warning';
+        $woo_icon_symbol = '!';
+    } elseif (
+        $woo_status_label === __( 'Not installed', 'ventraconnect-social-login' ) ||
+        $woo_status_label === __( 'Not available', 'ventraconnect-social-login' )
+    ) {
+        $woo_icon_state  = 'inactive';
+        $woo_icon_symbol = '○';
+    }
+    ?>
+    <div class="wsc-login-status-item">
+        <div class="wsc-login-status-item__icon wsc-login-status-item__icon--<?php echo esc_attr( $woo_icon_state ); ?>">
+            <?php echo esc_html( $woo_icon_symbol ); ?>
+        </div>
+        <div class="wsc-login-status-item__content">
+            <div class="wsc-login-status-item__label">
+                <?php echo esc_html__( 'WooCommerce login', 'ventraconnect-social-login' ); ?>
+            </div>
+            <div class="wsc-login-status-item__value">
+                <?php echo esc_html( $woo_status_label ); ?>
+            </div>
+        </div>
+    </div>
+<?php endif; ?>
+
+            <div class="wsc-login-status-item">
+                <div class="wsc-login-status-item__icon wsc-login-status-item__icon--<?php echo $magic_link_enabled ? 'active' : 'inactive'; ?>">
+                    <?php echo $magic_link_enabled ? '✓' : '○'; ?>
+                </div>
+                <div class="wsc-login-status-item__content">
+                    <div class="wsc-login-status-item__label">
+                        <?php echo esc_html__( 'Magic Link', 'ventraconnect-social-login' ); ?>
+                    </div>
+                    <div class="wsc-login-status-item__value">
+                        <?php
+                        echo esc_html(
+                            $magic_link_enabled
+                                ? __( 'Active', 'ventraconnect-social-login' )
+                                : __( 'Disabled', 'ventraconnect-social-login' )
+                        );
+                        ?>
+                    </div>
+                </div>
+            </div>
+
+            <div class="wsc-login-status-item">
+                <div class="wsc-login-status-item__icon wsc-login-status-item__icon--<?php echo $otp_enabled ? 'active' : 'inactive'; ?>">
+                    <?php echo $otp_enabled ? '✓' : '○'; ?>
+                </div>
+                <div class="wsc-login-status-item__content">
+                    <div class="wsc-login-status-item__label">
+                        <?php echo esc_html__( 'OTP Email', 'ventraconnect-social-login' ); ?>
+                    </div>
+                    <div class="wsc-login-status-item__value">
+                        <?php
+                        echo esc_html(
+                            $otp_enabled
+                                ? __( 'Active', 'ventraconnect-social-login' )
+                                : __( 'Disabled', 'ventraconnect-social-login' )
+                        );
+                        ?>
+                    </div>
+                </div>
+            </div>
+
+        <?php endif; ?>
+    </div>
+                    </div>
+</div><!-- /.wsc-login-status -->
+<div class="wsc-grid">
+            <?php
+// ---------- BUTTON STYLE CARD ----------
+?>
+<div class="wsc-card">
+    <div class="wsc-section-header">
+        <h2 class="wsc-section-header__title">
+            <?php echo esc_html__( 'Button layout & theme', 'ventraconnect-social-login' ); ?>
+        </h2>
+        <p class="wsc-section-header__description">
+            <?php echo esc_html__( 'Choose between full-width labeled buttons or compact icon buttons, and set the global theme.', 'ventraconnect-social-login' ); ?>
+        </p>
+    </div>
+
+    <div class="wsc-card--row wsc-card--row-split" style="margin-top: 20px; align-items:flex-start;">
+        <div class="wsc-card__content">
+            <div class="wsc-card__title">
+                <?php echo esc_html__( 'Choose button layout', 'ventraconnect-social-login' ); ?>
+            </div>
+            <p class="wsc-card__description">
+                <?php echo esc_html__( 'Wide (labels) or compact icons for all providers.', 'ventraconnect-social-login' ); ?>
+            </p>
+
+            <div class="vcs-layout-options">
+                <label class="vcs-layout-option">
+                    <input
+                        type="radio"
+                        name="ventraconnect_sl_settings[button_style]"
+                        value="wide"
+                        <?php checked( $button_style, 'wide' ); ?>
+                    >
+                    <span class="vcs-layout-option__text">
+                        <span class="vcs-layout-option__label">
+                            <?php echo esc_html__( 'Wide (labels)', 'ventraconnect-social-login' ); ?>
+                        </span>
+                        <span class="vcs-layout-option__hint">
+                            <?php echo esc_html__( 'Best for login forms & checkout', 'ventraconnect-social-login' ); ?>
+                        </span>
+                    </span>
+                </label>
+
+                <label class="vcs-layout-option">
+                    <input
+                        type="radio"
+                        name="ventraconnect_sl_settings[button_style]"
+                        value="compact"
+                        <?php checked( $button_style, 'compact' ); ?>
+                    >
+                    <span class="vcs-layout-option__text">
+                        <span class="vcs-layout-option__label">
+                            <?php echo esc_html__( 'Compact (icons)', 'ventraconnect-social-login' ); ?>
+                        </span>
+                        <span class="vcs-layout-option__hint">
+                            <?php echo esc_html__( 'Best for tight headers / nav bars', 'ventraconnect-social-login' ); ?>
+                        </span>
+                    </span>
+                </label>
+            </div>
+        </div>
+
+        <div class="wsc-card__control wsc-card__control--preview" style="width: 321px; margin-top: 4px;">
+            <div class="wsc-preview-group" style="
+    padding: 10px;
+    padding-bottom: 20px;
+    background: #ffffff;
+    border-radius: 25px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+">
+				<div class="live-preview">LIVE PREVIEW</div>
+                <div class="wsc-preview-group__wide wsc-preview-inline wsc-preview-wide vcs-layout-preview" data-layout="wide">
+                    <?php
+                    // Wide style preview (no labels/hints here, just the buttons).
+                    $preview_providers = array(
+                        'google'   => 'Google',
+                        'facebook' => 'Facebook',
+                        'twitter'  => 'X',
+                    );
+                    $style_variant     = 'wide';
+                    foreach ( $preview_providers as $slug => $label ) {
+                        $icon_variants = array();
+                        if ( class_exists( '\\VentraConnect\\SocialLogin\\Buttons' ) && method_exists( '\\VentraConnect\\SocialLogin\\Buttons', 'resolve_icon_source' ) ) {
+                            foreach ( array( 'light', 'dark', 'minimal' ) as $icon_theme ) {
+                                $icon_source                  = \VentraConnect\SocialLogin\Buttons::resolve_icon_source( $slug, $style_variant, $icon_theme );
+                                $icon_variants[ $icon_theme ] = is_array( $icon_source ) ? ( $icon_source['svg'] ?? '' ) : '';
+                            }
+                        }
+                        if ( empty( $icon_variants['light'] ) && defined( 'VENTRACONNECT_SL_PLUGIN_DIR' ) ) {
+                            $svg_path = VENTRACONNECT_SL_PLUGIN_DIR . 'assets/img/provider-icons/' . $slug . '.svg';
+                            $svg      = ( $svg_path && file_exists( $svg_path ) ) ? file_get_contents( $svg_path ) : '';
+                            foreach ( array( 'light', 'dark', 'minimal' ) as $icon_theme ) {
+                                if ( empty( $icon_variants[ $icon_theme ] ) ) {
+                                    $icon_variants[ $icon_theme ] = $svg;
+                                }
+                            }
+                        }
+                        $svg_current     = $icon_variants[ $global_theme ] ?? ( reset( $icon_variants ) ?: '' );
+                        $icon_data_attrs = '';
+                        foreach ( array( 'light', 'dark', 'minimal' ) as $icon_theme ) {
+                            $encoded          = base64_encode( $icon_variants[ $icon_theme ] ?? '' );
+                            $icon_data_attrs .= ' data-icon-' . esc_attr( $icon_theme ) . '="' . esc_attr( $encoded ) . '"';
+                        }
+                        echo '<span class="wsc-buttons wsc-style-wide vcs-admin-general-preview">';
+                        echo '<a class="vcs-btn vcs-btn--wide wsc-button wsc-button-' . esc_attr( $slug ) . '" href="#" onclick="return false;" data-provider="' . esc_attr( $slug ) . '" data-theme="' . esc_attr( $global_theme ) . '"';
+                        echo wp_kses_data(
+                            ventraconnect_sl_attr_string(
+                                $icon_data_attrs,
+                                array(
+                                    'id',
+                                    'class',
+                                    'style',
+                                    'aria-label',
+                                    'aria-hidden',
+                                    'role',
+                                    'data-provider',
+                                    'data-action',
+                                    'data-icon',
+                                    'data-icon-light',
+                                    'data-icon-dark',
+                                    'data-icon-minimal',
+                                    'data-variant',
+                                )
+                            )
+                        );
+                        echo '>';
+                        echo '<span class="vcs-btn__icon" aria-hidden="true">' . wp_kses_post( $svg_current ) . '</span>';
+                        echo '<span class="vcs-btn__label">' . esc_html(
+                            sprintf(
+                                /* translators: 1: Provider label. */
+                                __( 'Continue with %1$s', 'ventraconnect-social-login' ),
+                                $label
+                            )
+                        ) . '</span>';
+                        echo '</a>';
+                        echo '</span>';
+                    }
+                    ?>
+                </div>
+
+                <div class="wsc-preview-group__compact wsc-preview-inline wsc-preview-compact vcs-layout-preview" data-layout="compact" style="margin-left: 145px; display: none;">
+                    <?php
+                    // Compact style preview.
+                    $preview_providers = array(
+                        'google'   => 'Google',
+                        'facebook' => 'Facebook',
+                        'twitter'  => 'X',
+                    );
+                    $style_variant     = 'compact';
+                    foreach ( $preview_providers as $slug => $label ) {
+                        $icon_variants = array();
+                        if ( class_exists( '\\VentraConnect\\SocialLogin\\Buttons' ) && method_exists( '\\VentraConnect\\SocialLogin\\Buttons', 'resolve_icon_source' ) ) {
+                            foreach ( array( 'light', 'dark', 'minimal' ) as $icon_theme ) {
+                                $icon_source                  = \VentraConnect\SocialLogin\Buttons::resolve_icon_source( $slug, $style_variant, $icon_theme );
+                                $icon_variants[ $icon_theme ] = is_array( $icon_source ) ? ( $icon_source['svg'] ?? '' ) : '';
+                            }
+                        }
+                        if ( empty( $icon_variants['light'] ) && defined( 'VENTRACONNECT_SL_PLUGIN_DIR' ) ) {
+                            $svg_path = VENTRACONNECT_SL_PLUGIN_DIR . 'assets/img/provider-icons/' . $slug . '.svg';
+                            $svg      = ( $svg_path && file_exists( $svg_path ) ) ? file_get_contents( $svg_path ) : '';
+                            foreach ( array( 'light', 'dark', 'minimal' ) as $icon_theme ) {
+                                if ( empty( $icon_variants[ $icon_theme ] ) ) {
+                                    $icon_variants[ $icon_theme ] = $svg;
+                                }
+                            }
+                        }
+                        $svg_current     = $icon_variants[ $global_theme ] ?? ( reset( $icon_variants ) ?: '' );
+                        $icon_data_attrs = '';
+                        foreach ( array( 'light', 'dark', 'minimal' ) as $icon_theme ) {
+                            $encoded          = base64_encode( $icon_variants[ $icon_theme ] ?? '' );
+                            $icon_data_attrs .= ' data-icon-' . esc_attr( $icon_theme ) . '="' . esc_attr( $encoded ) . '"';
+                        }
+                        echo '<span class="wsc-buttons wsc-style-compact vcs-admin-general-preview">';
+                        echo '<a class="vcs-btn vcs-btn--compact wsc-button wsc-button-' . esc_attr( $slug ) . '" href="#" onclick="return false;" data-provider="' . esc_attr( $slug ) . '" data-theme="' . esc_attr( $global_theme ) . '"';
+                        echo wp_kses_data(
+                            ventraconnect_sl_attr_string(
+                                $icon_data_attrs,
+                                array(
+                                    'id',
+                                    'class',
+                                    'style',
+                                    'aria-label',
+                                    'aria-hidden',
+                                    'role',
+                                    'data-provider',
+                                    'data-action',
+                                    'data-icon',
+                                    'data-icon-light',
+                                    'data-icon-dark',
+                                    'data-icon-minimal',
+                                    'data-variant',
+                                )
+                            )
+                        );
+                        echo ' aria-label="' . esc_attr(
+                            sprintf(
+                                /* translators: 1: Provider label. */
+                                __( 'Continue with %1$s', 'ventraconnect-social-login' ),
+                                $label
+                            )
+                        ) . '">';
+                        echo '<span class="vcs-btn__icon" aria-hidden="true">' . wp_kses_post( $svg_current ) . '</span>';
+                        echo '<span class="vcs-btn__label" style="display:none">' . esc_html(
+                            sprintf(
+                                /* translators: 1: Provider label. */
+                                __( 'Continue with %1$s', 'ventraconnect-social-login' ),
+                                $label
+                            )
+                        ) . '</span>';
+                        echo '</a>';
+                        echo '</span>';
+                    }
+                    ?>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div style="margin-top:24px;">
+        <div class="wsc-card__title" style="font-size:var(--wsc-text-base);margin-bottom:8px;">
+            <?php echo esc_html__( 'Global theme', 'ventraconnect-social-login' ); ?>
+        </div>
+        <fieldset style="display:flex;flex-wrap:wrap;gap:12px;">
+            <?php foreach ( array( 'light' => __( 'Light', 'ventraconnect-social-login' ), 'dark' => __( 'Dark', 'ventraconnect-social-login' ), 'minimal' => __( 'Minimal', 'ventraconnect-social-login' ) ) as $val => $lab ) : ?>
+                <label class="ventraconnect-theme-options">
+                    <input type="radio"
+                           name="ventraconnect_sl_settings[global_theme]"
+                           value="<?php echo esc_attr( $val ); ?>" <?php checked( $global_theme, $val ); ?>>
+                    <?php echo esc_html( $lab ); ?>
+                </label>
+            <?php endforeach; ?>
+        </fieldset>
+        <p class="wsc-input-hint" style="margin-top:6px;">
+            <?php echo esc_html__( 'Applies to all providers unless overridden per provider.', 'ventraconnect-social-login' ); ?>
+        </p>
+        <p class="wsc-input-hint" style="margin-top:4px;color:#6b7280;">
+            <?php echo esc_html__( 'Applies to all providers unless overridden per provider. Additional themes and per-provider overrides are available in Pro.', 'ventraconnect-social-login' ); ?>
+        </p>
+    </div>
+
+    <script type="text/javascript">
+(function () {
+    function decodeIconPayload(encoded) {
+        if (!encoded) return '';
+        try { return decodeURIComponent(escape(window.atob(encoded))); }
+        catch (e) {
+            try { return window.atob(encoded); }
+            catch (err) { return ''; }
+        }
+    }
+
+    function updateGeneralPreviews(theme) {
+        document.querySelectorAll('.vcs-admin-general-preview a').forEach(function (a) {
+            if (!a) return;
+            a.setAttribute('data-theme', theme);
+            var iconWrap = a.querySelector('.vcs-btn__icon');
+            if (!iconWrap) return;
+            var encoded = a.getAttribute('data-icon-' + theme) || '';
+            var decoded = decodeIconPayload(encoded) || '';
+            if (decoded) iconWrap.innerHTML = decoded;
+        });
+    }
+
+    // --- NEW: toggle wide vs compact previews ---
+    function updateLayoutPreviews() {
+        var selected = 'wide';
+        var checked = document.querySelector('input[name="ventraconnect_sl_settings[button_style]"]:checked');
+        if (checked && checked.value) {
+            selected = checked.value;
+        }
+
+        document.querySelectorAll('.vcs-layout-preview').forEach(function (el) {
+            var layout = el.getAttribute('data-layout');
+            // show only the selected layout
+            el.style.display = (layout === selected) ? '' : 'none';
+        });
+    }
+
+    var layoutInputs = document.querySelectorAll('input[name="ventraconnect_sl_settings[button_style]"]');
+    layoutInputs.forEach(function (input) {
+        input.addEventListener('change', updateLayoutPreviews);
+    });
+
+    // --- existing theme radio wiring ---
+    var themeInputs = document.querySelectorAll('input[name="ventraconnect_sl_settings[global_theme]"]');
+    themeInputs.forEach(function (r) {
+        r.addEventListener('change', function () {
+            if (this.checked) updateGeneralPreviews(this.value);
+        });
+    });
+    var initialTheme = Array.prototype.find.call(themeInputs, function (input) { return input.checked; });
+    if (initialTheme) {
+        updateGeneralPreviews(initialTheme.value);
+    }
+
+    // Initial layout state on page load
+    updateLayoutPreviews();
+})();
+</script>
+</div><!-- /Button Style card -->
 				</div>
+<div class="wsc-grid">
+            <?php
+            // ---------- REDIRECTS / PRIVACY / SHORTCODES / DEBUG CARD ----------
+            ?>
+            <div class="wsc-card">
+                <div class="wsc-section-header">
+                    <h2 class="wsc-section-header__title">
+                        <?php echo esc_html__( 'Redirects & Security', 'ventraconnect-social-login' ); ?>
+                    </h2>
+                    <p class="wsc-section-header__description">
+                        <?php echo esc_html__( 'Control where users land after social login and block unsafe redirect targets.', 'ventraconnect-social-login' ); ?>
+                    </p>
+                </div>
+
+                <!-- Prevent external redirect overrides -->
+                <div class="wsc-card wsc-card--row" style="margin-top:20px;">
+                    <div class="wsc-card__content">
+                        <div class="wsc-card__title">
+                            <?php echo esc_html__( 'Prevent external redirect overrides', 'ventraconnect-social-login' ); ?>
+                        </div>
+                        <p class="wsc-card__description">
+                            <?php echo esc_html__( 'Ignore redirect URLs passed in the request and keep users on safe, whitelisted URLs after login. Helps prevent open-redirect issues.', 'ventraconnect-social-login' ); ?>
+                        </p>
+                    </div>
+                    <div class="wsc-card__control">
+                        <label class="wsc-switch">
+                            <input type="checkbox"
+                                   class="wsc-switch-input"
+                                   name="ventraconnect_sl_settings[prevent_external_override]"
+                                   value="1" <?php checked( $prevent_external ); ?>>
+                            <span class="wsc-switch-ui" aria-hidden="true"></span>
+                            <span class="screen-reader-text">
+                                <?php echo esc_html__( 'Disable external redirects', 'ventraconnect-social-login' ); ?>
+                            </span>
+                        </label>
+                    </div>
+                </div>
+
+         <!-- Default redirect URL -->
+<div class="wsc-card wsc-card--row" style="margin-top:16px;align-items:flex-start;">
+    <div class="wsc-card__content">
+        <div class="wsc-card__title">
+            <?php echo esc_html__( 'Default redirect URL', 'ventraconnect-social-login' ); ?>
+        </div>
+        <p class="wsc-card__description">
+            <?php echo esc_html__( 'If empty, VentraConnect falls back to the original page, referrer, or the WordPress dashboard.', 'ventraconnect-social-login' ); ?>
+        </p>
+    </div>
+    <div class="wsc-card__control">
+        <div class="wsc-form-stack" style="min-width: 400px;">
+            <div class="wsc-form-group">
+                <label class="wsc-form-label">
+                    <?php echo esc_html__( 'for Login', 'ventraconnect-social-login' ); ?>
+                </label>
+                <input type="url"
+                       class="wsc-input"
+                       name="ventraconnect_sl_settings[redirect_default_login]"
+                       value="<?php echo esc_attr( $redirect_default_login ); ?>"
+                       placeholder="<?php echo esc_attr( home_url( '/' ) ); ?>">
+            </div>
+            <div class="wsc-form-group">
+                <label class="wsc-form-label">
+                    <?php echo esc_html__( 'for Register', 'ventraconnect-social-login' ); ?>
+                </label>
+                <input type="url"
+                       class="wsc-input"
+                       name="ventraconnect_sl_settings[redirect_default_register]"
+                       value="<?php echo esc_attr( $redirect_default_register ); ?>"
+                       placeholder="<?php echo esc_attr( home_url( '/' ) ); ?>">
+            </div>
+            <p class="wsc-input-hint">
+                <?php echo esc_html__( 'If empty, falls back to the referer URL or admin dashboard.', 'ventraconnect-social-login' ); ?>
+            </p>
+        </div>
+    </div>
+</div>
+
+<!-- Blacklisted redirects -->
+<div class="wsc-card wsc-card--row" style="margin-top:16px;align-items:flex-start;">
+    <div class="wsc-card__content">
+        <div class="wsc-card__title">
+            <?php echo esc_html__( 'Blacklisted redirects', 'ventraconnect-social-login' ); ?>
+        </div>
+        <p class="wsc-card__description">
+            <?php echo esc_html__( 'Use this to block unsafe destinations (e.g. external spam URLs) even if they’re passed via redirect parameters.', 'ventraconnect-social-login' ); ?>
+        </p>
+    </div>
+    <div class="wsc-card__control">
+        <div class="wsc-form-stack" style="min-width: 400px;">
+            <div class="wsc-form-group">
+                <label class="wsc-form-label">
+                    <?php echo esc_html__( 'Blocked URL patterns', 'ventraconnect-social-login' ); ?>
+                </label>
+                <textarea class="wsc-input"
+                          rows="4"
+                          name="ventraconnect_sl_settings[redirect_blacklist]"
+                          style="font-family: 'Courier New', monospace; font-size: 13px;"
+                          placeholder="/wp-admin&#10;?preview=&#10;example.com/unwanted"><?php echo esc_textarea( implode( "\n", $redirect_blacklist ) ); ?></textarea>
+            </div>
+            <p class="wsc-input-hint">
+                <?php echo esc_html__( 'Block matching patterns (one per line, case-insensitive).', 'ventraconnect-social-login' ); ?>
+            </p>
+        </div>
+    </div>
+</div>
+</div>
+</div>
+<div class="wsc-grid">
+<div class="wsc-card">
+                <div class="wsc-section-header">
+                    <h2 class="wsc-section-header__title">
+                        <?php echo esc_html__( 'Privacy & Data Consent', 'ventraconnect-social-login' ); ?>
+                    </h2>
+                    <p class="wsc-section-header__description">
+                        <?php echo esc_html__( 'Confirm that your privacy policy covers social login and the data shared by providers.', 'ventraconnect-social-login' ); ?>
+                    </p>
+                </div>
+<!-- Privacy -->
+<div class="wsc-card wsc-card--row" style="margin-top:16px;align-items:flex-start;">
+    <div class="wsc-card__control" style="width: 100%;">
+        <label class="wsc-checkbox-inline" style="display: flex; align-items: flex-start; gap: 10px;">
+            <input type="checkbox"
+                   name="ventraconnect_sl_settings[privacy_notice_ack]"
+                   value="1" <?php checked( ! empty( $settings['privacy_notice_ack'] ) ); ?>>
+            <span class="wsc-checkbox-inline__label" style="flex: 1;">
+                <?php echo esc_html__( 'I’ve updated my privacy policy to cover social login.', 'ventraconnect-social-login' ); ?>
+            </span>
+        </label>
+        <p class="wsc-input-hint" style="margin-top: 8px;">
+            <?php
+            $privacy = __( 'This plugin requests basic profile data (email, name, avatar, URL). Users can unlink access from their provider account page.', 'ventraconnect-social-login' );
+            echo wp_kses_post( apply_filters( 'ventraconnect_sl_privacy_notice_html', esc_html( $privacy ) ) );
+            ?>
+        </p>
+    </div>
+</div>
+</div>
+</div>
+<div class="wsc-grid">
+	<div class="wsc-card">
+                <div class="wsc-section-header">
+                    <h2 class="wsc-section-header__title">
+                        <?php echo esc_html__( 'Shortcodes & Template Usage', 'ventraconnect-social-login' ); ?>
+                    </h2>
+                    <p class="wsc-section-header__description">
+                        <?php echo esc_html__( 'Use these shortcodes to add social login buttons to any page, widget, or template.', 'ventraconnect-social-login' ); ?>
+                    </p>
+                </div>
+<!-- Shortcodes -->
+<div class="wsc-card wsc-card--row" style="margin-top:16px;align-items:flex-start;">
+    <div class="wsc-card__control" style="width: 100%;">
+        <div style="display:flex;flex-direction:column;gap:12px;">
+            <div>
+                <label class="wsc-form-label" style="display: block; font-size: 13px; font-weight: 600; color: #374151; margin-bottom: 8px;">
+                    <?php echo esc_html__( 'Main shortcode', 'ventraconnect-social-login' ); ?>
+                </label>
+                <div style="display:flex;align-items:center;gap:8px;">
+                    <input id="vcs-shortcode-main"
+                           type="text"
+                           class="wsc-input"
+                           readonly
+                           value='[ventraconnect_sl_social_login providers="all"]'
+                           style="flex:1; font-family: 'Courier New', monospace; font-size: 13px;">
+                    <button type="button"
+                            class="button"
+                            data-copy="#vcs-shortcode-main"
+                            data-label="<?php echo esc_attr__( 'Copy', 'ventraconnect-social-login' ); ?>"
+                            data-copied-label="<?php echo esc_attr__( 'Copied', 'ventraconnect-social-login' ); ?>"
+                            style="flex-shrink: 0;">
+                        <?php echo esc_html__( 'Copy', 'ventraconnect-social-login' ); ?>
+                    </button>
+                </div>
+            </div>
+            <p class="wsc-input-hint" style="margin: 0; font-size: 12px; color: #64748b; line-height: 1.5;">
+                <?php
+                echo esc_html__(
+                    "You can insert social login buttons anywhere with this shortcode. Use providers='all' to display all active providers, or list a subset like providers='google,facebook'.",
+                    'ventraconnect-social-login'
+                );
+                ?>
+            </p>
+            <div style="display:flex;flex-direction:column;gap:6px;padding:12px;background:#f8fafc;border-radius:6px;">
+                <code style="font-size:12px;color:#475569;">[ventraconnect_sl_social_login providers="all"]</code>
+                <code style="font-size:12px;color:#475569;">[ventraconnect_sl_social_login providers="google,facebook"]</code>
+                <code style="font-size:12px;color:#475569;">[ventraconnect_sl_social_login redirect_to="/my-account/"]</code>
+            </div>
+        </div>
+    </div>
+</div>
+			</div>
+			</div>
+<div class="wsc-grid">
+	<div class="wsc-card">
+				<div class="wsc-section-header">
+					<h2 class="wsc-section-header__title">
+						<?php echo esc_html__( 'Debug & Diagnostics', 'ventraconnect-social-login' ); ?>
+					</h2>
+					<p class="wsc-section-header__description">
+						<?php echo esc_html__( 'Enable logging and integration debug helpers while troubleshooting.', 'ventraconnect-social-login' ); ?>
+					</p>
+				</div>
+<!-- Debug -->
+<div class="wsc-card wsc-card--row" style="margin-top:20px;border-top:1px solid #edf2f7;padding-top:16px;align-items:flex-start;">
+
+    <div class="wsc-card__control" style="width: 100%;">
+        <div style="display:flex;flex-direction:column;gap:16px;">
+            <div>
+                <label class="wsc-checkbox-inline" style="display: flex; align-items: flex-start; gap: 10px;">
+                    <input type="checkbox"
+                           name="ventraconnect_sl_settings[debug_mode]"
+                           value="1" <?php checked( $debug_mode ); ?>>
+                    <span style="flex: 1;">
+                        <span style="display: block; font-weight: 600; color: #1a202c; margin-bottom: 4px;">
+                            <?php echo esc_html__( 'Debug mode', 'ventraconnect-social-login' ); ?>
+                        </span>
+                        <span style="display: block; font-size: 12px; color: #64748b; line-height: 1.5;">
+                            <?php echo esc_html__( 'Logs OAuth errors to the PHP error log and surfaces extra details in admin notices.', 'ventraconnect-social-login' ); ?>
+                        </span>
+                    </span>
+                </label>
+            </div>
+
+            <?php if ( $isPro() ) : ?>
+                <div>
+                    <?php $integration_debug = ! empty( $settings['integration_debug'] ); ?>
+                    <label class="wsc-checkbox-inline" style="display: flex; align-items: flex-start; gap: 10px;">
+                        <input type="checkbox"
+                               name="ventraconnect_sl_settings[integration_debug]"
+                               value="1" <?php checked( $integration_debug ); ?>>
+                        <span style="flex: 1;">
+                            <span style="display: block; font-weight: 600; color: #1a202c; margin-bottom: 4px;">
+                                <?php echo esc_html__( 'Integration debug (Pro)', 'ventraconnect-social-login' ); ?>
+                            </span>
+                            <span style="display: block; font-size: 12px; color: #64748b; line-height: 1.5;">
+                                <?php echo esc_html__( 'Records each integration hook to the debug log and displays a placement badge for administrators on the front-end.', 'ventraconnect-social-login' ); ?>
+                            </span>
+                        </span>
+                    </label>
+                </div>
+            <?php endif; ?>
+        </div>
+    </div>
+</div>
+			</div>
+
+
+        
+							</div>
+
+
+    </div><!-- /#wsc-tab-general -->
+    <?php
+    if ( $preview_only ) {
+        $html = (string) ob_get_clean();
+        echo wp_kses_post( $this->apply_preview_filters( $html ) );
+    }
+}
+
+	/**
+	 * Render the Passwordless Mode tab.
+	 *
+	 * @param array $state Current settings state.
+	 */
+	public function renderPasswordlessTab( array $state, bool $is_active = false ): void {
+		$preview_only = ! empty( $state['preview_only'] );
+		if ( $preview_only ) {
+			ob_start();
+		}
+
+		$settings = isset( $state['settings'] ) && is_array( $state['settings'] ) ? $state['settings'] : array();
+		$passwordless_mode = isset( $settings['passwordless_mode'] ) ? (string) $settings['passwordless_mode'] : 'off';
+		if ( ! in_array( $passwordless_mode, array( 'off', 'recommended', 'strict' ), true ) ) {
+			$passwordless_mode = 'off';
+		}
+		?>
+		<div id="wsc-tab-passwordless" class="wsc-tab<?php echo $is_active ? ' is-active' : ''; ?>">
+			<div class="wsc-card">
+				<h3><?php echo esc_html__( 'Passwordless Mode', 'ventraconnect-social-login' ); ?></h3>
+				<p class="wsc-muted">
+					<?php echo esc_html__( 'Control how passwordless login (Social, Magic Link, OTP) is used across your site. In Recommended mode, customers sign in with Social Login, magic links, or one-time codes. Password login is blocked for normal users but still available to site administrators as a fallback.', 'ventraconnect-social-login' ); ?>
+				</p>
+                <div class="wsc-help-intro">
+    <h3>How passwordless works</h3>
+    <p>
+        VentraConnect lets customers sign in without a password using Social Login, Magic Link, or one-time codes (OTP):
+    </p>
+    <ul class="wsc-list-arrow">
+        <li>We add passwordless buttons to supported login and registration forms.</li>
+        <li>Depending on the mode you choose, password fields may stay visible or be hidden entirely.</li>
+        <li>Site administrators can still use their username and password to access wp-admin (unless you later choose to lock this down).</li>
+    </ul>
+    <p>
+        Use the options below to decide how aggressively you want to phase out passwords.
+    </p>
+</div>
+				<?php if ( class_exists( 'WooCommerce' ) ) : ?>
+					<div class="vcs-passwordless-woo-callout">
+						<p><strong><?php echo esc_html__( 'WooCommerce & Passwordless Login', 'ventraconnect-social-login' ); ?></strong></p>
+						<p><?php echo esc_html__( 'When Passwordless Mode is enabled, customers will sign in using Social Login, email magic links, or one-time codes instead of a password.', 'ventraconnect-social-login' ); ?></p>
+						<p><?php echo esc_html__( 'WooCommerce new account emails or custom templates may still mention setting or changing a password. We recommend reviewing those email templates so the wording matches your passwordless login flow.', 'ventraconnect-social-login' ); ?></p>
+					</div>
+				<?php endif; ?>
+				<table class="form-table" role="presentation">
+  					<tr>
+  						<th scope="row" style="width: 140px;"><?php echo esc_html__( 'Passwordless mode', 'ventraconnect-social-login' ); ?></th>
+  						<td>
+							<div class="vcsl-passwordless-layout">
+								<div class="vcsl-passwordless-layout__main">
+									<p class="pl-description">
+										<?php esc_html_e( 'Step 1. Choose passwordless mode', 'ventraconnect-social-login' ); ?>
+									</p>
+  							<?php
+  							// Show only errors for this settings group inline on the Passwordless tab,
+  							// without using core .notice boxes (to avoid being moved to the top by JS).
+  							if ( function_exists( 'get_settings_errors' ) ) {
+  								$errors = get_settings_errors( 'ventraconnect_sl_settings' );
+  								if ( ! empty( $errors ) ) {
+  									echo '<div class="vcsl-passwordless-errors description">';
+  									foreach ( $errors as $err ) {
+  										$type    = isset( $err['type'] ) ? $err['type'] : 'error';
+  										$message = isset( $err['message'] ) ? (string) $err['message'] : '';
+  										if ( '' === $message ) {
+  											continue;
+  										}
+
+  										$class = ( 'error' === $type ) ? 'vcsl-error' : 'vcsl-warning';
+
+  										echo '<p class="' . esc_attr( $class ) . '">';
+  										echo esc_html( $message );
+  										echo '</p>';
+  									}
+  									echo '</div>';
+  								}
+  							}
+  							?>
+  							<fieldset>
+    <div class="wsc-radio-group">
+        <label class="wsc-radio-row" style="width:500px;">
+            <input type="radio" name="ventraconnect_sl_settings[passwordless_mode]" value="off" <?php checked( $passwordless_mode, 'off' ); ?>>
+            <div class="wsc-radio-content">
+                <div class="wsc-radio-title"><?php echo esc_html__( 'Off', 'ventraconnect-social-login' ); ?></div>
+                <p class="wsc-radio-hint"><?php echo esc_html__( 'Passwordless is optional', 'ventraconnect-social-login' ); ?></p>
+                    <ul class="wsc-list-gradient" style="margin-top: 12px;">
+        <li>Standard username + password stays visible and works normally on all forms.</li>
+        <li>Social Login, Magic Link, and OTP buttons still appear wherever you’ve enabled them.</li>
+        <li>No logins are blocked or redirected into passwordless – users can choose passwords or passwordless freely.</li>
+    </ul>
+            </div>
+        </label>
+        
+        <label class="wsc-radio-row" style="width:500px;">
+            <input type="radio" name="ventraconnect_sl_settings[passwordless_mode]" value="recommended" <?php checked( $passwordless_mode, 'recommended' ); ?>>
+            <div class="wsc-radio-content">
+                <div class="wsc-radio-title"><?php echo esc_html__( 'Recommended', 'ventraconnect-social-login' ); ?></div>
+                <p class="wsc-radio-hint"><?php echo esc_html__( 'Passwordless is primary; passwords allowed for admins only', 'ventraconnect-social-login' ); ?></p>
+                    <ul class="wsc-list-gradient" style="margin-top: 12px;">
+        <li>On supported forms, users see both normal login fields and passwordless buttons (Social, Magic Link, OTP).</li>
+        <li>For normal users, password logins are blocked at the server: they’ll see a clear “password login is disabled” message and are asked to use passwordless instead.</li>
+        <li>Site admins (manage_options / super admins) can still log in with username + password on /wp-login.php.</li>
+        <li>Best balance between security and “I don’t want to lock myself out”.</li>
+    </ul>
+            </div>
+        </label>
+        
+        <label class="wsc-radio-row" style="width:500px;">
+            <input type="radio" name="ventraconnect_sl_settings[passwordless_mode]" value="strict" <?php checked( $passwordless_mode, 'strict' ); ?>>
+            <div class="wsc-radio-content">
+                <div class="wsc-radio-title"><?php echo esc_html__( 'Strict', 'ventraconnect-social-login' ); ?></div>
+                <p class="wsc-radio-hint"><?php echo esc_html__( 'Passwordless only on supported forms. Maximum security, no password fields shown.', 'ventraconnect-social-login' ); ?></p>
+                    <ul class="wsc-list-gradient" style="margin-top: 12px;">
+        <li>On supported login/registration/checkout forms, password fields are hidden – users only see passwordless options (Social, Magic Link, OTP).</li>
+        <li>For normal users there is no working password path; password logins are fully blocked.</li>
+        <li>Site owners still have an internal “break glass” way to temporarily re-enable passwords if something goes wrong (see emergency note below).</li>
+        <li>This is the maximum-security mode: if all passwordless methods fail, users won’t be able to log in until you use the emergency path or change the mode.</li>
+    </ul>
+            </div>
+        </label>
+        <div class="wsc-notice wsc-notice--info">
+            <div class="wsc-notice__icon">ℹ️</div>
+            <div class="wsc-notice__content">
+      
+      <details class="wsc-help-emergency">
+  <summary class="wsc-notice__title">Emergency access for site owners</summary>
+  <p><strong>Optional safety net.</strong> You only need this if you misconfigure Passwordless and lock yourself out.</p>
+
+    <p>
+        If you accidentally misconfigure passwordless and lock yourself out, you can temporarily allow normal
+        password logins again:
+    </p>
+
+    <ol>
+        <li>Open your <code>wp-config.php</code> file.</li>
+        <li>
+            Add this line near the other <code>define()</code> statements:
+            <pre><code>define( 'VENTRACONNECT_ALLOW_PASSWORD', true );</code></pre>
+        </li>
+        <li>Log in with your normal username and password.</li>
+        <li>Fix your Passwordless settings.</li>
+        <li>Remove that line from <code>wp-config.php</code> when you’re done.</li>
+    </ol>
+
+    <p class="description">
+        This override restores normal password logins for everyone while it’s active. Only someone with access to wp-config.php can turn it on, and it does not add any special emergency login URL for normal users.
+    </p>
+</details>
+    </div>
+        </div>
+    </div>
+</fieldset>
+								</div>
+
+								<aside class="vcsl-passwordless-layout__side">
+	<p class="pl-description">
+		<?php esc_html_e( 'Step 2. Check readiness', 'ventraconnect-social-login' ); ?>
+	</p>
+	<?php
+	// Status box for passwordless configuration.
+	// Fetch readiness data from Pro when available; otherwise use fallback values
+	if ( class_exists( '\\VentraConnect\\SocialLogin\\Passwordless' ) ) {
+		// Pro active: use real readiness data
+		$methods  = Passwordless::get_enabled_methods();
+		$contexts = Passwordless::get_login_context_status();
+	} else {
+		// Free mode: fallback/mock data for preview
+		$methods = array(
+			'social'        => false,
+			'social_count'  => 0,
+			'magic_link'    => false,
+			'otp'           => false,
+			'enabled_count' => 0,
+		);
+
+		$contexts = array(
+			'wp_login' => array(
+				'label'     => __( 'WordPress login', 'ventraconnect-social-login' ),
+				'available' => true,
+				'enabled'   => false,
+			),
+		);
+	}
+
+		$enabled_methods = 0;
+		foreach ( array( 'social', 'magic_link', 'otp' ) as $key ) {
+			if ( ! empty( $methods[ $key ] ) ) {
+				$enabled_methods++;
+			}
+		}
+
+		$recommended_ready = ( $enabled_methods >= 1 );
+		$strict_ready      = ( $enabled_methods >= 2 );
+
+		echo '<div class="wsc-readiness-panel">';
+
+		echo '<div class="wsc-readiness-panel__header">';
+		echo '<h2 class="wsc-readiness-panel__title">' . esc_html__( 'Passwordless Readiness', 'ventraconnect-social-login' ) . '</h2>';
+
+		echo '<div class="wsc-readiness-panel__status">';
+		
+		// Recommended mode status
+		echo '<div class="wsc-readiness-panel__status-item">';
+		echo '<span class="wsc-readiness-panel__status-label">' . esc_html__( 'Recommended mode:', 'ventraconnect-social-login' ) . '</span>';
+		echo '<span class="wsc-readiness-panel__status-value">';
+		if ( $recommended_ready ) {
+			echo esc_html__( 'Ready to enable (at least one passwordless method is active).', 'ventraconnect-social-login' );
+		} else {
+			echo esc_html__( 'Not ready yet – enable at least one passwordless method.', 'ventraconnect-social-login' );
+		}
+		echo '</span>';
+		echo '</div>';
+
+		// Strict mode status
+		echo '<div class="wsc-readiness-panel__status-item">';
+		echo '<span class="wsc-readiness-panel__status-label">' . esc_html__( 'Strict mode:', 'ventraconnect-social-login' ) . '</span>';
+		echo '<span class="wsc-readiness-panel__status-value">';
+		if ( $strict_ready ) {
+			echo esc_html__( 'Ready to enable (multiple passwordless methods are active).', 'ventraconnect-social-login' );
+		} else {
+			echo esc_html__( 'Not ready yet – enable at least two passwordless methods.', 'ventraconnect-social-login' );
+		}
+		echo '</span>';
+		echo '</div>';
+
+		echo '</div>'; // .wsc-readiness-panel__status
+		echo '</div>'; // .wsc-readiness-panel__header
+
+		// Available methods section
+		echo '<div class="wsc-readiness-panel__section">';
+		echo '<h3 class="wsc-readiness-panel__section-title">' . esc_html__( 'Available methods:', 'ventraconnect-social-login' ) . '</h3>';
+		echo '<ul class="wsc-status-list">';
+
+		// Social Login
+		if ( isset( $methods['social'], $methods['social_count'] ) ) {
+			$social_count = (int) $methods['social_count'];
+			$social_label = sprintf(
+				/* translators: 1: number of active social providers. */
+				esc_html__( 'Social Login', 'ventraconnect-social-login' )
+			);
+			$social_badge = sprintf(
+				/* translators: 1: number of active social providers. */
+				esc_html__( '%d active provider(s)', 'ventraconnect-social-login' ),
+				$social_count
+			);
+			
+			$item_class = $methods['social'] ? 'wsc-status-item wsc-status-item--active' : 'wsc-status-item wsc-status-item--disabled';
+			$icon_class = $methods['social'] ? 'wsc-status-item__icon wsc-status-item__icon--success' : 'wsc-status-item__icon wsc-status-item__icon--error';
+			$icon = $methods['social'] ? '✓' : '✕';
+			$badge_text = $methods['social'] ? $social_badge : esc_html__( 'disabled', 'ventraconnect-social-login' );
+			
+			echo '<li class="' . esc_attr( $item_class ) . '">';
+			echo '<span class="' . esc_attr( $icon_class ) . '">' . esc_html( $icon ) . '</span>';
+			echo '<span class="wsc-status-item__text">' . esc_html( $social_label ) . '</span>';
+			echo '<span class="wsc-status-item__badge">' . esc_html( $badge_text ) . '</span>';
+			echo '</li>';
+		}
+
+		// Magic Link
+		if ( isset( $methods['magic_link'] ) ) {
+			$item_class = $methods['magic_link'] ? 'wsc-status-item wsc-status-item--active' : 'wsc-status-item wsc-status-item--disabled';
+			$icon_class = $methods['magic_link'] ? 'wsc-status-item__icon wsc-status-item__icon--success' : 'wsc-status-item__icon wsc-status-item__icon--error';
+			$icon = $methods['magic_link'] ? '✓' : '✕';
+			$badge_text = $methods['magic_link'] ? esc_html__( 'enabled', 'ventraconnect-social-login' ) : esc_html__( 'disabled', 'ventraconnect-social-login' );
+			
+			echo '<li class="' . esc_attr( $item_class ) . '">';
+			echo '<span class="' . esc_attr( $icon_class ) . '">' . esc_html( $icon ) . '</span>';
+			echo '<span class="wsc-status-item__text">' . esc_html__( 'Magic Link', 'ventraconnect-social-login' ) . '</span>';
+			echo '<span class="wsc-status-item__badge">' . esc_html( $badge_text ) . '</span>';
+			echo '</li>';
+		}
+
+		// OTP Email
+		if ( isset( $methods['otp'] ) ) {
+			$item_class = $methods['otp'] ? 'wsc-status-item wsc-status-item--active' : 'wsc-status-item wsc-status-item--disabled';
+			$icon_class = $methods['otp'] ? 'wsc-status-item__icon wsc-status-item__icon--success' : 'wsc-status-item__icon wsc-status-item__icon--error';
+			$icon = $methods['otp'] ? '✓' : '✕';
+			$badge_text = $methods['otp'] ? esc_html__( 'enabled', 'ventraconnect-social-login' ) : esc_html__( 'disabled', 'ventraconnect-social-login' );
+			
+			echo '<li class="' . esc_attr( $item_class ) . '">';
+			echo '<span class="' . esc_attr( $icon_class ) . '">' . esc_html( $icon ) . '</span>';
+			echo '<span class="wsc-status-item__text">' . esc_html__( 'OTP Email', 'ventraconnect-social-login' ) . '</span>';
+			echo '<span class="wsc-status-item__badge">' . esc_html( $badge_text ) . '</span>';
+			echo '</li>';
+		}
+
+		echo '</ul>';
+		echo '</div>'; // .wsc-readiness-panel__section
+
+		// Active contexts section
+		echo '<div class="wsc-readiness-panel__section">';
+		echo '<h3 class="wsc-readiness-panel__section-title">' . esc_html__( 'Passwordless buttons are active on:', 'ventraconnect-social-login' ) . '</h3>';
+		echo '<ul class="wsc-status-list">';
+
+		if ( ! empty( $contexts ) && is_array( $contexts ) ) {
+			foreach ( $contexts as $slug => $status ) {
+				$label     = isset( $status['label'] ) ? (string) $status['label'] : (string) $slug;
+				$available = ! empty( $status['available'] );
+				$enabled   = ! empty( $status['enabled'] );
+
+				if ( ! $available ) {
+					$item_class = 'wsc-status-item wsc-status-item--disabled';
+					$icon_class = 'wsc-status-item__icon wsc-status-item__icon--error';
+					$icon = '✕';
+					$badge_text = esc_html__( 'not available', 'ventraconnect-social-login' );
+				} elseif ( $enabled ) {
+					$item_class = 'wsc-status-item wsc-status-item--active';
+					$icon_class = 'wsc-status-item__icon wsc-status-item__icon--success';
+					$icon = '✓';
+					$badge_text = esc_html__( 'active', 'ventraconnect-social-login' );
+				} else {
+					$item_class = 'wsc-status-item wsc-status-item--disabled';
+					$icon_class = 'wsc-status-item__icon wsc-status-item__icon--error';
+					$icon = '⚠';
+					$badge_text = esc_html__( 'available but not enabled', 'ventraconnect-social-login' );
+				}
+
+				echo '<li class="' . esc_attr( $item_class ) . '">';
+				echo '<span class="' . esc_attr( $icon_class ) . '">' . esc_html( $icon ) . '</span>';
+				echo '<span class="wsc-status-item__text">' . esc_html( $label ) . '</span>';
+				echo '<span class="wsc-status-item__badge">' . esc_html( $badge_text ) . '</span>';
+				echo '</li>';
+			}
+		}
+
+		echo '</ul>';
+		echo '</div>'; // .wsc-readiness-panel__section
+
+		echo '</div>'; // .wsc-readiness-panel
+	?>
+</aside>
+							</div>
+  						</td>
+  					</tr>
+  				</table>
+				
+				
+			</div>
+		</div>
 		<?php
+		if ( $preview_only ) {
+			$html = (string) ob_get_clean();
+			echo wp_kses_post( $this->apply_preview_filters( $html ) );
+		}
 	}
 
 	/**
@@ -464,9 +1468,13 @@ example.com/unwanted">
 	 * @param array    $themes     Per-provider theme values (unused here but reserved)
 	 * @param array    $overrides  Per-provider theme override flags (unused here but reserved)
 	 * @param array    $texts      Per-provider button text (unused here but reserved)
-	* @param callable $isPro      Callable to check extension availability (unused here but reserved)
+	 * @param callable $isPro      Callable to check Pro (unused here but reserved)
 	 */
 	public function renderProviderConfigBasics( string $slug, array $provider, array $creds, array $themes, array $overrides, array $texts, callable $isPro ): void { // phpcs:ignore Generic.Metrics.CyclomaticComplexity.TooHigh
+		$preview_only = ! empty( $provider['preview_only'] );
+		if ( $preview_only ) {
+			ob_start();
+		}
 		$label       = (string) ( $provider['label'] ?? ucfirst( $slug ) );
 		$id_label    = (string) ( $provider['id_label'] ?? __( 'Client ID', 'ventraconnect-social-login' ) );
 		$sec_label   = (string) ( $provider['secret_label'] ?? __( 'Client Secret', 'ventraconnect-social-login' ) );
@@ -478,6 +1486,7 @@ example.com/unwanted">
 				<?php echo wp_kses_post( $getting_html ); ?>
 			</div>
 		</div>
+		<?php include VENTRACONNECT_SL_PLUGIN_DIR . 'includes/admin/views/providers/partials/section-button-style.php'; ?>
 		<div class="wsc-card" style="margin-top:12px;">
 			<h3><?php echo esc_html__( 'Credentials', 'ventraconnect-social-login' ); ?></h3>
 			<table class="form-table" role="presentation">
@@ -490,667 +1499,2406 @@ example.com/unwanted">
 					<td><input type="text" class="regular-text" name="ventraconnect_sl_settings[provider_creds][<?php echo esc_attr( $slug ); ?>][client_secret]" value="<?php echo esc_attr( $creds[ $slug ]['client_secret'] ?? '' ); ?>"/></td>
 				</tr>
 			</table>
-			<p style="margin-top:8px;">
+			<p class="wsc-admin wsc-savebar" style="margin-top:8px;">
+				<div class="wsc-savebar">
 				<?php submit_button( __( 'Save Changes', 'ventraconnect-social-login' ), 'primary', 'submit', false ); ?>
+	</div>
 			</p>
 		</div>
 		<?php
+		if ( $preview_only ) {
+			$html = (string) ob_get_clean();
+			echo wp_kses_post( $this->apply_preview_filters( $html ) );
+		}
 	}
 
+	/**
+	 * Render Emails & Notifications tab layout (preview-capable).
+	 *
+	 * @param array<string,mixed> $state
+	 */
+	public function renderEmailsTab( array $state ): void {
+		$preview_only = ! empty( $state['preview_only'] );
+		if ( $preview_only ) {
+			ob_start();
+		}
+
+		$settings = (array) ( $state['settings'] ?? [] );
+
+		$opt = is_array( $settings ) ? $settings : [];
+		$is_disabled = ! empty( $state['ventraconnect_sl_disable'] );
+
+		$send_admin_email_for_social      = array_key_exists( 'send_admin_email_for_social', $opt ) ? (bool) $opt['send_admin_email_for_social'] : true;
+		$use_wp_new_user_email_for_social = ! empty( $opt['use_wp_new_user_email_for_social'] );
+
+		$send_welcome_email_on_link = ! empty( $opt['send_welcome_email_on_link'] );
+		$linked_email_subject       = isset( $opt['linked_email_subject'] ) ? (string) $opt['linked_email_subject'] : __( 'Linked account on {site_name}', 'ventraconnect-social-login' );
+		$linked_email_body          = isset( $opt['linked_email_body'] ) ? (string) $opt['linked_email_body'] : (
+			'You just connected {provider_name} to your account on {site_name}. If this wasn\'t you, contact us at {admin_email}'
+		);
+
+		$handle_missing_email_action = isset( $opt['handle_missing_email_action'] ) ? (string) $opt['handle_missing_email_action'] : '';
+		$missing_email_title         = isset( $opt['missing_email_title'] ) ? (string) $opt['missing_email_title'] : __( 'Finish your signup', 'ventraconnect-social-login' );
+		$missing_email_message       = isset( $opt['missing_email_message'] ) ? (string) $opt['missing_email_message'] : __( 'We couldn’t get your email from {provider_name}. Please enter your email to complete your login.', 'ventraconnect-social-login' );
+		?>
+
+		<div class="wsc-card">
+    <div class="wsc-card__header">
+        <h3 class="wsc-card__title"><?php echo esc_html__( 'Core Notifications', 'ventraconnect-social-login' ); ?></h3>
+        <p class="wsc-card__description"><?php echo esc_html__( 'Choose which core emails to send when a user registers via social login.', 'ventraconnect-social-login' ); ?></p>
+    </div>
+
+    <div class="wsc-card__body">
+        <div class="wsc-card wsc-card--row" style="margin-bottom: 16px;">
+            <div class="wsc-card__content">
+                <div class="wsc-card__title"><?php echo esc_html__( 'Send admin notification for new social users', 'ventraconnect-social-login' ); ?></div>
+                <p class="wsc-card__description"><?php echo esc_html__( 'Notify site administrators when a new user registers via social login.', 'ventraconnect-social-login' ); ?></p>
+            </div>
+            <div class="wsc-card__control">
+                <input type="hidden" name="ventraconnect_sl_emails_settings[send_admin_email_for_social]" value="0"<?php echo $is_disabled ? ' disabled="disabled"' : ''; ?>>
+                <label class="wsc-switch">
+                    <input type="checkbox" class="wsc-switch-input" name="ventraconnect_sl_emails_settings[send_admin_email_for_social]" value="1" <?php checked( $send_admin_email_for_social ); echo $is_disabled ? ' disabled="disabled"' : ''; ?>>
+                    <span class="wsc-switch__label"><?php echo esc_html__( 'Enable admin notifications', 'ventraconnect-social-login' ); ?></span>
+                </label>
+            </div>
+        </div>
+
+        <div class="wsc-card wsc-card--row">
+            <div class="wsc-card__content">
+                <div class="wsc-card__title"><?php echo esc_html__( 'Use default WordPress "New User" email', 'ventraconnect-social-login' ); ?></div>
+                <p class="wsc-card__description"><?php echo esc_html__( 'Send the standard WordPress new user email to customers who register via social login.', 'ventraconnect-social-login' ); ?></p>
+            </div>
+            <div class="wsc-card__control">
+                <input type="hidden" name="ventraconnect_sl_emails_settings[use_wp_new_user_email_for_social]" value="0"<?php echo $is_disabled ? ' disabled="disabled"' : ''; ?>>
+                <label class="wsc-switch">
+                    <input type="checkbox" class="wsc-switch-input" name="ventraconnect_sl_emails_settings[use_wp_new_user_email_for_social]" value="1" <?php checked( $use_wp_new_user_email_for_social ); echo $is_disabled ? ' disabled="disabled"' : ''; ?>>
+                    <span class="wsc-switch__label"><?php echo esc_html__( 'Enable WordPress email', 'ventraconnect-social-login' ); ?></span>
+                </label>
+            </div>
+        </div>
+    </div>
+</div>
+
+		<div class="wsc-card">
+    <div class="wsc-card__header">
+        <h3 class="wsc-card__title">
+            <?php echo esc_html__( 'Linked Account Notifications', 'ventraconnect-social-login' ); ?>
+            
+        </h3>
+        <p class="wsc-card__description"><?php echo esc_html__( 'Notify users and customize the email when a new provider is linked to their account.', 'ventraconnect-social-login' ); ?></p>
+    </div>
+
+    <div class="wsc-card__body">
+        <!-- Toggle Setting -->
+        <div class="wsc-card wsc-card--row">
+            <div class="wsc-card__content">
+                <div class="wsc-card__title"><?php echo esc_html__( 'Send email when user links a new social account', 'ventraconnect-social-login' ); ?></div>
+                <p class="wsc-card__description"><?php echo esc_html__( 'Automatically notify users via email when they connect a new social provider to their account.', 'ventraconnect-social-login' ); ?></p>
+            </div>
+            <div class="wsc-card__control">
+                <input type="hidden" name="ventraconnect_sl_emails_settings[send_welcome_email_on_link]" value="0"<?php echo $is_disabled ? ' disabled="disabled"' : ''; ?>>
+                <label class="wsc-switch">
+                    <input type="checkbox" class="wsc-switch-input" id="vcsl_linked_email_toggle" name="ventraconnect_sl_emails_settings[send_welcome_email_on_link]" value="1" <?php checked( $send_welcome_email_on_link ); echo $is_disabled ? ' disabled="disabled"' : ''; ?>>
+                    <span class="wsc-switch__label"><?php echo esc_html__( 'Enable notifications', 'ventraconnect-social-login' ); ?></span>
+                </label>
+            </div>
+        </div>
+
+        <div class="vcsl-linked-email-fields">
+            <!-- Email Subject -->
+            <div class="wsc-field wsc-field--vertical">
+                <label class="wsc-field__label"><?php echo esc_html__( 'Subject', 'ventraconnect-social-login' ); ?></label>
+                <div class="wsc-field__control">
+                    <input type="text" class="wsc-input" id="vcsl_linked_email_subject" name="ventraconnect_sl_emails_settings[linked_email_subject]" placeholder="<?php echo esc_attr__( 'Linked account on {site_name}', 'ventraconnect-social-login' ); ?>" value="<?php echo esc_attr( $linked_email_subject ); ?>"<?php disabled( ! $send_welcome_email_on_link ); echo $is_disabled ? ' disabled="disabled"' : ''; ?> />
+                </div>
+            </div>
+
+            <!-- Email Body -->
+            <div class="wsc-field wsc-field--vertical">
+                <label class="wsc-field__label"><?php echo esc_html__( 'Body', 'ventraconnect-social-login' ); ?></label>
+                <div class="wsc-field__control">
+                    <textarea class="wsc-textarea" id="vcsl_linked_email_body"  name="ventraconnect_sl_emails_settings[linked_email_body]" placeholder="<?php echo esc_attr__( 'You just connected {provider_name} to your account on {site_name}. If this wasn\'t you, contact us at {admin_email}', 'ventraconnect-social-login' ); ?>" rows="6"<?php disabled( ! $send_welcome_email_on_link ); echo $is_disabled ? ' disabled="disabled"' : ''; ?>><?php echo esc_textarea( $linked_email_body ); ?></textarea>
+                    <span class="wsc-input-hint"><?php echo esc_html__( 'Available tags: {site_name}, {user_login}, {user_email}, {display_name}, {provider_name}, {admin_email}', 'ventraconnect-social-login' ); ?></span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="wsc-card">
+    <div class="wsc-card__header">
+        <h3 class="wsc-card__title">
+            <?php echo esc_html__( 'Handling Missing Emails', 'ventraconnect-social-login' ); ?>
+            
+        </h3>
+        <p class="wsc-card__description"><?php echo esc_html__( 'Control what happens when a provider does not return an email address.', 'ventraconnect-social-login' ); ?></p>
+    </div>
+
+    <div class="wsc-card__body">
+        <!-- Toggle Setting -->
+        <div class="wsc-card wsc-card--row">
+            <div class="wsc-card__content">
+                <div class="wsc-card__title"><?php echo esc_html__( 'Ask user (recommended)', 'ventraconnect-social-login' ); ?></div>
+                <p class="wsc-card__description"><?php echo esc_html__( 'Prompt users to provide their email address when the social provider does not return one.', 'ventraconnect-social-login' ); ?></p>
+            </div>
+            <div class="wsc-card__control">
+                <input type="hidden" name="ventraconnect_sl_emails_settings[handle_missing_email_action]" value=""<?php echo $is_disabled ? ' disabled="disabled"' : ''; ?>>
+                <label class="wsc-switch">
+                    <input type="checkbox" class="wsc-switch-input" id="vcsl_missing_email_toggle" name="ventraconnect_sl_emails_settings[handle_missing_email_action]" value="ask_user" <?php checked( 'ask_user', $handle_missing_email_action ); echo $is_disabled ? ' disabled="disabled"' : ''; ?>>
+                    <span class="wsc-switch__label"><?php echo esc_html__( 'Enable email prompt', 'ventraconnect-social-login' ); ?></span>
+                </label>
+            </div>
+        </div>
+
+        <div class="vcsl-missing-email-fields">
+            <!-- Finish Signup Title -->
+            <div class="wsc-field wsc-field--vertical">
+                <label class="wsc-field__label"><?php echo esc_html__( 'Finish Signup Title', 'ventraconnect-social-login' ); ?></label>
+                <div class="wsc-field__control">
+                    <input type="text" class="wsc-input" id="vcsl_missing_email_title" name="ventraconnect_sl_emails_settings[missing_email_title]" placeholder="<?php echo esc_attr__( 'Finish your signup', 'ventraconnect-social-login' ); ?>" value="<?php echo esc_attr( $missing_email_title ); ?>"<?php disabled( 'ask_user' !== $handle_missing_email_action ); echo $is_disabled ? ' disabled="disabled"' : ''; ?> />
+                </div>
+            </div>
+
+            <!-- Finish Signup Message -->
+            <div class="wsc-field wsc-field--vertical">
+                <label class="wsc-field__label"><?php echo esc_html__( 'Finish Signup Message', 'ventraconnect-social-login' ); ?></label>
+                <div class="wsc-field__control">
+                    <textarea class="wsc-textarea" id="vcsl_missing_email_message" rows="4" placeholder="<?php echo esc_attr__( 'We couldn’t get your email from {provider_name}. Please enter your email to complete your login.', 'ventraconnect-social-login' ); ?>" name="ventraconnect_sl_emails_settings[missing_email_message]"<?php disabled( 'ask_user' !== $handle_missing_email_action ); echo $is_disabled ? ' disabled="disabled"' : ''; ?>><?php echo esc_textarea( $missing_email_message ); ?></textarea>
+                    <span class="wsc-input-hint"><?php echo esc_html__( 'You can use {provider_name} in the message.', 'ventraconnect-social-login' ); ?></span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Important Note -->
+        <div class="wsc-notice wsc-notice--info">
+            <div class="wsc-notice__icon">ℹ️</div>
+            <div class="wsc-notice__content">
+                <p class="wsc-notice__text">
+                    <?php
+                    echo wp_kses_post(
+                        __( 'Note: If you\'re using <strong>"Ask user for email"</strong>, please re-save your permalinks under <strong>Settings → Permalinks</strong> to register the new <code>/social-login/complete-email/</code> route.', 'ventraconnect-social-login' )
+                    );
+                    ?>
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+		<?php
+		if ( $preview_only ) {
+			$html = (string) ob_get_clean();
+			echo wp_kses_post( $this->apply_preview_filters( $html ) );
+		}
+	}
+
+/**
+ * Render WooCommerce Integrations tab layout (preview-capable).
+ *
+ * @param array<string,mixed> $state
+ */
+  public function renderWooCommerceTab( array $state ): void {
+      $preview_only = ! empty( $state['preview_only'] );
+      if ( $preview_only ) {
+          ob_start();
+      }
+  
+      $settings = (array) ( $state['settings'] ?? array() );
+      $opt      = is_array( $settings ) ? $settings : array();
+  
+      $enabled    = ! empty( $opt['enabled'] );
+      $placements = isset( $opt['placements'] ) && is_array( $opt['placements'] ) ? $opt['placements'] : array();
+      $redirect   = isset( $opt['redirect'] ) && is_array( $opt['redirect'] ) ? $opt['redirect'] : array();
+      $linking    = isset( $opt['linking'] ) && is_array( $opt['linking'] ) ? $opt['linking'] : array();
+  
+      $opts_extra = isset( $opt['options'] ) && is_array( $opt['options'] ) ? $opt['options'] : array();
+  
+        $vcsl_woo_uses_checkout_block = false;
+        if ( function_exists( 'wc_get_page_id' ) ) {
+            $checkout_page_id = wc_get_page_id( 'checkout' );
+            if ( $checkout_page_id && $checkout_page_id > 0 ) {
+                $content = get_post_field( 'post_content', $checkout_page_id );
+                if ( is_string( $content ) ) {
+                    $uses_block     = ( false !== strpos( $content, '<!-- wp:woocommerce/checkout' ) );
+                    $uses_shortcode = ( false !== strpos( $content, '[woocommerce_checkout' ) );
+                    if ( $uses_block && ! $uses_shortcode ) {
+                        $vcsl_woo_uses_checkout_block = true;
+                    }
+                }
+            }
+        }
+
+        $wc_plugin_active = class_exists( 'WooCommerce' ) || function_exists( 'WC' );
+        ?>
+    
+        <!-- Enable WooCommerce -->
+	 <div class="section-header"><h1>WooCommerce Integration</h1>
+  	<p>Configure social login for WooCommerce pages including checkout, login, and account areas.</p>
+  	</div>
+          <?php if ( ! $wc_plugin_active ) : ?>
+              <div class="wsc-notice wsc-notice--info">
+                  <div class="wsc-notice__icon">ℹ️</div>
+                  <div class="wsc-notice__content">
+                      <p class="wsc-notice__text">
+                          <?php echo esc_html__( 'WooCommerce is not installed or active. These settings are disabled.', 'ventraconnect-social-login' ); ?>
+                      </p>
+                  </div>
+              </div>
+          <?php endif; ?>
+  	 <div class="wsc-card">
+      <?php if ( ! $wc_plugin_active ) : ?>
+      <fieldset disabled="disabled">
+      <?php endif; ?>
+    <div class="wsc-card wsc-card--row">
+        <div class="wsc-card__content">
+            <div class="wsc-card__title">
+                <?php echo esc_html__( 'Enable WooCommerce Social Login', 'ventraconnect-social-login' ); ?>
+            </div>
+            <p class="wsc-card__description">
+                <?php
+                echo esc_html__(
+                    'Allow customers to log in or register using their social accounts on WooCommerce pages (checkout, cart, and My Account).',
+                    'ventraconnect-social-login'
+                );
+                ?>
+            </p>
+        </div>
+        <div class="wsc-card__control">
+            <label class="wsc-switch">
+                <input type="hidden" name="ventraconnect_sl_wc_settings[enabled]" value="0">
+                <input type="checkbox"
+                       class="wsc-switch-input"
+                       name="ventraconnect_sl_wc_settings[enabled]"
+                       value="1" <?php checked( $enabled ); ?>>
+                <span class="wsc-switch__label">
+                    <?php echo esc_html__( 'Enable WooCommerce Social Login', 'ventraconnect-social-login' ); ?>
+                </span>
+            </label>
+      </div>
+  		</div>
+
+    <?php if ( $vcsl_woo_uses_checkout_block ) : ?>
+        <div class="notice notice-warning inline" style="margin-top:10px;margin-bottom:10px;">
+            <p>
+                <?php
+                echo esc_html__(
+                    'Heads up: WooCommerce Checkout Block detected. Social login at checkout currently works only with the classic checkout shortcode ([woocommerce_checkout]). To show social login on checkout, switch your checkout page to use the classic shortcode, or keep using account/social login on the My Account and login forms. Checkout Block support is planned for a future update.',
+                    'ventraconnect-social-login'
+                );
+                ?>
+            </p>
+        </div>
+    <?php endif; ?>
+
+    <!-- New account emails -->
+    <div class="wsc-card wsc-card--row">
+        <div class="wsc-card__content">
+            <div class="wsc-card__title">
+                <?php echo esc_html__( 'New account emails for social signups', 'ventraconnect-social-login' ); ?>
+            </div>
+            <?php
+            $email_mode = isset( $opt['email_mode'] ) ? (string) $opt['email_mode'] : 'woo_default';
+            $desc       = __(
+                'When enabled, new accounts created via social login on WooCommerce pages will receive the standard WooCommerce "Customer new account" email.',
+                'ventraconnect-social-login'
+            );
+            ?>
+            <p class="wsc-card__description"><?php echo esc_html( $desc ); ?></p>
+        </div>
+        <div class="wsc-card__control">
+            <label class="wsc-switch">
+                <input type="hidden" name="ventraconnect_sl_wc_settings[email_mode]" value="none">
+                <input type="checkbox"
+                       class="wsc-switch-input"
+                       name="ventraconnect_sl_wc_settings[email_mode]"
+                       value="woo_default" <?php checked( $email_mode, 'woo_default' ); ?>>
+                <span class="wsc-switch__label">
+                    <?php echo esc_html__( 'Send WooCommerce "Customer new account" email for social signups', 'ventraconnect-social-login' ); ?>
+                </span>
+            </label>
+        </div>
+    </div>
+		</div>
+    <!-- Login & registration placement -->
+    <div class="wsc-card">
+        <h3 class="wsc-card__title">
+            <?php echo esc_html__( 'Login & Registration placement', 'ventraconnect-social-login' ); ?>
+        </h3>
+        <p class="wsc-card__description" style="margin-bottom:16px;">
+            <?php echo esc_html__( 'Choose where to display social login on WooCommerce login and registration screens.', 'ventraconnect-social-login' ); ?>
+        </p>
+
+        <h4><?php echo esc_html__( 'Login form', 'ventraconnect-social-login' ); ?></h4>
+        <?php
+        $login_val  = $placements['login_form'] ?? 'none';
+        $login_opts = array(
+            'none'                         => array(
+                'label' => __( 'None', 'ventraconnect-social-login' ),
+                'hint'  => __( 'Do not show social login on the WooCommerce login page.', 'ventraconnect-social-login' ),
+            ),
+            'woocommerce_login_form_start' => array(
+                'label' => __( 'Above the login form', 'ventraconnect-social-login' ),
+                'hint'  => __( 'Renders before the WooCommerce login form fields.', 'ventraconnect-social-login' ),
+            ),
+            'woocommerce_login_form_end'   => array(
+                'label' => __( 'Below the login form', 'ventraconnect-social-login' ),
+                'hint'  => __( 'Renders after the WooCommerce login form fields.', 'ventraconnect-social-login' ),
+            ),
+        );
+        ?>
+        <div class="wsc-radio-group">
+            <?php foreach ( $login_opts as $k => $meta ) : ?>
+                <label class="wsc-radio-row">
+                    <input type="radio"
+                           name="ventraconnect_sl_wc_settings[placements][login_form]"
+                           value="<?php echo esc_attr( $k ); ?>" <?php checked( $login_val, $k ); ?>>
+                    <div class="wsc-radio-content">
+                        <div class="wsc-radio-title"><?php echo esc_html( $meta['label'] ); ?></div>
+                        <p class="wsc-radio-hint"><?php echo esc_html( $meta['hint'] ); ?></p>
+                    </div>
+                </label>
+            <?php endforeach; ?>
+        </div>
+
+        <h4 style="margin-top:16px;"><?php echo esc_html__( 'Register form', 'ventraconnect-social-login' ); ?></h4>
+        <?php
+        $reg_val  = $placements['register_form'] ?? 'none';
+        $reg_opts = array(
+            'none'                            => array(
+                'label' => __( 'None', 'ventraconnect-social-login' ),
+                'hint'  => __( 'Do not show social login on the WooCommerce register form.', 'ventraconnect-social-login' ),
+            ),
+            'woocommerce_register_form_start' => array(
+                'label' => __( 'Above the register form', 'ventraconnect-social-login' ),
+                'hint'  => __( 'Renders before the WooCommerce register form fields.', 'ventraconnect-social-login' ),
+            ),
+            'woocommerce_register_form_end'   => array(
+                'label' => __( 'Below the register form', 'ventraconnect-social-login' ),
+                'hint'  => __( 'Renders after the WooCommerce register form fields.', 'ventraconnect-social-login' ),
+            ),
+        );
+        ?>
+        <div class="wsc-radio-group">
+            <?php foreach ( $reg_opts as $k => $meta ) : ?>
+                <label class="wsc-radio-row">
+                    <input type="radio"
+                           name="ventraconnect_sl_wc_settings[placements][register_form]"
+                           value="<?php echo esc_attr( $k ); ?>" <?php checked( $reg_val, $k ); ?>>
+                    <div class="wsc-radio-content">
+                        <div class="wsc-radio-title"><?php echo esc_html( $meta['label'] ); ?></div>
+                        <p class="wsc-radio-hint"><?php echo esc_html( $meta['hint'] ); ?></p>
+                    </div>
+                </label>
+            <?php endforeach; ?>
+        </div>
+    </div>
+
+    <!-- Checkout & Account placement -->
+    <div class="wsc-card">
+        <h3 class="wsc-card__title">
+            <?php echo esc_html__( 'Checkout & Account placement', 'ventraconnect-social-login' ); ?>
+        </h3>
+        <?php
+        $checkout_desc = __( 'Choose where social login appears on the checkout page.', 'ventraconnect-social-login' );
+        if ( $vcsl_woo_uses_checkout_block ) {
+            $checkout_desc .= ' ' . __( 'Available for classic checkout shortcode [woocommerce_checkout] only (the WooCommerce Checkout Block is not yet supported).', 'ventraconnect-social-login' );
+        }
+        ?>
+
+        <h4><?php echo esc_html__( 'Checkout form', 'ventraconnect-social-login' ); ?></h4>
+        <p class="wsc-card__description" style="margin-bottom:16px;"><?php echo esc_html( $checkout_desc ); ?></p>
+        <?php
+        $checkout_val  = $placements['checkout_form'] ?? 'none';
+        $checkout_opts = array(
+            'none'                                   => array(
+                'label' => __( 'None', 'ventraconnect-social-login' ),
+                'hint'  => __( 'Do not show social login on the checkout page.', 'ventraconnect-social-login' ),
+            ),
+            'woocommerce_before_checkout_form'       => array(
+                'label' => __( 'Above the checkout form (very top)', 'ventraconnect-social-login' ),
+                'hint'  => __( 'Renders above the entire checkout form.', 'ventraconnect-social-login' ),
+            ),
+            'woocommerce_checkout_before_customer_details' => array(
+                'label' => __( 'Above customer details (inside the form)', 'ventraconnect-social-login' ),
+                'hint'  => __( 'Renders inside the checkout form, before customer details.', 'ventraconnect-social-login' ),
+            ),
+            'woocommerce_checkout_after_customer_details'  => array(
+                'label' => __( 'Between customer details and order summary', 'ventraconnect-social-login' ),
+                'hint'  => __( 'Renders between customer details and the order summary section.', 'ventraconnect-social-login' ),
+            ),
+            'woocommerce_review_order_before_payment'      => array(
+                'label' => __( 'Above payment methods', 'ventraconnect-social-login' ),
+                'hint'  => __( 'Renders above the payment methods section.', 'ventraconnect-social-login' ),
+            ),
+            'woocommerce_review_order_before_submit'       => array(
+                'label' => __( 'Above the “Place order” button', 'ventraconnect-social-login' ),
+                'hint'  => __( 'Renders just before the Place order button.', 'ventraconnect-social-login' ),
+            ),
+        );
+        ?>
+        <div class="wsc-radio-group">
+            <?php foreach ( $checkout_opts as $k => $meta ) : ?>
+                <label class="wsc-radio-row">
+                    <input type="radio"
+                           name="ventraconnect_sl_wc_settings[placements][checkout_form]"
+                           value="<?php echo esc_attr( $k ); ?>" <?php checked( $checkout_val, $k ); ?>>
+                    <div class="wsc-radio-content">
+                        <div class="wsc-radio-title"><?php echo esc_html( $meta['label'] ); ?></div>
+                        <p class="wsc-radio-hint"><?php echo esc_html( $meta['hint'] ); ?></p>
+                    </div>
+                </label>
+            <?php endforeach; ?>
+        </div>
+
+        <h4 style="margin-top:16px;"><?php echo esc_html__( 'Account details', 'ventraconnect-social-login' ); ?></h4>
+        <?php
+        $account_val  = $placements['account_details'] ?? 'none';
+        $account_opts = array(
+            'none'                                => array(
+                'label' => __( 'None', 'ventraconnect-social-login' ),
+                'hint'  => __( 'Do not show social login on the Edit Account form.', 'ventraconnect-social-login' ),
+            ),
+            'woocommerce_edit_account_form_start' => array(
+                'label' => __( 'Above the account form', 'ventraconnect-social-login' ),
+                'hint'  => __( 'Top of the Edit Account form.', 'ventraconnect-social-login' ),
+            ),
+            'woocommerce_edit_account_form_end'   => array(
+                'label' => __( 'Below the account form', 'ventraconnect-social-login' ),
+                'hint'  => __( 'Bottom of the Edit Account form.', 'ventraconnect-social-login' ),
+            ),
+        );
+        ?>
+        <div class="wsc-radio-group">
+            <?php foreach ( $account_opts as $k => $meta ) : ?>
+                <label class="wsc-radio-row">
+                    <input type="radio"
+                           name="ventraconnect_sl_wc_settings[placements][account_details]"
+                           value="<?php echo esc_attr( $k ); ?>" <?php checked( $account_val, $k ); ?>>
+                    <div class="wsc-radio-content">
+                        <div class="wsc-radio-title"><?php echo esc_html( $meta['label'] ); ?></div>
+                        <p class="wsc-radio-hint"><?php echo esc_html( $meta['hint'] ); ?></p>
+                    </div>
+                </label>
+            <?php endforeach; ?>
+        </div>
+    </div>
+
+    <!-- Display & helper text -->
+    <div class="wsc-card">
+        <h3 class="wsc-card__title">
+            <?php echo esc_html__( 'Display & helper text', 'ventraconnect-social-login' ); ?>
+        </h3>
+
+        <div class="wsc-card wsc-card--row" style="margin-top:16px; margin-bottom:16px;">
+            <div class="wsc-card__content">
+                <div class="wsc-card__title">
+                    <?php echo esc_html__( 'Hide social login buttons for logged-in customers', 'ventraconnect-social-login' ); ?>
+                </div>
+                <p class="wsc-card__description">
+                    <?php echo esc_html__( 'When enabled, social login buttons will not be displayed if the user is already logged in.', 'ventraconnect-social-login' ); ?>
+                </p>
+            </div>
+            <div class="wsc-card__control">
+                <label class="wsc-switch">
+                    <input type="hidden" name="ventraconnect_sl_wc_settings[options][hide_when_logged_in]" value="0">
+                    <input type="checkbox"
+                           class="wsc-switch-input"
+                           name="ventraconnect_sl_wc_settings[options][hide_when_logged_in]"
+                           value="1" <?php checked( ! empty( $opts_extra['hide_when_logged_in'] ) ); ?>>
+                    <span class="wsc-switch__label">
+                        <?php echo esc_html__( 'Hide social login when logged in', 'ventraconnect-social-login' ); ?>
+                    </span>
+                </label>
+            </div>
+        </div>
+
+        <div>
+            <label style="display:block; margin-bottom:8px; font-weight:600; font-size:13px;">
+                <?php echo esc_html__( 'Helper message', 'ventraconnect-social-login' ); ?>
+            </label>
+            <input type="text"
+                   class="wsc-input"
+                   name="ventraconnect_sl_wc_settings[options][helper_message]"
+                   value="<?php echo esc_attr( $opts_extra['helper_message'] ?? __( 'Login with your favorite platform to checkout.', 'ventraconnect-social-login' ) ); ?>">
+            <span class="wsc-input-hint">
+                <?php echo esc_html__( 'This message appears above social login buttons to guide customers.', 'ventraconnect-social-login' ); ?>
+            </span>
+        </div>
+    </div>
+
+    <!-- Redirect after login -->
+    <div class="wsc-card">
+        <h3 class="wsc-card__title">
+            <?php echo esc_html__( 'Redirect after login', 'ventraconnect-social-login' ); ?>
+        </h3>
+
+        <?php
+        $redirect_mode  = $redirect['mode'] ?? 'same_page';
+        $redirect_modes = array(
+            'same_page' => __( 'Stay on the same page', 'ventraconnect-social-login' ),
+            'my_account'=> __( 'My Account page', 'ventraconnect-social-login' ),
+            'checkout'  => __( 'Checkout page', 'ventraconnect-social-login' ),
+            'cart'      => __( 'Cart page', 'ventraconnect-social-login' ),
+            'shop'      => __( 'Shop page', 'ventraconnect-social-login' ),
+            'custom'    => __( 'Custom URL', 'ventraconnect-social-login' ),
+        );
+        ?>
+
+        <div style="margin-bottom:16px;">
+            <label style="display:block; margin-bottom:8px; font-weight:600; font-size:13px;">
+                <?php echo esc_html__( 'Redirect customer after login', 'ventraconnect-social-login' ); ?>
+            </label>
+            <select
+                name="ventraconnect_sl_wc_settings[redirect][mode]"
+                class="wsc-select"
+            >
+                <?php foreach ( $redirect_modes as $mode => $label ) : ?>
+                    <option value="<?php echo esc_attr( $mode ); ?>" <?php selected( $redirect_mode, $mode ); ?>>
+                        <?php echo esc_html( $label ); ?>
+                    </option>
+                <?php endforeach; ?>
+            </select>
+        </div>
+
+        <div>
+            <label style="display:block; margin-bottom:8px; font-weight:600; font-size:13px;">
+                <?php echo esc_html__( 'Custom URL', 'ventraconnect-social-login' ); ?>
+            </label>
+            <input type="url"
+                   class="wsc-input"
+                   name="ventraconnect_sl_wc_settings[redirect][custom_url]"
+                   value="<?php echo esc_attr( $redirect['custom_url'] ?? '' ); ?>">
+            <span class="wsc-input-hint">
+                <?php echo esc_html__( 'Select where customers are redirected after successful login.', 'ventraconnect-social-login' ); ?>
+            </span>
+        </div>
+    </div>
+
+    <!-- Account linking rules -->
+    <div class="wsc-card">
+        <h3 class="wsc-card__title">
+            <?php echo esc_html__( 'Account linking rules', 'ventraconnect-social-login' ); ?>
+        </h3>
+        <?php
+        $linking_toggles = array(
+            array(
+                'key'   => 'allow_new_account',
+                'title' => __( 'Allow new account creation from WooCommerce login page', 'ventraconnect-social-login' ),
+                'help'  => __( 'If disabled, social login on the WooCommerce login page only works for existing customers. New customers can still create an account via registration or checkout, then use social login.', 'ventraconnect-social-login' ),
+            ),
+            array(
+                'key'   => 'prevent_unlink',
+                'title' => __( 'Prevent unlinking', 'ventraconnect-social-login' ),
+                'help'  => __( 'Disallow customers from disconnecting their linked social login if it is tied to an active WooCommerce account.', 'ventraconnect-social-login' ),
+            ),
+        );
+        foreach ( $linking_toggles as $toggle ) :
+            $key        = $toggle['key'];
+            $title      = $toggle['title'];
+            $help       = $toggle['help'];
+            $val_toggle = ! empty( $linking[ $key ] );
+            ?>
+            <div class="wsc-card wsc-card--row" style="margin-top:16px;">
+                <div class="wsc-card__content">
+                    <div class="wsc-card__title"><?php echo esc_html( $title ); ?></div>
+                    <p class="wsc-card__description"><?php echo esc_html( $help ); ?></p>
+                </div>
+                <div class="wsc-card__control">
+                    <label class="wsc-switch">
+                        <input type="hidden" name="ventraconnect_sl_wc_settings[linking][<?php echo esc_attr( $key ); ?>]" value="0">
+                        <input type="checkbox"
+                               class="wsc-switch-input"
+                               name="ventraconnect_sl_wc_settings[linking][<?php echo esc_attr( $key ); ?>]"
+                               value="1" <?php checked( $val_toggle ); ?>>
+                        <span class="wsc-switch__label">
+                            <?php echo esc_html( $title ); ?>
+                        </span>
+                    </label>
+                </div>
+            </div>
+        <?php endforeach; ?>
+    </div>
+
+      <?php if ( ! $wc_plugin_active ) : ?>
+      </fieldset>
+      <?php endif; ?>
+  
+      <?php
+      if ( $preview_only ) {
+          $html = (string) ob_get_clean();
+          echo wp_kses_post( $this->apply_preview_filters( $html ) );
+    }
+}
+
+
+	/**
+	 * Render Comments tab layout (preview-capable).
+	 *
+	 * @param array<string,mixed> $state
+	 */
+	public function renderCommentsTab( array $state ): void {
+		$preview_only = ! empty( $state['preview_only'] );
+		if ( $preview_only ) {
+			ob_start();
+		}
+
+		$settings = (array) ( $state['settings'] ?? [] );
+		$opt      = is_array( $settings ) ? $settings : [];
+
+  		$is_disabled             = ! empty( $state['ventraconnect_sl_disable'] );
+  		$enabled                 = ! empty( $opt['enabled'] );
+  		$locations               = isset( $opt['locations'] ) && is_array( $opt['locations'] ) ? $opt['locations'] : [];
+  		$style                   = isset( $opt['style'] ) && is_array( $opt['style'] ) ? $opt['style'] : [];
+  		$access                  = isset( $opt['access'] ) && is_array( $opt['access'] ) ? $opt['access'] : [];
+  		$redirect                = isset( $opt['redirect'] ) && is_array( $opt['redirect'] ) ? $opt['redirect'] : [];
+  		$profile                 = isset( $opt['profile'] ) && is_array( $opt['profile'] ) ? $opt['profile'] : [];
+  		$message                 = isset( $opt['message'] ) ? (string) $opt['message'] : '';
+  		$auto_approve_verified   = ! empty( $opt['auto_approve_verified'] );
+		?>
+<div class="wsc-card">
+    <div class="wsc-card__header">
+        <h3 class="wsc-card__title"><?php echo esc_html__( 'Enable Social Login for Comments', 'ventraconnect-social-login' ); ?></h3>
+        <p class="wsc-card__description"><?php echo esc_html__( 'Allow visitors to log in with their social accounts before posting a comment.', 'ventraconnect-social-login' ); ?></p>
+    </div>
+
+    <div class="wsc-card__body">
+        <div class="wsc-card wsc-card--row">
+            <div class="wsc-card__content">
+                <div class="wsc-card__title"><?php echo esc_html__( 'Social login on comment forms', 'ventraconnect-social-login' ); ?></div>
+                <p class="wsc-card__description"><?php echo esc_html__( 'Display social login buttons above the comment form to let visitors authenticate before commenting.', 'ventraconnect-social-login' ); ?></p>
+            </div>
+            <div class="wsc-card__control">
+                <input type="hidden" name="ventraconnect_sl_comments_settings[enabled]" value="0"<?php echo $is_disabled ? ' disabled="disabled"' : ''; ?>>
+                <label class="wsc-switch">
+                    <input type="checkbox" class="wsc-switch-input" name="ventraconnect_sl_comments_settings[enabled]" value="1" <?php checked( $enabled ); echo $is_disabled ? ' disabled="disabled"' : ''; ?>>
+                    <span class="wsc-switch__label"><?php echo esc_html__( 'Enable Social Login for Comments', 'ventraconnect-social-login' ); ?></span>
+                </label>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="wsc-card">
+    <div class="wsc-card__header">
+        <h3 class="wsc-card__title"><?php echo esc_html__( 'Show social login buttons on', 'ventraconnect-social-login' ); ?></h3>
+        <p class="wsc-card__description"><?php echo esc_html__( 'Choose where to display the social login buttons in comment forms.', 'ventraconnect-social-login' ); ?></p>
+    </div>
+
+    <div class="wsc-card__body">
+        <div class="wsc-checkbox-group">
+            <?php
+            $loc_opts = [
+                'above_form' => __( 'Above the comment form', 'ventraconnect-social-login' ),
+                'below_form' => __( 'Below the comment form', 'ventraconnect-social-login' ),
+            ];
+            foreach ( $loc_opts as $key => $label ) :
+                $checked = in_array( $key, $locations, true );
+                ?>
+                <label class="wsc-checkbox-row">
+                    <input type="checkbox" name="ventraconnect_sl_comments_settings[locations][]" value="<?php echo esc_attr( $key ); ?>" <?php checked( $checked ); echo $is_disabled ? ' disabled="disabled"' : ''; ?>>
+                    <div class="wsc-checkbox-content">
+                        <div class="wsc-checkbox-title"><?php echo esc_html( $label ); ?></div>
+                    </div>
+                </label>
+            <?php endforeach; ?>
+        </div>
+    </div>
+</div>
+
+		<div class="wsc-card" id="vcs-comments-helper-message-card" style="<?php echo $enabled ? 'display:block;' : 'display:none;'; ?>">
+			<h3><?php echo esc_html__( 'Helper Message', 'ventraconnect-social-login' ); ?></h3>
+			<p class="description wsc-small"><?php echo esc_html__( 'Optional text displayed above the social login buttons on the comment form when users are not logged in.', 'ventraconnect-social-login' ); ?></p>
+			<?php
+			if ( function_exists( 'wp_editor' ) ) {
+				wp_editor(
+					$message,
+					'ventraconnect_sl_comments_settings_message',
+					[
+						'textarea_name' => 'ventraconnect_sl_comments_settings[message]',
+						'textarea_rows' => 5,
+						'media_buttons' => false,
+						'teeny'         => false,
+						'tinymce'       => [
+							'toolbar1'        => 'formatselect | bold italic underline | forecolor | fontsizeselect | alignleft aligncenter alignright alignjustify | bullist numlist outdent indent | removeformat',
+							'toolbar2'        => '',
+							'block_formats'   => 'Paragraph=p;Heading 2=h2;Heading 3=h3;Heading 4=h4',
+							'fontsize_formats'=> '12px 14px 16px 18px 24px 36px',
+							'height'          => 120,
+						],
+						'quicktags'     => true,
+						'disabled'      => $is_disabled,
+					]
+				);
+			} else {
+				echo '<textarea class="large-text" name="ventraconnect_sl_comments_settings[message]" rows="3"' . ( $is_disabled ? ' disabled="disabled"' : '' ) . '>' . esc_textarea( $message ) . '</textarea>';
+			}
+			?>
+		</div>
+
+<div class="wsc-card">
+    <div class="wsc-card__header">
+        <h3 class="wsc-card__title"><?php echo esc_html__( 'Button Style', 'ventraconnect-social-login' ); ?></h3>
+        <p class="wsc-card__description"><?php echo esc_html__( 'Control how social buttons appear on comments form.', 'ventraconnect-social-login' ); ?></p>
+    </div>
+
+    <div class="wsc-card__body">
+        <div class="wsc-card--row">
+            <div class="wsc-card__content">
+                <div class="wsc-card__title"><?php echo esc_html__( 'Use compact icons only (inline)', 'ventraconnect-social-login' ); ?></div>
+                <p class="wsc-card__description"><?php echo esc_html__( 'Display social login buttons as compact icons in a single row instead of full-width buttons.', 'ventraconnect-social-login' ); ?></p>
+            </div>
+            <div class="wsc-card__control">
+                <input type="hidden" name="ventraconnect_sl_comments_settings[style][compact_icons]" value="0"<?php echo $is_disabled ? ' disabled="disabled"' : ''; ?>>
+                <label class="wsc-switch">
+                    <input type="checkbox" class="wsc-switch-input" name="ventraconnect_sl_comments_settings[style][compact_icons]" value="1" <?php checked( ! empty( $style['compact_icons'] ) ); echo $is_disabled ? ' disabled="disabled"' : ''; ?>>
+                    <span class="wsc-switch__label"><?php echo esc_html__( 'Enable compact icons', 'ventraconnect-social-login' ); ?></span>
+                </label>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="wsc-card">
+    <div class="wsc-card__header">
+        <h3 class="wsc-card__title"><?php echo esc_html__( 'Access Control', 'ventraconnect-social-login' ); ?></h3>
+        <p class="wsc-card__description"><?php echo esc_html__( 'Control who can post comments and how they authenticate.', 'ventraconnect-social-login' ); ?></p>
+    </div>
+
+    <div class="wsc-card__body">
+        <div class="wsc-card--row">
+            <div class="wsc-card__content">
+                <div class="wsc-card__title"><?php echo esc_html__( 'Require login to comment', 'ventraconnect-social-login' ); ?></div>
+                <p class="wsc-card__description"><?php echo esc_html__( 'Force all visitors to authenticate via social login before commenting.', 'ventraconnect-social-login' ); ?></p>
+            </div>
+            <div class="wsc-card__control">
+                <input type="hidden" name="ventraconnect_sl_comments_settings[access][require_login]" value="0"<?php echo $is_disabled ? ' disabled="disabled"' : ''; ?>>
+                <label class="wsc-switch">
+                    <input type="checkbox" class="wsc-switch-input" name="ventraconnect_sl_comments_settings[access][require_login]" value="1" <?php checked( ! empty( $access['require_login'] ) ); echo $is_disabled ? ' disabled="disabled"' : ''; ?>>
+                    <span class="wsc-switch__label"><?php echo esc_html__( 'Require authentication', 'ventraconnect-social-login' ); ?></span>
+                </label>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<div class="wsc-card">
+    <div class="wsc-card__header">
+        <h3 class="wsc-card__title"><?php echo esc_html__( 'Redirect After Login', 'ventraconnect-social-login' ); ?></h3>
+        <p class="wsc-card__description"><?php echo esc_html__( 'Where should users be redirected after logging in via social login on comments?', 'ventraconnect-social-login' ); ?></p>
+    </div>
+
+    <div class="wsc-card__body">
+        <!-- Redirect Mode -->
+        <div class="wsc-field wsc-field--vertical">
+            <label class="wsc-field__label"><?php echo esc_html__( 'Redirect mode', 'ventraconnect-social-login' ); ?></label>
+            <div class="wsc-field__control">
+                <select class="wsc-select wsc-select--md" name="ventraconnect_sl_comments_settings[redirect][mode]"<?php echo $is_disabled ? ' disabled="disabled"' : ''; ?>>
+                    <?php
+                    $modes = [
+                        'same_page' => __( 'Same page (default)', 'ventraconnect-social-login' ),
+                        'thank_you' => __( 'Thank-you page', 'ventraconnect-social-login' ),
+                        'custom'    => __( 'Custom URL', 'ventraconnect-social-login' ),
+                    ];
+                    $sel = isset( $redirect['mode'] ) ? $redirect['mode'] : 'same_page';
+                    foreach ( $modes as $k => $label ) :
+                        ?>
+                        <option value="<?php echo esc_attr( $k ); ?>" <?php selected( $sel, $k ); ?>><?php echo esc_html( $label ); ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+        </div>
+
+        <!-- Custom URL -->
+        <div class="wsc-field wsc-field--vertical">
+            <label class="wsc-field__label"><?php echo esc_html__( 'Custom URL', 'ventraconnect-social-login' ); ?></label>
+            <div class="wsc-field__control">
+                <input type="url" class="wsc-input wsc-input--md" name="ventraconnect_sl_comments_settings[redirect][custom_url]" value="<?php echo esc_attr( $redirect['custom_url'] ?? '' ); ?>"<?php echo $is_disabled ? ' disabled="disabled"' : ''; ?> placeholder="https://example.com/thank-you" />
+                <span class="wsc-input-hint"><?php echo esc_html__( 'Only used when "Custom URL" mode is selected above.', 'ventraconnect-social-login' ); ?></span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="wsc-card">
+    <div class="wsc-card__header">
+        <h3 class="wsc-card__title"><?php echo esc_html__( 'User Profile Linking', 'ventraconnect-social-login' ); ?></h3>
+        <p class="wsc-card__description"><?php echo esc_html__( 'Customize how social login information appears alongside user comments.', 'ventraconnect-social-login' ); ?></p>
+    </div>
+
+    <div class="wsc-card__body">
+        <div class="wsc-card--row">
+            <div class="wsc-card__content">
+                <div class="wsc-card__title"><?php echo esc_html__( 'Show provider badge next to comment', 'ventraconnect-social-login' ); ?></div>
+                <p class="wsc-card__description"><?php echo esc_html__( 'Display a small provider icon next to users avatar if they commented using social login.', 'ventraconnect-social-login' ); ?></p>
+            </div>
+            <div class="wsc-card__control">
+                <input type="hidden" name="ventraconnect_sl_comments_settings[profile][show_provider_badge]" value="0"<?php echo $is_disabled ? ' disabled="disabled"' : ''; ?>>
+                <label class="wsc-switch">
+                    <input type="checkbox" class="wsc-switch-input" name="ventraconnect_sl_comments_settings[profile][show_provider_badge]" value="1" <?php checked( ! empty( $profile['show_provider_badge'] ) ); echo $is_disabled ? ' disabled="disabled"' : ''; ?>>
+                    <span class="wsc-switch__label"><?php echo esc_html__( 'Show provider badge', 'ventraconnect-social-login' ); ?></span>
+                </label>
+            </div>
+        </div>
+    </div>
+</div>
+		<?php
+		if ( $preview_only ) {
+			$html = (string) ob_get_clean();
+			echo wp_kses_post( $this->apply_preview_filters( $html ) );
+		}
+	}
+
+	/**
+	 * Render Community & Memberships tab layout (preview-capable).
+	 *
+	 * @param array<string,mixed> $state
+	 */
+	public function renderMembershipsTab( array $state ): void {
+		$preview_only = ! empty( $state['preview_only'] );
+		if ( $preview_only ) {
+			ob_start();
+		}
+
+		?>
+<div class="vcs-accordion">
+   <details class="vcs-accordion__item is-inactive" open="">
+      <summary class="vcs-accordion__summary">
+         <div><span class="vcs-accordion__title">Paid Memberships Pro</span><span class="vcs-accordion__description">Add login buttons to PMPro checkout, login, and profile templates.</span></div>
+         <span class="vcs-pill is-missing">Not installed</span>
+      </summary>
+      <div class="vcs-accordion__content is-disabled">
+         <div class="vcs-disabled-note">Activate Paid Memberships Pro to edit these settings.</div>
+         <div class="wsc-card wsc-card--row">
+            <div class="wsc-card__content">
+               <div class="wsc-card__title">Enable social login for this integration</div>
+               <p class="wsc-card__description">Allow users to log in or register using their social accounts on this integration.</p>
+            </div>
+            <div class="wsc-card__control"><input type="hidden" name="ventraconnect_sl_integrations[pmpro][enabled]" value="0"><label class="wsc-switch"><input type="checkbox" class="wsc-switch-input" value="1" name="ventraconnect_sl_integrations[pmpro][enabled]" disabled="disabled"><span class="wsc-switch__label">Enable integration</span></label></div>
+         </div>
+         <div class="vcs-field">
+            <span class="vcs-field__label">Render buttons on</span>
+            <div class="vcs-checkbox-grid"><label class="wsc-checkbox-inline"><input type="hidden" name="ventraconnect_sl_integrations[pmpro][places][login]" value="1"><input type="checkbox" value="1" checked="checked" name="ventraconnect_sl_integrations[pmpro][places][login]" disabled="disabled"><span>Login form</span></label><label class="wsc-checkbox-inline"><input type="hidden" name="ventraconnect_sl_integrations[pmpro][places][checkout_before]" value="1"><input type="checkbox" value="1" checked="checked" name="ventraconnect_sl_integrations[pmpro][places][checkout_before]" disabled="disabled"><span>Before checkout form</span></label><label class="wsc-checkbox-inline"><input type="hidden" name="ventraconnect_sl_integrations[pmpro][places][checkout_after]" value="0"><input type="checkbox" value="1" name="ventraconnect_sl_integrations[pmpro][places][checkout_after]" disabled="disabled"><span>After checkout form</span></label></div>
+         </div>
+         <input type="hidden" name="ventraconnect_sl_integrations[pmpro][post_login]" value="stay"><input type="hidden" name="ventraconnect_sl_integrations[pmpro][custom_url]" value="">
+         <div class="vcs-field">
+            <label class="vcs-field__label" for="pmpro-post-login">Post-login behavior</label>
+            <select class="vcs-post-login" data-target="#pmpro-custom-url" id="pmpro-post-login" name="ventraconnect_sl_integrations[pmpro][post_login]" disabled="disabled">
+               <option value="stay" selected="selected">Stay on page</option>
+               <option value="account">Go to My Account</option>
+               <option value="custom">Custom URL</option>
+            </select>
+            <input type="url" class="regular-text vcs-custom-url" id="pmpro-custom-url" name="ventraconnect_sl_integrations[pmpro][custom_url]" value="" placeholder="https://" style="display:none;" disabled="disabled">
+            <p class="description">Choose where members land after signing in with social login.</p>
+         </div>
+      </div>
+   </details>
+   <details class="vcs-accordion__item is-inactive" open="">
+      <summary class="vcs-accordion__summary">
+         <div><span class="vcs-accordion__title">MemberPress</span><span class="vcs-accordion__description">Streamline MemberPress login and checkout with social buttons.</span></div>
+         <span class="vcs-pill is-missing">Not installed</span>
+      </summary>
+      <div class="vcs-accordion__content is-disabled">
+         <div class="vcs-disabled-note">Activate MemberPress to edit these settings.</div>
+         <div class="wsc-card wsc-card--row">
+            <div class="wsc-card__content">
+               <div class="wsc-card__title">Enable social login for this integration</div>
+               <p class="wsc-card__description">Allow users to log in or register using their social accounts on this integration.</p>
+            </div>
+            <div class="wsc-card__control"><input type="hidden" name="ventraconnect_sl_integrations[memberpress][enabled]" value="0"><label class="wsc-switch"><input type="checkbox" class="wsc-switch-input" value="1" name="ventraconnect_sl_integrations[memberpress][enabled]" disabled="disabled"><span class="wsc-switch__label">Enable integration</span></label></div>
+         </div>
+         <div class="vcs-field vcs-field--lifterlms-placements">
+            <span class="vcs-field__label">Render buttons on</span>
+            <table class="vcs-lms-placements-table" role="presentation">
+               <thead>
+                  <tr>
+                     <th class="vcs-lms-placements-table__col-form">Form</th>
+                     <th class="vcs-lms-placements-table__col-enable">Enable</th>
+                     <th class="vcs-lms-placements-table__col-placement">Placement</th>
+                  </tr>
+               </thead>
+               <tbody>
+                  <tr class="vcs-lms-placements-table__row vcs-lms-placements-table__row--login">
+                     <td class="vcs-lms-placements-table__cell vcs-lms-placements-table__cell-form"><span class="vcs-lms-placements-table__form-label">Login form</span></td>
+                     <td class="vcs-lms-placements-table__cell vcs-lms-placements-table__cell-enable"><label class="wsc-checkbox-inline"><input type="hidden" name="ventraconnect_sl_integrations[memberpress][places][login]" value="0"><input type="checkbox" name="ventraconnect_sl_integrations[memberpress][places][login]" value="1" disabled="disabled"><span class="screen-reader-text">Enable buttons on this form</span></label></td>
+                     <td class="vcs-lms-placements-table__cell vcs-lms-placements-table__cell-placement">
+                        <div class="vcs-lms-placements-table__placements"><label class="wsc-admin wsc-radio-simple"><input type="radio" name="ventraconnect_sl_integrations[memberpress][positions][login]" value="above_form" disabled="disabled"><span>Above form</span></label><label class="wsc-admin wsc-radio-simple"><input type="radio" name="ventraconnect_sl_integrations[memberpress][positions][login]" value="below_form" checked="checked" disabled="disabled"><span>Below form</span></label></div>
+                     </td>
+                  </tr>
+                  <tr class="vcs-lms-placements-table__row vcs-lms-placements-table__row--checkout">
+                     <td class="vcs-lms-placements-table__cell vcs-lms-placements-table__cell-form"><span class="vcs-lms-placements-table__form-label">Signup / Checkout form</span></td>
+                     <td class="vcs-lms-placements-table__cell vcs-lms-placements-table__cell-enable"><label class="wsc-checkbox-inline"><input type="hidden" name="ventraconnect_sl_integrations[memberpress][places][checkout]" value="0"><input type="checkbox" name="ventraconnect_sl_integrations[memberpress][places][checkout]" value="1" disabled="disabled"><span class="screen-reader-text">Enable buttons on this form</span></label></td>
+                     <td class="vcs-lms-placements-table__cell vcs-lms-placements-table__cell-placement">
+                        <div class="vcs-lms-placements-table__placements"><label class="wsc-admin wsc-radio-simple"><input type="radio" name="ventraconnect_sl_integrations[memberpress][positions][checkout]" value="above_form" disabled="disabled"><span>Above form</span></label><label class="wsc-admin wsc-radio-simple"><input type="radio" name="ventraconnect_sl_integrations[memberpress][positions][checkout]" value="below_form" checked="checked" disabled="disabled"><span>Below form</span></label></div>
+                     </td>
+                  </tr>
+               </tbody>
+            </table>
+            <p class="description">Choose which MemberPress forms should display social login buttons and where they appear within each form.</p>
+            <p class="description">Manual placement (optional): <code>[ventraconnect_sl_social_login context="memberpress_login"]</code></p>
+         </div>
+         <div class="vcs-field">
+            <label class="wsc-checkbox-inline"><input type="checkbox" name="ventraconnect_sl_integrations[memberpress][allow_auto_create_on_login]" value="1" disabled="disabled"><span>Allow new accounts from MemberPress login form</span></label>
+            <p class="description">If disabled, social login on the MemberPress login form only works for existing members. New users will need to complete a MemberPress signup or checkout before using social login.</p>
+         </div>
+         <div class="vcs-field">
+            <label class="wsc-checkbox-inline"><input type="checkbox" name="ventraconnect_sl_integrations[memberpress][show_profile_links]" value="1" disabled="disabled"><span>Show social account connections in MemberPress account</span></label>
+            <p class="description">Adds a \"Social accounts\" section to the MemberPress account page so members can link or unlink their social logins.</p>
+         </div>
+         <input type="hidden" name="ventraconnect_sl_integrations[memberpress][post_login_login]" value="stay"><input type="hidden" name="ventraconnect_sl_integrations[memberpress][custom_url_login]" value="">
+         <div class="vcs-field">
+            <label class="vcs-field__label" for="memberpress-post-login-login">Post-login behavior (Login form)</label>
+            <select class="vcs-post-login" data-target="#memberpress-custom-url-login" id="memberpress-post-login-login" name="ventraconnect_sl_integrations[memberpress][post_login_login]" disabled="disabled">
+               <option value="stay" selected="selected">Stay on page</option>
+               <option value="account">Go to My Account</option>
+               <option value="custom">Custom URL</option>
+            </select>
+            <input type="url" class="regular-text vcs-custom-url" id="memberpress-custom-url-login" name="ventraconnect_sl_integrations[memberpress][custom_url_login]" value="" placeholder="https://" style="display:none;" disabled="disabled">
+            <p class="description">Choose where members land after signing in with social login.</p>
+         </div>
+         <input type="hidden" name="ventraconnect_sl_integrations[memberpress][post_login_checkout]" value="stay"><input type="hidden" name="ventraconnect_sl_integrations[memberpress][custom_url_checkout]" value="">
+         <div class="vcs-field">
+            <label class="vcs-field__label" for="memberpress-post-login-checkout">Post-login behavior (Signup/Checkout)</label>
+            <select class="vcs-post-login" data-target="#memberpress-custom-url-checkout" id="memberpress-post-login-checkout" name="ventraconnect_sl_integrations[memberpress][post_login_checkout]" disabled="disabled">
+               <option value="stay" selected="selected">Stay on page</option>
+               <option value="account">Go to My Account</option>
+               <option value="custom">Custom URL</option>
+            </select>
+            <input type="url" class="regular-text vcs-custom-url" id="memberpress-custom-url-checkout" name="ventraconnect_sl_integrations[memberpress][custom_url_checkout]" value="" placeholder="https://" style="display:none;" disabled="disabled">
+            <p class="description">Choose where members land after signing in via the signup/checkout form.</p>
+         </div>
+      </div>
+   </details>
+   <details class="vcs-accordion__item is-inactive" open="">
+      <summary class="vcs-accordion__summary">
+         <div><span class="vcs-accordion__title">Ultimate Member</span><span class="vcs-accordion__description">Surface social login on Ultimate Member registration and login forms.</span></div>
+         <span class="vcs-pill is-missing">Not installed</span>
+      </summary>
+      <div class="vcs-accordion__content is-disabled">
+         <div class="vcs-disabled-note">Activate Ultimate Member to edit these settings.</div>
+         <div class="wsc-card wsc-card--row">
+            <div class="wsc-card__content">
+               <div class="wsc-card__title">Enable social login for this integration</div>
+               <p class="wsc-card__description">Allow users to log in or register using their social accounts on this integration.</p>
+            </div>
+            <div class="wsc-card__control"><input type="hidden" name="ventraconnect_sl_integrations[ultimate_member][enabled]" value="0"><label class="wsc-switch"><input type="checkbox" class="wsc-switch-input" value="1" name="ventraconnect_sl_integrations[ultimate_member][enabled]" disabled="disabled"><span class="wsc-switch__label">Enable integration</span></label></div>
+         </div>
+         <div class="vcs-field vcs-field--ultimate-member-placements">
+            <span class="vcs-field__label">Render buttons on</span>
+            <table class="vcs-lms-placements-table" role="presentation">
+               <thead>
+                  <tr>
+                     <th class="vcs-lms-placements-table__col-form">Form</th>
+                     <th class="vcs-lms-placements-table__col-enable">Enable</th>
+                     <th class="vcs-lms-placements-table__col-placement">Placement</th>
+                  </tr>
+               </thead>
+               <tbody>
+                  <tr class="vcs-lms-placements-table__row vcs-lms-placements-table__row--login">
+                     <td class="vcs-lms-placements-table__cell vcs-lms-placements-table__cell-form"><span class="vcs-lms-placements-table__form-label">Login form</span></td>
+                     <td class="vcs-lms-placements-table__cell vcs-lms-placements-table__cell-enable"><label class="wsc-checkbox-inline"><input type="hidden" name="ventraconnect_sl_integrations[ultimate_member][places][login]" value="0"><input type="checkbox" name="ventraconnect_sl_integrations[ultimate_member][places][login]" value="1" disabled="disabled"><span class="screen-reader-text">Enable buttons on this form</span></label></td>
+                     <td class="vcs-lms-placements-table__cell vcs-lms-placements-table__cell-placement">
+                        <div class="vcs-lms-placements-table__placements"><label class="wsc-admin wsc-radio-simple"><input type="radio" name="ventraconnect_sl_integrations[ultimate_member][positions][login]" value="above_form" disabled="disabled"><span>Above form</span></label><label class="wsc-admin wsc-radio-simple"><input type="radio" name="ventraconnect_sl_integrations[ultimate_member][positions][login]" value="below_form" checked="checked" disabled="disabled"><span>Below form</span></label></div>
+                     </td>
+                  </tr>
+                  <tr class="vcs-lms-placements-table__row vcs-lms-placements-table__row--register">
+                     <td class="vcs-lms-placements-table__cell vcs-lms-placements-table__cell-form"><span class="vcs-lms-placements-table__form-label">Register form</span></td>
+                     <td class="vcs-lms-placements-table__cell vcs-lms-placements-table__cell-enable"><label class="wsc-checkbox-inline"><input type="hidden" name="ventraconnect_sl_integrations[ultimate_member][places][register]" value="0"><input type="checkbox" name="ventraconnect_sl_integrations[ultimate_member][places][register]" value="1" disabled="disabled"><span class="screen-reader-text">Enable buttons on this form</span></label></td>
+                     <td class="vcs-lms-placements-table__cell vcs-lms-placements-table__cell-placement">
+                        <div class="vcs-lms-placements-table__placements"><label class="wsc-admin wsc-radio-simple"><input type="radio" name="ventraconnect_sl_integrations[ultimate_member][positions][register]" value="above_form" disabled="disabled"><span>Above form</span></label><label class="wsc-admin wsc-radio-simple"><input type="radio" name="ventraconnect_sl_integrations[ultimate_member][positions][register]" value="below_form" checked="checked" disabled="disabled"><span>Below form</span></label></div>
+                     </td>
+                  </tr>
+               </tbody>
+            </table>
+            <p class="description">Choose where Ultimate Member forms should display social login buttons and whether they appear above or below each form.</p>
+            <p class="description">Manual placement (optional): <code>[ventraconnect_sl_social_login context="ultimate_member_login"]</code></p>
+         </div>
+         <div class="vcs-field">
+            <label class="wsc-checkbox-inline"><input type="checkbox" name="ventraconnect_sl_integrations[ultimate_member][show_profile_links]" value="1" disabled="disabled"><span>Show social account connections in Ultimate Member account</span></label>
+            <p class="description">Prepare an Ultimate Member account section for managing linked social providers (no effect until enabled in a later version).</p>
+         </div>
+         <input type="hidden" name="ventraconnect_sl_integrations[ultimate_member][post_login_login]" value="stay"><input type="hidden" name="ventraconnect_sl_integrations[ultimate_member][custom_url_login]" value="">
+         <div class="vcs-field">
+            <label class="vcs-field__label" for="ultimate_member-post-login-login">Post-login behavior (Ultimate Member login form)</label>
+            <select class="vcs-post-login" data-target="#ultimate_member-custom-url-login" id="ultimate_member-post-login-login" name="ventraconnect_sl_integrations[ultimate_member][post_login_login]" disabled="disabled">
+               <option value="stay" selected="selected">Stay on page</option>
+               <option value="account">Go to My Account</option>
+               <option value="custom">Custom URL</option>
+            </select>
+            <input type="url" class="regular-text vcs-custom-url" id="ultimate_member-custom-url-login" name="ventraconnect_sl_integrations[ultimate_member][custom_url_login]" value="" placeholder="https://" style="display:none;" disabled="disabled">
+            <p class="description">Choose where members land after signing in with social login.</p>
+         </div>
+         <input type="hidden" name="ventraconnect_sl_integrations[ultimate_member][post_login_register]" value="stay"><input type="hidden" name="ventraconnect_sl_integrations[ultimate_member][custom_url_register]" value="">
+         <div class="vcs-field">
+            <label class="vcs-field__label" for="ultimate_member-post-login-register">Post-login behavior (Ultimate Member register form)</label>
+            <select class="vcs-post-login" data-target="#ultimate_member-custom-url-register" id="ultimate_member-post-login-register" name="ventraconnect_sl_integrations[ultimate_member][post_login_register]" disabled="disabled">
+               <option value="stay" selected="selected">Stay on page</option>
+               <option value="account">Go to My Account</option>
+               <option value="custom">Custom URL</option>
+            </select>
+            <input type="url" class="regular-text vcs-custom-url" id="ultimate_member-custom-url-register" name="ventraconnect_sl_integrations[ultimate_member][custom_url_register]" value="" placeholder="https://" style="display:none;" disabled="disabled">
+            <p class="description">Choose where members land after signing in with social login.</p>
+         </div>
+      </div>
+   </details>
+   <details class="vcs-accordion__item is-inactive" open="">
+      <summary class="vcs-accordion__summary">
+         <div><span class="vcs-accordion__title">BuddyPress</span><span class="vcs-accordion__description">Speed up BuddyPress community signups and profile access.</span></div>
+         <span class="vcs-pill is-missing">Not installed</span>
+      </summary>
+      <div class="vcs-accordion__content is-disabled">
+         <div class="vcs-disabled-note">Activate BuddyPress to edit these settings.</div>
+         <div class="wsc-card wsc-card--row">
+            <div class="wsc-card__content">
+               <div class="wsc-card__title">Enable social login for this integration</div>
+               <p class="wsc-card__description">Allow users to log in or register using their social accounts on this integration.</p>
+            </div>
+            <div class="wsc-card__control"><input type="hidden" name="ventraconnect_sl_integrations[buddypress][enabled]" value="0"><label class="wsc-switch"><input type="checkbox" class="wsc-switch-input" value="1" name="ventraconnect_sl_integrations[buddypress][enabled]" disabled="disabled"><span class="wsc-switch__label">Enable integration</span></label></div>
+         </div>
+         <div class="vcs-field vcs-field--buddypress-placements">
+            <span class="vcs-field__label">Render buttons on</span>
+            <table class="vcs-lms-placements-table" role="presentation">
+               <thead>
+                  <tr>
+                     <th class="vcs-lms-placements-table__col-form">Location</th>
+                     <th class="vcs-lms-placements-table__col-enable">Enable</th>
+                     <th class="vcs-lms-placements-table__col-placement">Placement</th>
+                  </tr>
+               </thead>
+               <tbody>
+                  <tr class="vcs-lms-placements-table__row vcs-lms-placements-table__row--login">
+                     <td class="vcs-lms-placements-table__cell vcs-lms-placements-table__cell-form"><span class="vcs-lms-placements-table__form-label">Sidebar login widget buttons</span></td>
+                     <td class="vcs-lms-placements-table__cell vcs-lms-placements-table__cell-enable"><label class="wsc-checkbox-inline"><input type="hidden" name="ventraconnect_sl_integrations[buddypress][places][login]" value="0"><input type="checkbox" name="ventraconnect_sl_integrations[buddypress][places][login]" value="1" checked="checked" disabled="disabled"><span class="screen-reader-text">Enable buttons in the BuddyPress login widget</span></label></td>
+                     <td class="vcs-lms-placements-table__cell vcs-lms-placements-table__cell-placement">
+                        <div class="vcs-lms-placements-table__placements"><label class="wsc-admin wsc-radio-simple"><input type="radio" name="ventraconnect_sl_integrations[buddypress][login_position]" value="above" checked="checked" disabled="disabled"><span>Above login form</span></label><label class="wsc-admin wsc-radio-simple"><input type="radio" name="ventraconnect_sl_integrations[buddypress][login_position]" value="below" disabled="disabled"><span>Below login form</span></label></div>
+                     </td>
+                  </tr>
+                  <tr class="vcs-lms-placements-table__row vcs-lms-placements-table__row--register">
+                     <td class="vcs-lms-placements-table__cell vcs-lms-placements-table__cell-form"><span class="vcs-lms-placements-table__form-label">Register page buttons</span></td>
+                     <td class="vcs-lms-placements-table__cell vcs-lms-placements-table__cell-enable"><label class="wsc-checkbox-inline"><input type="hidden" name="ventraconnect_sl_integrations[buddypress][places][register]" value="0"><input type="checkbox" name="ventraconnect_sl_integrations[buddypress][places][register]" value="1" checked="checked" disabled="disabled"><span class="screen-reader-text">Enable buttons on the BuddyPress register page</span></label></td>
+                     <td class="vcs-lms-placements-table__cell vcs-lms-placements-table__cell-placement">
+                        <div class="vcs-lms-placements-table__placements"><label class="wsc-admin wsc-radio-simple"><input type="radio" name="ventraconnect_sl_integrations[buddypress][register_position]" value="above" checked="checked" disabled="disabled"><span>Above submit buttons</span></label><label class="wsc-admin wsc-radio-simple"><input type="radio" name="ventraconnect_sl_integrations[buddypress][register_position]" value="below" disabled="disabled"><span>Below submit buttons</span></label></div>
+                     </td>
+                  </tr>
+               </tbody>
+            </table>
+            <p class="description">Control where BuddyPress login widgets and the registration page display social login buttons.</p>
+            <p class="description">Manual placement (optional): <code>[ventraconnect_sl_social_login context="buddypress_login"]</code></p>
+         </div>
+         <div class="vcs-field">
+            <label class="wsc-checkbox-inline"><input type="checkbox" name="ventraconnect_sl_integrations[buddypress][show_profile_links]" value="1" checked="checked" disabled="disabled"><span>Show social account link/unlink in BuddyPress profile settings</span></label>
+            <p class="description">Adds a "Social accounts" settings tab so members can link or unlink their social logins from their BuddyPress/BuddyBoss profile.</p>
+         </div>
+         <div class="vcs-field">
+            <label class="wsc-checkbox-inline"><input type="checkbox" name="ventraconnect_sl_integrations[buddypress][allow_auto_create_on_login]" value="1" disabled="disabled"><span>Allow new accounts from BuddyPress login widget</span></label>
+            <p class="description">If disabled, social login in the BuddyPress sidebar login widget only works for existing users. New members will need to register via the BuddyPress registration page first.</p>
+         </div>
+         <div class="vcs-field">
+            <span class="vcs-field__label">After social login via BuddyPress…</span>
+            <select name="ventraconnect_sl_integrations[buddypress][bp_redirect_mode]" disabled="disabled">
+               <option value="stay">Stay on the same page</option>
+               <option value="profile">Go to BuddyPress profile page</option>
+               <option value="custom" selected="selected">Go to this URL</option>
+            </select>
+            <input type="text" class="regular-text" name="ventraconnect_sl_integrations[buddypress][bp_redirect_url]" value="https://ventraconnect.wpventra.com/members/" disabled="disabled">
+            <p class="description">Used for both the BuddyPress login widget and the BuddyPress registration form. When set to “stay”, members remain on the same page after social login. “Profile page” sends them to their BuddyPress profile. “Custom URL” always redirects to the URL above.</p>
+         </div>
+      </div>
+   </details>
+</div>
+		<?php
+		if ( $preview_only ) {
+			$html = (string) ob_get_clean();
+			echo wp_kses_post( $this->apply_preview_filters( $html ) );
+		}
+	}
+
+	/**
+	 * Render Courses & LMS tab layout (preview-capable).
+	 *
+	 * @param array<string,mixed> $state
+	 */
+	public function renderLmsTab( array $state ): void {
+		$preview_only = ! empty( $state['preview_only'] );
+		if ( $preview_only ) {
+			ob_start();
+		}
+
+		?>
+<div class="vcs-accordion">
+   <details class="vcs-accordion__item is-inactive" open="">
+      <summary class="vcs-accordion__summary">
+         <div><span class="vcs-accordion__title">LearnPress</span><span class="vcs-accordion__description">Place social login buttons on LearnPress login, registration, and checkout forms.</span></div>
+         <span class="vcs-pill is-missing">Not installed</span>
+      </summary>
+      <div class="vcs-accordion__content is-disabled">
+         <div class="vcs-disabled-note">Activate LearnPress to edit these settings.</div>
+         <div class="wsc-card wsc-card--row">
+            <div class="wsc-card__content">
+               <div class="wsc-card__title">Enable social login for this integration</div>
+               <p class="wsc-card__description">Allow users to log in or register using their social accounts on this integration.</p>
+            </div>
+            <div class="wsc-card__control"><input type="hidden" name="ventraconnect_sl_integrations[learnpress][enabled]" value="0"><label class="wsc-switch"><input type="checkbox" class="wsc-switch-input" value="1" name="ventraconnect_sl_integrations[learnpress][enabled]" disabled="disabled"><span class="wsc-switch__label">Enable integration</span></label></div>
+         </div>
+         <div class="vcs-field vcs-field--lifterlms-placements">
+            <span class="vcs-field__label">Render buttons on</span>
+            <table class="vcs-lms-placements-table" role="presentation">
+               <thead>
+                  <tr>
+                     <th class="vcs-lms-placements-table__col-form">Form</th>
+                     <th class="vcs-lms-placements-table__col-enable">Enable</th>
+                     <th class="vcs-lms-placements-table__col-placement">Placement</th>
+                  </tr>
+               </thead>
+               <tbody>
+                  <tr class="vcs-lms-placements-table__row vcs-lms-placements-table__row--login">
+                     <td class="vcs-lms-placements-table__cell vcs-lms-placements-table__cell-form"><span class="vcs-lms-placements-table__form-label">Login form</span></td>
+                     <td class="vcs-lms-placements-table__cell vcs-lms-placements-table__cell-enable"><label class="wsc-checkbox-inline"><input type="hidden" name="ventraconnect_sl_integrations[learnpress][places][login]" value="0"><input type="checkbox" name="ventraconnect_sl_integrations[learnpress][places][login]" value="1" checked="checked" disabled="disabled"><span class="screen-reader-text">Enable buttons on this form</span></label></td>
+                     <td class="vcs-lms-placements-table__cell vcs-lms-placements-table__cell-placement">
+                        <div class="vcs-lms-placements-table__placements"><label class="wsc-admin wsc-radio-simple"><input type="radio" name="ventraconnect_sl_integrations[learnpress][positions][login]" value="above_form" disabled="disabled"><span>Above form</span></label><label class="wsc-admin wsc-radio-simple"><input type="radio" name="ventraconnect_sl_integrations[learnpress][positions][login]" value="below_form" checked="checked" disabled="disabled"><span>Below form</span></label></div>
+                     </td>
+                  </tr>
+                  <tr class="vcs-lms-placements-table__row vcs-lms-placements-table__row--register">
+                     <td class="vcs-lms-placements-table__cell vcs-lms-placements-table__cell-form"><span class="vcs-lms-placements-table__form-label">Register form</span></td>
+                     <td class="vcs-lms-placements-table__cell vcs-lms-placements-table__cell-enable"><label class="wsc-checkbox-inline"><input type="hidden" name="ventraconnect_sl_integrations[learnpress][places][register]" value="0"><input type="checkbox" name="ventraconnect_sl_integrations[learnpress][places][register]" value="1" checked="checked" disabled="disabled"><span class="screen-reader-text">Enable buttons on this form</span></label></td>
+                     <td class="vcs-lms-placements-table__cell vcs-lms-placements-table__cell-placement">
+                        <div class="vcs-lms-placements-table__placements"><label class="wsc-admin wsc-radio-simple"><input type="radio" name="ventraconnect_sl_integrations[learnpress][positions][register]" value="above_form" disabled="disabled"><span>Above form</span></label><label class="wsc-admin wsc-radio-simple"><input type="radio" name="ventraconnect_sl_integrations[learnpress][positions][register]" value="below_form" checked="checked" disabled="disabled"><span>Below form</span></label></div>
+                     </td>
+                  </tr>
+                  <tr class="vcs-lms-placements-table__row vcs-lms-placements-table__row--checkout">
+                     <td class="vcs-lms-placements-table__cell vcs-lms-placements-table__cell-form"><span class="vcs-lms-placements-table__form-label">Checkout form</span></td>
+                     <td class="vcs-lms-placements-table__cell vcs-lms-placements-table__cell-enable"><label class="wsc-checkbox-inline"><input type="hidden" name="ventraconnect_sl_integrations[learnpress][places][checkout]" value="0"><input type="checkbox" name="ventraconnect_sl_integrations[learnpress][places][checkout]" value="1" checked="checked" disabled="disabled"><span class="screen-reader-text">Enable buttons on this form</span></label></td>
+                     <td class="vcs-lms-placements-table__cell vcs-lms-placements-table__cell-placement"><span class="vcs-lms-placements-table__fixed-note">Above form (fixed)</span></td>
+                  </tr>
+               </tbody>
+            </table>
+            <p class="description">Choose which LearnPress forms should display social login buttons and where they appear within each form.</p>
+            <p class="description">Manual placement (optional): <code>[ventraconnect_sl_social_login context="learnpress_login"]</code></p>
+         </div>
+         <div class="vcs-field">
+            <label class="wsc-checkbox-inline"><input type="checkbox" name="ventraconnect_sl_integrations[learnpress][allow_auto_create_on_login]" value="1" disabled="disabled"><span>Allow new accounts from LearnPress login form</span></label>
+            <p class="description">If disabled, social login on the LearnPress login form only works for existing students. New users will need to register via the LearnPress registration or checkout flow.</p>
+         </div>
+         <div class="vcs-field">
+            <label class="wsc-checkbox-inline"><input type="checkbox" name="ventraconnect_sl_integrations[learnpress][show_profile_links]" value="1" disabled="disabled"><span>Show social account connections in LearnPress profile</span></label>
+            <p class="description">Adds a \"Social accounts\" section to the LearnPress user profile so learners can link or unlink their social logins.</p>
+         </div>
+         <input type="hidden" name="ventraconnect_sl_integrations[learnpress][post_login]" value="stay"><input type="hidden" name="ventraconnect_sl_integrations[learnpress][custom_url]" value="">
+         <div class="vcs-field">
+            <label class="vcs-field__label" for="learnpress-post-login">Post-login behavior</label>
+            <select class="vcs-post-login" data-target="#learnpress-custom-url" id="learnpress-post-login" name="ventraconnect_sl_integrations[learnpress][post_login]" disabled="disabled">
+               <option value="stay" selected="selected">Stay on page</option>
+               <option value="account">Go to My Account</option>
+               <option value="custom">Custom URL</option>
+            </select>
+            <input type="url" class="regular-text vcs-custom-url" id="learnpress-custom-url" name="ventraconnect_sl_integrations[learnpress][custom_url]" value="" placeholder="https://" style="display:none;" disabled="disabled">
+            <p class="description">Choose where learners land after a successful social login.</p>
+         </div>
+      </div>
+   </details>
+   <details class="vcs-accordion__item is-inactive" open="">
+      <summary class="vcs-accordion__summary">
+         <div><span class="vcs-accordion__title">LearnDash</span><span class="vcs-accordion__description">Simplify enrollment and course access with LearnDash-ready social login buttons.</span></div>
+         <span class="vcs-pill is-missing">Not installed</span>
+      </summary>
+      <div class="vcs-accordion__content is-disabled">
+         <div class="vcs-disabled-note">Activate LearnDash to edit these settings.</div>
+         <div class="wsc-card wsc-card--row">
+            <div class="wsc-card__content">
+               <div class="wsc-card__title">Enable social login for this integration</div>
+               <p class="wsc-card__description">Allow users to log in or register using their social accounts on this integration.</p>
+            </div>
+            <div class="wsc-card__control"><input type="hidden" name="ventraconnect_sl_integrations[learndash][enabled]" value="0"><label class="wsc-switch"><input type="checkbox" class="wsc-switch-input" value="1" name="ventraconnect_sl_integrations[learndash][enabled]" disabled="disabled"><span class="wsc-switch__label">Enable integration</span></label></div>
+         </div>
+         <div class="vcs-field vcs-field--lifterlms-placements">
+            <span class="vcs-field__label">Render buttons on</span>
+            <table class="vcs-lms-placements-table" role="presentation">
+               <thead>
+                  <tr>
+                     <th class="vcs-lms-placements-table__col-form">Form</th>
+                     <th class="vcs-lms-placements-table__col-enable">Enable</th>
+                     <th class="vcs-lms-placements-table__col-placement">Placement</th>
+                  </tr>
+               </thead>
+               <tbody>
+                  <tr class="vcs-lms-placements-table__row vcs-lms-placements-table__row--login">
+                     <td class="vcs-lms-placements-table__cell vcs-lms-placements-table__cell-form"><span class="vcs-lms-placements-table__form-label">Login form</span></td>
+                     <td class="vcs-lms-placements-table__cell vcs-lms-placements-table__cell-enable"><label class="wsc-checkbox-inline"><input type="hidden" name="ventraconnect_sl_integrations[learndash][places][login]" value="0"><input type="checkbox" name="ventraconnect_sl_integrations[learndash][places][login]" value="1" checked="checked" disabled="disabled"><span class="screen-reader-text">Enable buttons on this form</span></label></td>
+                     <td class="vcs-lms-placements-table__cell vcs-lms-placements-table__cell-placement">
+                        <div class="vcs-lms-placements-table__placements"><label class="wsc-admin wsc-radio-simple"><input type="radio" name="ventraconnect_sl_integrations[learndash][positions][login]" value="above_form" disabled="disabled"><span>Above form</span></label><label class="wsc-admin wsc-radio-simple"><input type="radio" name="ventraconnect_sl_integrations[learndash][positions][login]" value="below_form" checked="checked" disabled="disabled"><span>Below form</span></label></div>
+                     </td>
+                  </tr>
+                  <tr class="vcs-lms-placements-table__row vcs-lms-placements-table__row--register">
+                     <td class="vcs-lms-placements-table__cell vcs-lms-placements-table__cell-form"><span class="vcs-lms-placements-table__form-label">Register form</span></td>
+                     <td class="vcs-lms-placements-table__cell vcs-lms-placements-table__cell-enable"><label class="wsc-checkbox-inline"><input type="hidden" name="ventraconnect_sl_integrations[learndash][places][register]" value="0"><input type="checkbox" name="ventraconnect_sl_integrations[learndash][places][register]" value="1" checked="checked" disabled="disabled"><span class="screen-reader-text">Enable buttons on this form</span></label></td>
+                     <td class="vcs-lms-placements-table__cell vcs-lms-placements-table__cell-placement">
+                        <div class="vcs-lms-placements-table__placements"><label class="wsc-admin wsc-radio-simple"><input type="radio" name="ventraconnect_sl_integrations[learndash][positions][register]" value="above_form" disabled="disabled"><span>Above form</span></label><label class="wsc-admin wsc-radio-simple"><input type="radio" name="ventraconnect_sl_integrations[learndash][positions][register]" value="below_form" checked="checked" disabled="disabled"><span>Below form</span></label></div>
+                     </td>
+                  </tr>
+               </tbody>
+            </table>
+            <p class="description">Choose which LearnDash forms should display social login buttons and where they appear within each form.</p>
+            <p class="description">Manual placement (optional): <code>[ventraconnect_sl_social_login context="learndash_login"]</code></p>
+         </div>
+         <div class="vcs-field">
+            <label class="wsc-checkbox-inline"><input type="checkbox" name="ventraconnect_sl_integrations[learndash][allow_auto_create_on_login]" value="1" disabled="disabled"><span>Allow new accounts from LearnDash login form</span></label>
+            <p class="description">If disabled, social login on the LearnDash login form only works for existing students. New users will need to register via a LearnDash registration or checkout flow.</p>
+         </div>
+         <div class="vcs-field">
+            <label class="wsc-checkbox-inline"><input type="checkbox" name="ventraconnect_sl_integrations[learndash][show_profile_links]" value="1" disabled="disabled"><span>Show social account connections in LearnDash profile</span></label>
+            <p class="description">Adds a \"Social accounts\" section to the LearnDash profile area so learners can link or unlink their social logins.</p>
+         </div>
+         <input type="hidden" name="ventraconnect_sl_integrations[learndash][post_login]" value="stay"><input type="hidden" name="ventraconnect_sl_integrations[learndash][custom_url]" value="">
+         <div class="vcs-field">
+            <label class="vcs-field__label" for="learndash-post-login">Post-login behavior</label>
+            <select class="vcs-post-login" data-target="#learndash-custom-url" id="learndash-post-login" name="ventraconnect_sl_integrations[learndash][post_login]" disabled="disabled">
+               <option value="stay" selected="selected">Stay on page</option>
+               <option value="account">Go to My Account</option>
+               <option value="custom">Custom URL</option>
+            </select>
+            <input type="url" class="regular-text vcs-custom-url" id="learndash-custom-url" name="ventraconnect_sl_integrations[learndash][custom_url]" value="" placeholder="https://" style="display:none;" disabled="disabled">
+            <p class="description">Choose where learners land after a successful social login.</p>
+         </div>
+      </div>
+   </details>
+   <details class="vcs-accordion__item is-inactive" open="">
+      <summary class="vcs-accordion__summary">
+         <div><span class="vcs-accordion__title">LifterLMS</span><span class="vcs-accordion__description">Place buttons on LifterLMS login, registration, and purchase forms.</span></div>
+         <span class="vcs-pill is-missing">Not installed</span>
+      </summary>
+      <div class="vcs-accordion__content is-disabled">
+         <div class="vcs-disabled-note">Activate LifterLMS to edit these settings.</div>
+         <div class="wsc-card wsc-card--row">
+            <div class="wsc-card__content">
+               <div class="wsc-card__title">Enable social login for this integration</div>
+               <p class="wsc-card__description">Allow users to log in or register using their social accounts on this integration.</p>
+            </div>
+            <div class="wsc-card__control"><input type="hidden" name="ventraconnect_sl_integrations[lifterlms][enabled]" value="0"><label class="wsc-switch"><input type="checkbox" class="wsc-switch-input" value="1" name="ventraconnect_sl_integrations[lifterlms][enabled]" disabled="disabled"><span class="wsc-switch__label">Enable integration</span></label></div>
+         </div>
+         <div class="vcs-field vcs-field--lifterlms-placements">
+            <span class="vcs-field__label">Render buttons on</span>
+            <table class="vcs-lms-placements-table" role="presentation">
+               <thead>
+                  <tr>
+                     <th class="vcs-lms-placements-table__col-form">Form</th>
+                     <th class="vcs-lms-placements-table__col-enable">Enable</th>
+                     <th class="vcs-lms-placements-table__col-placement">Placement</th>
+                  </tr>
+               </thead>
+               <tbody>
+                  <tr class="vcs-lms-placements-table__row vcs-lms-placements-table__row--login">
+                     <td class="vcs-lms-placements-table__cell vcs-lms-placements-table__cell-form"><span class="vcs-lms-placements-table__form-label">Login form</span></td>
+                     <td class="vcs-lms-placements-table__cell vcs-lms-placements-table__cell-enable"><label class="wsc-checkbox-inline"><input type="hidden" name="ventraconnect_sl_integrations[lifterlms][places][login]" value="0"><input type="checkbox" name="ventraconnect_sl_integrations[lifterlms][places][login]" value="1" checked="checked" disabled="disabled"><span class="screen-reader-text">Enable buttons on this form</span></label></td>
+                     <td class="vcs-lms-placements-table__cell vcs-lms-placements-table__cell-placement">
+                        <div class="vcs-lms-placements-table__placements"><label class="wsc-admin wsc-radio-simple"><input type="radio" name="ventraconnect_sl_integrations[lifterlms][positions][login]" value="above_form" disabled="disabled"><span>Above form</span></label><label class="wsc-admin wsc-radio-simple"><input type="radio" name="ventraconnect_sl_integrations[lifterlms][positions][login]" value="below_form" checked="checked" disabled="disabled"><span>Below form</span></label></div>
+                     </td>
+                  </tr>
+                  <tr class="vcs-lms-placements-table__row vcs-lms-placements-table__row--register">
+                     <td class="vcs-lms-placements-table__cell vcs-lms-placements-table__cell-form"><span class="vcs-lms-placements-table__form-label">Register form</span></td>
+                     <td class="vcs-lms-placements-table__cell vcs-lms-placements-table__cell-enable"><label class="wsc-checkbox-inline"><input type="hidden" name="ventraconnect_sl_integrations[lifterlms][places][register]" value="0"><input type="checkbox" name="ventraconnect_sl_integrations[lifterlms][places][register]" value="1" checked="checked" disabled="disabled"><span class="screen-reader-text">Enable buttons on this form</span></label></td>
+                     <td class="vcs-lms-placements-table__cell vcs-lms-placements-table__cell-placement">
+                        <div class="vcs-lms-placements-table__placements"><label class="wsc-admin wsc-radio-simple"><input type="radio" name="ventraconnect_sl_integrations[lifterlms][positions][register]" value="above_form" disabled="disabled"><span>Above form</span></label><label class="wsc-admin wsc-radio-simple"><input type="radio" name="ventraconnect_sl_integrations[lifterlms][positions][register]" value="inside_form" disabled="disabled"><span>Inside form (below fields)</span></label><label class="wsc-admin wsc-radio-simple"><input type="radio" name="ventraconnect_sl_integrations[lifterlms][positions][register]" value="below_form" checked="checked" disabled="disabled"><span>Below form</span></label></div>
+                     </td>
+                  </tr>
+                  <tr class="vcs-lms-placements-table__row vcs-lms-placements-table__row--purchase">
+                     <td class="vcs-lms-placements-table__cell vcs-lms-placements-table__cell-form"><span class="vcs-lms-placements-table__form-label">Purchase form</span></td>
+                     <td class="vcs-lms-placements-table__cell vcs-lms-placements-table__cell-enable"><label class="wsc-checkbox-inline"><input type="hidden" name="ventraconnect_sl_integrations[lifterlms][places][purchase]" value="0"><input type="checkbox" name="ventraconnect_sl_integrations[lifterlms][places][purchase]" value="1" checked="checked" disabled="disabled"><span class="screen-reader-text">Enable buttons on this form</span></label></td>
+                     <td class="vcs-lms-placements-table__cell vcs-lms-placements-table__cell-placement">
+                        <div class="vcs-lms-placements-table__placements"><label class="wsc-admin wsc-radio-simple"><input type="radio" name="ventraconnect_sl_integrations[lifterlms][positions][purchase]" value="above_form" disabled="disabled"><span>Above form</span></label><label class="wsc-admin wsc-radio-simple"><input type="radio" name="ventraconnect_sl_integrations[lifterlms][positions][purchase]" value="inside_form" disabled="disabled"><span>Inside form (below fields)</span></label><label class="wsc-admin wsc-radio-simple"><input type="radio" name="ventraconnect_sl_integrations[lifterlms][positions][purchase]" value="below_form" checked="checked" disabled="disabled"><span>Below form</span></label></div>
+                     </td>
+                  </tr>
+               </tbody>
+            </table>
+            <p class="description">Choose which LifterLMS forms should display social login buttons and where they appear within each form.</p>
+            <p class="description">Manual placement (optional): <code>[ventraconnect_sl_social_login context="lifterlms_login"]</code></p>
+         </div>
+         <div class="vcs-field">
+            <label class="wsc-checkbox-inline"><input type="checkbox" name="ventraconnect_sl_integrations[lifterlms][allow_auto_create_on_login]" value="1" disabled="disabled"><span>Allow new accounts from Lifter login form</span></label>
+            <p class="description">If disabled, social login on the Lifter login page only works for existing students. New users will be redirected to the registration/checkout flow.</p>
+         </div>
+         <div class="vcs-field">
+            <label class="wsc-checkbox-inline"><input type="checkbox" name="ventraconnect_sl_integrations[lifterlms][show_profile_links]" value="1" disabled="disabled"><span>Show social account connections in Lifter student profile</span></label>
+            <p class="description">Adds a \"Social accounts\" section to the Lifter student dashboard so users can link or unlink their social logins.</p>
+         </div>
+         <input type="hidden" name="ventraconnect_sl_integrations[lifterlms][post_login]" value="stay"><input type="hidden" name="ventraconnect_sl_integrations[lifterlms][custom_url]" value="">
+         <div class="vcs-field">
+            <label class="vcs-field__label" for="lifterlms-post-login">Post-login behavior</label>
+            <select class="vcs-post-login" data-target="#lifterlms-custom-url" id="lifterlms-post-login" name="ventraconnect_sl_integrations[lifterlms][post_login]" disabled="disabled">
+               <option value="stay" selected="selected">Stay on page</option>
+               <option value="account">Go to My Account</option>
+               <option value="custom">Custom URL</option>
+            </select>
+            <input type="url" class="regular-text vcs-custom-url" id="lifterlms-custom-url" name="ventraconnect_sl_integrations[lifterlms][custom_url]" value="" placeholder="https://" style="display:none;" disabled="disabled">
+            <p class="description">Choose where learners land after a successful social login.</p>
+         </div>
+      </div>
+   </details>
+</div>
+		<?php
+		if ( $preview_only ) {
+			$html = (string) ob_get_clean();
+			echo wp_kses_post( $this->apply_preview_filters( $html ) );
+		}
+	}
+
+	public function renderDiagnosticsTab( array $state ): void {
+		$report = [
+			'snapshot'     => [],
+			'checks'       => [],
+			'events'       => [],
+			'support_blob' => '',
+		];
+
+		if ( class_exists( '\VentraConnect\SocialLogin\Diagnostics\Report' ) ) {
+			$report = \VentraConnect\SocialLogin\Diagnostics\Report::build_full_report( 10, null );
+		}
+
+		$snapshot     = isset( $report['snapshot'] ) && is_array( $report['snapshot'] ) ? $report['snapshot'] : [];
+		$checks       = isset( $report['checks'] ) && is_array( $report['checks'] ) ? $report['checks'] : [];
+		$events       = isset( $report['events'] ) && is_array( $report['events'] ) ? $report['events'] : [];
+		$support_blob = isset( $report['support_blob'] ) && is_string( $report['support_blob'] ) ? $report['support_blob'] : '';
+
+		if ( '' === $support_blob && ! empty( $snapshot ) && class_exists( '\VentraConnect\SocialLogin\Diagnostics\Export' ) ) {
+			$support_blob = \VentraConnect\SocialLogin\Diagnostics\Export::build_support_blob( $snapshot, $events );
+		}
+
+		// Pro: augment diagnostics blob with Pro details (passwordless + integrations).
+		if (
+			function_exists( 'vcsl_is_pro_active' )
+			&& vcsl_is_pro_active()
+			&& class_exists( '\VentraConnect\SocialLogin\Pro\Diagnostics\Hooks' )
+			&& method_exists( '\VentraConnect\SocialLogin\Pro\Diagnostics\Hooks', 'augment_support_blob' )
+		) {
+			$support_blob = \VentraConnect\SocialLogin\Pro\Diagnostics\Hooks::augment_support_blob(
+				$support_blob,
+				$snapshot,
+				$events
+			);
+		}
+
+		$env          = isset( $snapshot['env'] ) && is_array( $snapshot['env'] ) ? $snapshot['env'] : [];
+		$health       = isset( $snapshot['plugin_health'] ) && is_array( $snapshot['plugin_health'] ) ? $snapshot['plugin_health'] : [];
+		$providers    = isset( $snapshot['providers'] ) && is_array( $snapshot['providers'] ) ? $snapshot['providers'] : [];
+		$integrations = isset( $snapshot['integrations'] ) && is_array( $snapshot['integrations'] ) ? $snapshot['integrations'] : [];
+		$debug        = isset( $snapshot['debug'] ) && is_array( $snapshot['debug'] ) ? $snapshot['debug'] : [];
+
+		$env_site_url    = isset( $env['site_url'] ) ? (string) $env['site_url'] : '';
+		$env_wp_version  = isset( $env['wp_version'] ) ? (string) $env['wp_version'] : '';
+		$env_php         = isset( $env['php_version'] ) ? (string) $env['php_version'] : '';
+		$env_plugin_ver  = isset( $env['plugin_version'] ) ? (string) $env['plugin_version'] : '';
+		$env_pro_version = isset( $env['pro_version'] ) ? (string) $env['pro_version'] : '';
+		$env_pro_active  = ! empty( $env['pro_active'] );
+		$env_https       = ! empty( $env['https'] );
+
+		$health_status = isset( $health['status'] ) ? (string) $health['status'] : 'ok';
+
+		$health_checks = isset( $health['checks'] ) && is_array( $health['checks'] ) ? $health['checks'] : [];
+
+		$status_notes = [];
+
+		if ( array_key_exists( 'php_version_ok', $health_checks ) && ! $health_checks['php_version_ok'] ) {
+			$status_notes[] = esc_html__(
+				'PHP version is below the minimum supported by this plugin.',
+				'ventraconnect-social-login'
+			);
+		}
+
+		if ( array_key_exists( 'wp_version_ok', $health_checks ) && ! $health_checks['wp_version_ok'] ) {
+			$status_notes[] = esc_html__(
+				'WordPress version is below the minimum supported by this plugin.',
+				'ventraconnect-social-login'
+			);
+		}
+
+		if ( array_key_exists( 'https_ok', $health_checks ) && ! $health_checks['https_ok'] ) {
+			$status_notes[] = esc_html__(
+				'HTTPS is disabled. Many OAuth providers require HTTPS for live apps.',
+				'ventraconnect-social-login'
+			);
+		}
+
+		if ( array_key_exists( 'rest_api_ok', $health_checks ) && ! $health_checks['rest_api_ok'] ) {
+			$status_notes[] = esc_html__(
+				'The WordPress REST API could not be reached from this site.',
+				'ventraconnect-social-login'
+			);
+		}
+
+		$pro_active     = function_exists( 'vcsl_is_pro_active' ) && vcsl_is_pro_active();
+
+		$providers_count = isset( $providers['configured_count'] ) ? (int) $providers['configured_count'] : 0;
+		$providers_slugs = isset( $providers['configured_slugs'] ) && is_array( $providers['configured_slugs'] ) ? $providers['configured_slugs'] : [];
+
+		$woo          = isset( $integrations['woocommerce'] ) && is_array( $integrations['woocommerce'] ) ? $integrations['woocommerce'] : [];
+		$woo_active   = ! empty( $woo['active'] );
+		$woo_login_on = ! empty( $woo['login_context_on'] );
+
+		$passwordless      = isset( $integrations['passwordless'] ) && is_array( $integrations['passwordless'] ) ? $integrations['passwordless'] : [];
+		$passwordless_mode = isset( $passwordless['mode'] ) ? (string) $passwordless['mode'] : 'off';
+
+		$ml    = isset( $integrations['magic_link'] ) && is_array( $integrations['magic_link'] ) ? $integrations['magic_link'] : [];
+		$ml_on = ! empty( $ml['enabled'] );
+
+		$otp    = isset( $integrations['otp'] ) && is_array( $integrations['otp'] ) ? $integrations['otp'] : [];
+		$otp_on = ! empty( $otp['enabled'] );
+
+		$debug_mode        = ! empty( $debug['debug_mode'] );
+		$integration_debug = ! empty( $debug['integration_debug'] );
+
+		// Structured health messages from snapshot, if available.
+		$health_messages  = isset( $health['messages'] ) && is_array( $health['messages'] ) ? $health['messages'] : [];
+		$health_errors    = isset( $health_messages['errors'] ) && is_array( $health_messages['errors'] ) ? $health_messages['errors'] : [];
+		$health_warnings  = isset( $health_messages['warnings'] ) && is_array( $health_messages['warnings'] ) ? $health_messages['warnings'] : [];
+
+		$diag_nonce = wp_create_nonce( 'ventraconnect_sl_site_diagnostics' );
+
+		$health_label = __( 'OK', 'ventraconnect-social-login' );
+		$health_class = 'wsc-badge-status--success';
+		if ( 'warning' === $health_status ) {
+			$health_label = __( 'Warnings', 'ventraconnect-social-login' );
+			$health_class = 'wsc-badge-status--warning';
+		} elseif ( 'error' === $health_status ) {
+			$health_label = __( 'Errors', 'ventraconnect-social-login' );
+			$health_class = 'wsc-badge-status--error';
+		}
+
+		?>
+		<div class="wsc-diag-root wsc-layout wsc-layout--two-column" data-wsc-diag-nonce="<?php echo esc_attr( $diag_nonce ); ?>">
+			<div class="wsc-layout__primary">
+				<div class="wsc-card">
+	<div class="wsc-card__header">
+		<h2 class="wsc-card__title">
+			<?php echo esc_html__( 'Health overview', 'ventraconnect-social-login' ); ?>
+		</h2>
+		<p class="wsc-card__description">
+			<?php echo esc_html__( 'Snapshot of your environment and authentication stack.', 'ventraconnect-social-login' ); ?>
+		</p>
+	</div>
+	<div class="wsc-card__body">
+		<div class="wsc-health-grid">
+			<!-- Left Column: Environment -->
+			<div class="wsc-health-section">
+				<h3 class="wsc-health-section__title"><?php echo esc_html__( 'Environment', 'ventraconnect-social-login' ); ?></h3>
+				<div class="wsc-health-list">
+					<div class="wsc-health-item">
+						<span class="wsc-health-item__label"><?php echo esc_html__( 'Site URL', 'ventraconnect-social-login' ); ?></span>
+						<span class="wsc-health-item__value"><?php echo esc_html( $env_site_url ); ?></span>
+					</div>
+					<div class="wsc-health-item">
+						<span class="wsc-health-item__label"><?php echo esc_html__( 'WordPress', 'ventraconnect-social-login' ); ?></span>
+						<span class="wsc-health-item__value"><?php echo esc_html( $env_wp_version ); ?></span>
+					</div>
+					<div class="wsc-health-item">
+						<span class="wsc-health-item__label"><?php echo esc_html__( 'PHP', 'ventraconnect-social-login' ); ?></span>
+						<span class="wsc-health-item__value"><?php echo esc_html( $env_php ); ?></span>
+					</div>
+					<div class="wsc-health-item">
+						<span class="wsc-health-item__label"><?php echo esc_html__( 'Plugin version', 'ventraconnect-social-login' ); ?></span>
+						<span class="wsc-health-item__value"><?php echo esc_html( $env_plugin_ver ); ?></span>
+					</div>
+					<div class="wsc-health-item">
+						<span class="wsc-health-item__label"><?php echo esc_html__( 'Pro add-on', 'ventraconnect-social-login' ); ?></span>
+						<span class="wsc-health-item__value">
+							<?php
+							if ( $env_pro_active ) {
+								echo esc_html(
+									sprintf(
+										/* translators: %s: Pro plugin version. */
+										__( 'Active (v%s)', 'ventraconnect-social-login' ),
+										$env_pro_version !== '' ? $env_pro_version : 'n/a'
+									)
+								);
+							} else {
+								echo esc_html__( 'Not active', 'ventraconnect-social-login' );
+							}
+							?>
+						</span>
+					</div>
+					<div class="wsc-health-item">
+						<span class="wsc-health-item__label"><?php echo esc_html__( 'HTTPS', 'ventraconnect-social-login' ); ?></span>
+						<span class="wsc-health-item__value">
+							<?php if ( $env_https ) : ?>
+								<span class="wsc-pill wsc-pill-soft-success wsc-pill-sm"><?php echo esc_html__( 'On', 'ventraconnect-social-login' ); ?></span>
+							<?php else : ?>
+								<span class="wsc-pill wsc-pill-soft-error wsc-pill-sm"><?php echo esc_html__( 'Off', 'ventraconnect-social-login' ); ?></span>
+							<?php endif; ?>
+						</span>
+					</div>
+				</div>
+			</div>
+
+			<!-- Right Column: Status, Auth Stack, Integrations -->
+			<div class="wsc-health-section">
+				<h3 class="wsc-health-section__title"><?php echo esc_html__( 'Status', 'ventraconnect-social-login' ); ?></h3>
+				<div style="margin-bottom: 20px;">
+					<span class="wsc-badge <?php echo esc_attr( $health_class ); ?>">
+						<?php echo esc_html( $health_label ); ?>
+					</span>
+				</div>
+				<?php
+				// Prefer explicit snapshot messages; fall back to legacy notes.
+				if ( ! empty( $health_errors ) ) :
+					?>
+					<ul class="wsc-status-list wsc-status-list--error">
+						<?php foreach ( $health_errors as $msg ) : ?>
+							<li><?php echo esc_html( $msg ); ?></li>
+						<?php endforeach; ?>
+					</ul>
+				<?php elseif ( ! empty( $health_warnings ) ) : ?>
+					<ul class="wsc-status-list wsc-status-list--warning">
+						<?php foreach ( $health_warnings as $msg ) : ?>
+							<li><?php echo esc_html( $msg ); ?></li>
+						<?php endforeach; ?>
+					</ul>
+				<?php elseif ( ! empty( $status_notes ) ) : ?>
+					<ul class="wsc-status-list wsc-status-list--info">
+						<?php foreach ( $status_notes as $note ) : ?>
+							<li><?php echo esc_html( $note ); ?></li>
+						<?php endforeach; ?>
+					</ul>
+				<?php else : ?>
+					<p class="wsc-muted">
+						<?php esc_html_e( 'No issues detected.', 'ventraconnect-social-login' ); ?>
+					</p>
+				<?php endif; ?>
+
+				<h3 class="wsc-health-section__title" style="margin-top: 24px;"><?php echo esc_html__( 'Auth stack', 'ventraconnect-social-login' ); ?></h3>
+				<div class="wsc-health-list">
+					<div class="wsc-health-item">
+						<span class="wsc-health-item__label"><?php echo esc_html__( 'Configured providers', 'ventraconnect-social-login' ); ?></span>
+						<span class="wsc-health-item__value">
+							<?php
+							if ( ! empty( $providers_slugs ) ) {
+								echo '<strong>' . esc_html( $providers_count ) . '</strong> <span style="color: #94a3b8;">(' . esc_html( implode( ', ', array_map( 'strval', $providers_slugs ) ) ) . ')</span>';
+							} else {
+								echo esc_html( $providers_count );
+							}
+							?>
+						</span>
+					</div>
+					<div class="wsc-health-item">
+						<span class="wsc-health-item__label"><?php echo esc_html__( 'Passwordless mode', 'ventraconnect-social-login' ); ?></span>
+						<span class="wsc-health-item__value">
+							<?php if ( $pro_active ) : ?>
+								<?php echo esc_html( ucfirst( $passwordless_mode ) ); ?>
+							<?php else : ?>
+								<span class="wsc-pill wsc-pill-soft-info wsc-pill-sm"><?php esc_html_e( 'Pro', 'ventraconnect-social-login' ); ?></span>
+								<span class="wsc-muted"></span>
+							<?php endif; ?>
+						</span>
+					</div>
+					<div class="wsc-health-item">
+						<span class="wsc-health-item__label"><?php echo esc_html__( 'Magic Link', 'ventraconnect-social-login' ); ?></span>
+						<span class="wsc-health-item__value">
+							<?php if ( $pro_active ) : ?>
+								<?php if ( $ml_on ) : ?>
+									<span class="wsc-pill wsc-pill-soft-success wsc-pill-sm"><?php echo esc_html__( 'Enabled', 'ventraconnect-social-login' ); ?></span>
+								<?php else : ?>
+									<span class="wsc-pill wsc-pill-soft-error wsc-pill-sm"><?php echo esc_html__( 'Disabled', 'ventraconnect-social-login' ); ?></span>
+								<?php endif; ?>
+							<?php else : ?>
+								<span class="wsc-pill wsc-pill-soft-info wsc-pill-sm"><?php esc_html_e( 'Pro', 'ventraconnect-social-login' ); ?></span>
+								<span class="wsc-muted"></span>
+							<?php endif; ?>
+						</span>
+					</div>
+					<div class="wsc-health-item">
+						<span class="wsc-health-item__label"><?php echo esc_html__( 'OTP Email', 'ventraconnect-social-login' ); ?></span>
+						<span class="wsc-health-item__value">
+							<?php if ( $pro_active ) : ?>
+								<?php if ( $otp_on ) : ?>
+									<span class="wsc-pill wsc-pill-soft-success wsc-pill-sm"><?php echo esc_html__( 'Enabled', 'ventraconnect-social-login' ); ?></span>
+								<?php else : ?>
+									<span class="wsc-pill wsc-pill-soft-error wsc-pill-sm"><?php echo esc_html__( 'Disabled', 'ventraconnect-social-login' ); ?></span>
+								<?php endif; ?>
+							<?php else : ?>
+								<span class="wsc-pill wsc-pill-soft-info wsc-pill-sm"><?php esc_html_e( 'Pro', 'ventraconnect-social-login' ); ?></span>
+								<span class="wsc-muted"></span>
+							<?php endif; ?>
+						</span>
+					</div>
+				</div>
+
+				<h3 class="wsc-health-section__title" style="margin-top: 24px;"><?php echo esc_html__( 'Integrations & debug', 'ventraconnect-social-login' ); ?></h3>
+				<div class="wsc-health-list">
+					<div class="wsc-health-item">
+						<span class="wsc-health-item__label"><?php echo esc_html__( 'WooCommerce integration', 'ventraconnect-social-login' ); ?></span>
+  						<span class="wsc-health-item__value">
+							<?php
+							$wc_plugin_active = class_exists( 'WooCommerce' ) || function_exists( 'WC' );
+							$wc_vc_enabled    = false;
+							$pro_active       = function_exists( 'vcsl_is_pro_active' ) && vcsl_is_pro_active();
+
+							// If Pro is NOT active: always show Pro pill and stop.
+							if ( ! $pro_active ) {
+								?>
+								<span class="wsc-pill wsc-pill-soft-info wsc-pill-sm">
+									<?php esc_html_e( 'Pro', 'ventraconnect-social-login' ); ?>
+								</span>
+								<?php
+							} else {
+								// Pro active: keep full logic.
+								if ( $wc_plugin_active ) {
+									if ( function_exists( '\VentraConnect\SocialLogin\Modules\WooCommerce\ventraconnect_sl_wc_get_settings' ) ) {
+										$wc_settings = \VentraConnect\SocialLogin\Modules\WooCommerce\ventraconnect_sl_wc_get_settings();
+									} else {
+										$wc_settings = (array) get_option( 'ventraconnect_sl_wc_settings', [] );
+									}
+
+									if ( ! empty( $wc_settings['enabled'] ) ) {
+										$wc_vc_enabled = true;
+									}
+								}
+
+								if ( ! $wc_plugin_active ) {
+									echo esc_html__( 'WooCommerce not installed / inactive', 'ventraconnect-social-login' );
+								} else {
+									if ( $wc_vc_enabled ) {
+										echo esc_html__( 'VentraConnect Woo integration: Enabled', 'ventraconnect-social-login' );
+									} else {
+										echo esc_html__( 'VentraConnect Woo integration: Disabled', 'ventraconnect-social-login' );
+									}
+								}
+							}
+							?>
+  						</span>
+					</div>
+					<div class="wsc-health-item">
+						<span class="wsc-health-item__label"><?php echo esc_html__( 'Debug mode', 'ventraconnect-social-login' ); ?></span>
+						<span class="wsc-health-item__value">
+							<?php if ( $debug_mode ) : ?>
+								<span class="wsc-pill wsc-pill-soft-warning wsc-pill-sm"><?php echo esc_html__( 'On', 'ventraconnect-social-login' ); ?></span>
+							<?php else : ?>
+								<span class="wsc-pill wsc-pill-outline wsc-pill-sm"><?php echo esc_html__( 'Off', 'ventraconnect-social-login' ); ?></span>
+							<?php endif; ?>
+						</span>
+					</div>
+					<div class="wsc-health-item">
+						<span class="wsc-health-item__label"><?php echo esc_html__( 'Integration debug', 'ventraconnect-social-login' ); ?></span>
+						<span class="wsc-health-item__value">
+							<?php if ( $integration_debug ) : ?>
+								<span class="wsc-pill wsc-pill-soft-warning wsc-pill-sm"><?php echo esc_html__( 'On', 'ventraconnect-social-login' ); ?></span>
+							<?php else : ?>
+								<span class="wsc-pill wsc-pill-outline wsc-pill-sm"><?php echo esc_html__( 'Off', 'ventraconnect-social-login' ); ?></span>
+							<?php endif; ?>
+						</span>
+					</div>
+				</div>
+			</div>
+		</div>
+	</div>
+</div>
+
+				<div class="wsc-card" style="margin-top:20px;">
+					<div class="wsc-section-header">
+						<h2 class="wsc-section-header__title">
+							<?php echo esc_html__( 'Tools & self-tests', 'ventraconnect-social-login' ); ?>
+						</h2>
+						<p class="wsc-section-header__description">
+							<?php echo esc_html__( 'Run quick checks for external HTTP, options storage, and mail availability.', 'ventraconnect-social-login' ); ?>
+						</p>
+					</div>
+					<div class="wsc-card__body">
+						<p>
+							<button type="button" class="button button-primary wsc-diag-run-site">
+								<?php echo esc_html__( 'Run site diagnostics', 'ventraconnect-social-login' ); ?>
+							</button>
+						</p>
+						<p class="description">
+							<?php echo esc_html__( 'This runs non-destructive tests for external HTTP requests, options write/read, and wp_mail() availability.', 'ventraconnect-social-login' ); ?>
+						</p>
+						<div class="wsc-diag-results" aria-live="polite"></div>
+						<p class="description" style="margin-top:16px;">
+							<?php
+							echo esc_html__( 'For per-provider checks (Google, Facebook, etc.), use the “Run Diagnostics” button in each provider’s Verification panel.', 'ventraconnect-social-login' );
+							?>
+						</p>
+
+						
+					</div>
+				</div>
+
+                
+
+				<?php
+				$pro_active_diag = function_exists( 'vcsl_is_pro_active' ) ? vcsl_is_pro_active() : false;
+
+				// Build a fresh integrations snapshot for server-side render; falls back to the
+				// earlier snapshot if Health is not available.
+				$integrations_snapshot = [];
+				if ( class_exists( '\VentraConnect\SocialLogin\Diagnostics\Health' ) ) {
+					$live_snapshot = \VentraConnect\SocialLogin\Diagnostics\Health::get_snapshot();
+					if ( isset( $live_snapshot['integrations'] ) && is_array( $live_snapshot['integrations'] ) ) {
+						$integrations_snapshot = $live_snapshot['integrations'];
+					}
+				}
+				$integrations_for_tables = ! empty( $integrations_snapshot ) && is_array( $integrations_snapshot ) ? $integrations_snapshot : $integrations;
+				?>
+				<div class="wsc-card" style="margin-top:20px;">
+					<div class="wsc-section-header">
+						<h2 class="wsc-section-header__title">
+							<?php echo esc_html__( 'Integrations', 'ventraconnect-social-login' ); ?>
+						</h2>
+						<p class="wsc-section-header__description">
+							<?php echo esc_html__( 'Detected integrations and versions for supported plugins.', 'ventraconnect-social-login' ); ?>
+						</p>
+					</div>
+					<div class="wsc-card__body">
+						<?php if ( ! $pro_active_diag ) : ?>
+							<div class="wsc-card wsc-card--subtle" style="margin-top:0;">
+								<div class="wsc-card__header" style="display:flex;align-items:center;justify-content:space-between;">
+									<h3 class="wsc-card__title" style="margin:0;">
+										<?php echo esc_html__( 'Integrations overview (Pro)', 'ventraconnect-social-login' ); ?>
+									</h3>
+									
+								</div>
+								<p class="wsc-card__description">
+									<?php echo esc_html__( 'View integration status for community, membership, and LMS plugins, including versions and VentraConnect connectivity.', 'ventraconnect-social-login' ); ?>
+								</p>
+								<p>
+								</p>
+							</div>
+						<?php else : ?>
+							<div class="wsc-diag-integrations" aria-live="polite">
+								<?php
+								$rendered_any_group = false;
+								$groups             = [
+									'community_memberships' => esc_html__( 'Community & Memberships', 'ventraconnect-social-login' ),
+									'courses_lms'           => esc_html__( 'Courses & LMS', 'ventraconnect-social-login' ),
+								];
+
+								foreach ( $groups as $group_key => $group_label ) {
+									$group_data = isset( $integrations_for_tables[ $group_key ] ) && is_array( $integrations_for_tables[ $group_key ] )
+										? $integrations_for_tables[ $group_key ]
+										: [];
+
+									$plugins = isset( $group_data['plugins'] ) && is_array( $group_data['plugins'] )
+										? $group_data['plugins']
+										: [];
+
+									$summary = isset( $group_data['summary'] ) && is_array( $group_data['summary'] )
+										? $group_data['summary']
+										: [];
+
+									if ( empty( $plugins ) && empty( $summary ) ) {
+										continue;
+									}
+
+									$rendered_any_group = true;
+
+									$installed_count = isset( $summary['installed_count'] ) ? (int) $summary['installed_count'] : 0;
+									$active_count    = isset( $summary['active_count'] ) ? (int) $summary['active_count'] : 0;
+									$vc_enabled_cnt  = isset( $summary['vc_enabled_count'] ) ? (int) $summary['vc_enabled_count'] : 0;
+									?>
+									<h3 class="wsc-diag-integrations__heading"><?php echo esc_html( $group_label ); ?></h3>
+									<p class="description">
+                                    <?php
+                                    echo esc_html(
+                                        sprintf(
+                                            /* translators: 1: Installed count, 2: Active count, 3: VC enabled count. */
+                                            __( 'Installed: %1$d • Active: %2$d • VC enabled: %3$d', 'ventraconnect-social-login' ),
+                                            (int) $installed_count,
+                                            (int) $active_count,
+                                            (int) $vc_enabled_cnt
+                                        )
+                                    );
+                                    ?>
+									</p>
+									<?php if ( empty( $plugins ) ) : ?>
+										<p class="description">
+											<?php esc_html_e( 'No supported integrations detected for this group.', 'ventraconnect-social-login' ); ?>
+										</p>
+									<?php else : ?>
+										<table class="widefat striped wsc-diag-integrations-table">
+											<thead>
+												<tr>
+													<th><?php esc_html_e( 'Integration', 'ventraconnect-social-login' ); ?></th>
+													<th><?php esc_html_e( 'Version', 'ventraconnect-social-login' ); ?></th>
+													<th><?php esc_html_e( 'Installed', 'ventraconnect-social-login' ); ?></th>
+													<th><?php esc_html_e( 'Active', 'ventraconnect-social-login' ); ?></th>
+													<th><?php esc_html_e( 'VC Integration', 'ventraconnect-social-login' ); ?></th>
+												</tr>
+											</thead>
+											<tbody>
+												<?php foreach ( $plugins as $slug => $plugin ) : ?>
+													<?php
+													$plugin             = is_array( $plugin ) ? $plugin : [];
+													$label              = isset( $plugin['label'] ) ? (string) $plugin['label'] : (string) $slug;
+													$installed          = ! empty( $plugin['installed'] );
+													$active             = ! empty( $plugin['plugin_active'] );
+													$vc_enabled         = ! empty( $plugin['vc_enabled'] );
+													$version_raw        = isset( $plugin['version'] ) ? (string) $plugin['version'] : '';
+													$version_display    = '' !== $version_raw ? $version_raw : __( 'unknown', 'ventraconnect-social-login' );
+													$vc_integration_txt = ( $active && $vc_enabled ) ? __( 'On', 'ventraconnect-social-login' ) : __( 'Off', 'ventraconnect-social-login' );
+													?>
+													<tr>
+														<td><?php echo esc_html( $label ); ?></td>
+														<td><?php echo esc_html( $version_display ); ?></td>
+														<td><?php echo esc_html( $installed ? __( 'Yes', 'ventraconnect-social-login' ) : __( 'No', 'ventraconnect-social-login' ) ); ?></td>
+														<td><?php echo esc_html( $active ? __( 'Yes', 'ventraconnect-social-login' ) : __( 'No', 'ventraconnect-social-login' ) ); ?></td>
+														<td><?php echo esc_html( $vc_integration_txt ); ?></td>
+													</tr>
+												<?php endforeach; ?>
+											</tbody>
+										</table>
+									<?php endif; ?>
+								<?php } ?>
+								<?php if ( ! $rendered_any_group ) : ?>
+									<p class="description">
+										<?php esc_html_e( 'No supported integrations detected (or Pro is not active).', 'ventraconnect-social-login' ); ?>
+									</p>
+								<?php endif; ?>
+							</div>
+							<p class="description" style="margin-top:8px;">
+								<?php echo esc_html__( 'Run site diagnostics to refresh integration status.', 'ventraconnect-social-login' ); ?>
+							</p>
+						<?php endif; ?>
+					</div>
+				</div>
+			</div>
+
+
+			<div class="wsc-layout__secondary">
+				<div class="wsc-card">
+					<div class="wsc-section-header">
+						<h2 class="wsc-section-header__title">
+							<?php echo esc_html__( 'Logs & export', 'ventraconnect-social-login' ); ?>
+						</h2>
+						<p class="wsc-section-header__description">
+							<?php echo esc_html__( 'Preview recent diagnostic events and copy a support-ready diagnostics blob.', 'ventraconnect-social-login' ); ?>
+						</p>
+					</div>
+					<div class="wsc-card__body">
+						<h3 class="wsc-muted"><?php echo esc_html__( 'Recent events', 'ventraconnect-social-login' ); ?></h3>
+						<div class="wsc-diag-events">
+						<?php if ( ! empty( $events ) ) : ?>
+							<ul class="wsc-list wsc-list--compact">
+								<?php
+								$shown = 0;
+								foreach ( $events as $event ) :
+									if ( ! is_array( $event ) ) {
+										continue;
+									}
+									$timestamp = isset( $event['timestamp'] ) ? (string) $event['timestamp'] : ( ( isset( $event['time'] ) ? (string) $event['time'] : '' ) );
+									$context   = isset( $event['context'] ) ? (string) $event['context'] : ( ( isset( $event['provider'] ) ? (string) $event['provider'] : '' ) );
+									$message   = isset( $event['message'] ) ? (string) $event['message'] : ( ( isset( $event['detail'] ) ? (string) $event['detail'] : '' ) );
+									?>
+									<li class="wsc-list__item">
+										<div class="wsc-muted" style="font-size:11px;">
+											<?php echo esc_html( $timestamp ); ?>
+											<?php if ( $context ) : ?>
+												&mdash; <?php echo esc_html( $context ); ?>
+											<?php endif; ?>
+										</div>
+										<div>
+											<?php echo esc_html( $message ); ?>
+										</div>
+									</li>
+									<?php
+									$shown++;
+									if ( $shown >= 5 ) {
+										break;
+									}
+								endforeach;
+								?>
+							</ul>
+						<?php else : ?>
+							<p class="description">
+								<?php echo esc_html__( 'No diagnostic events are available yet. Detailed logs may be provided by the Pro add-on.', 'ventraconnect-social-login' ); ?>
+							</p>
+						<?php endif; ?>
+						</div>
+
+						<h3 class="wsc-muted" style="margin-top:16px;"><?php echo esc_html__( 'Copy diagnostics for support', 'ventraconnect-social-login' ); ?></h3>
+						<p class="description">
+							<?php echo esc_html__( 'Copy this diagnostics snapshot into your support ticket to help us troubleshoot faster.', 'ventraconnect-social-login' ); ?>
+						</p>
+						<textarea class="wsc-diag-support-blob" readonly rows="10" style="width:100%;max-width:100%;"><?php echo esc_textarea( $support_blob ); ?></textarea>
+						<p style="margin-top:8px;">
+							<button type="button" class="button wsc-diag-copy-support">
+								<?php echo esc_html__( 'Copy diagnostics', 'ventraconnect-social-login' ); ?>
+							</button>
+						</p>
+					</div>
+				</div>
+			</div>
+		</div>
+		<?php
+	}
 	public function renderProviderEmbed( array $state, callable $isPro ): void {
-	    $slug = isset( $state['slug'] ) ? (string) $state['slug'] : '';
-	    if ( '' === $slug ) {
-	        return;
-	    }
-	    $settings = (array) ( $state['settings'] ?? [] );
-	    $creds    = (array) ( $state['creds'] ?? [] );
-	    $label    = isset( $state['label'] ) ? (string) $state['label'] : ucfirst( $slug );
-	    $redirect = isset( $state['redirect'] ) ? (string) $state['redirect'] : '';
-	    $rid      = isset( $state['redirect_id'] ) ? (string) $state['redirect_id'] : ( 'wsc-redirect-' . sanitize_html_class( $slug ) );
-	    $enabled_providers = (array) ( $state['enabled'] ?? ( $settings['providers'] ?? [] ) );
-	    $admin_email = isset( $state['admin_email'] ) ? (string) $state['admin_email'] : '';
-	    $test_url   = isset( $state['verify_url'] ) ? (string) $state['verify_url'] : '';
-	    $diag_nonce = isset( $state['diag_nonce'] ) ? (string) $state['diag_nonce'] : '';
-	    $diag_url   = isset( $state['diag_url'] ) ? (string) $state['diag_url'] : '';
-	    $upsell_copy = (array) ( $state['upsell_copy'] ?? [] );
-	    $pro = (bool) call_user_func( $isPro );
-	    $diag_url_attr = esc_url( $diag_url );
+    $preview_only = ! empty( $state['preview_only'] );
+    $slug         = isset( $state['slug'] ) ? (string) $state['slug'] : '';
 
+    if ( '' === $slug ) {
+        return;
+    }
 
-		// No extension-only providers in this free build; no special casing needed.
+    if ( $preview_only ) {
+        ob_start();
+    }
 
-	    echo '<div class="wsc-card" style="margin-top:12px;">';
-	    echo '<h3>' . esc_html__( 'Getting Started', 'ventraconnect-social-login' ) . '</h3>';
-	    echo '<div class="wsc-help">';
-	    if ( 'amazon' === $slug ) {
-	        $home_url = home_url();
-	        $parts = wp_parse_url( $home_url );
-	        $domain = '';
-	        if ( !empty($parts['scheme']) && !empty($parts['host']) ) {
-	            $domain = $parts['scheme'] . '://' . $parts['host'];
-	            if ( !empty($parts['port']) ) {
-	                $domain .= ':' . $parts['port'];
-	            }
-	        } else {
-	            $domain = $home_url;
-	        }
-	        echo '<h4>' . esc_html__( 'Amazon Getting Started Steps', 'ventraconnect-social-login' ) . '</h4>';
-	        echo '<ol class="wsc-steps">';
-	        echo '<li>' . esc_html__( 'To enable Amazon Login in VentraConnect Social Login, you need to create an Amazon app first.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li><a target="_blank" rel="noopener" href="https://developer.amazon.com/lwa/sp/overview.html">https://developer.amazon.com/lwa/sp/overview.html</a> ' . esc_html__( 'and sign in with your Amazon account.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'If you don’t have a Security Profile yet, click the orange Create a New Security Profile button on the left side.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Fill in the following fields:', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<ul>';
-	        echo '<li>' . esc_html__( 'Security Profile Name', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Security Profile Description', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Consent Privacy Notice URL (link to your site’s privacy policy)', 'ventraconnect-social-login' ) . '</li>';
-	        echo '</ul>';
-	        echo '<li>' . esc_html__( 'Click Save once all fields are filled.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'On the right side, under Manage, hover over the gear icon and select Web Settings.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Click Edit.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . sprintf(
-	            /* translators: 1: Link to the site homepage URL. */
-	            esc_html__( 'In Allowed Origins, enter your website homepage URL: %1$s.', 'ventraconnect-social-login' ),
-	            '<a href="' . esc_url( $domain ) . '" target="_blank" rel="noopener">' . esc_html( $domain ) . '</a>'
-	        ) . '</li>';
-	        echo '<li>' . esc_html__( 'In Allowed Return URLs, paste the redirect URL shown in your VentraConnect → Providers → Amazon settings.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Click Save to apply the changes.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Under the Web Settings section, locate your Client ID and Client Secret — you’ll need these for VentraConnect.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'In your WordPress dashboard, open VentraConnect → Providers → Amazon.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Paste your Client ID and Client Secret, then click Save.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Click Verify Settings to test your connection.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Once verified, users can log in or register on your site using their Amazon account.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '</ol>';
-	        echo '<p class="description wsc-small">' . esc_html__( 'Redirect URI', 'ventraconnect-social-login' ) . ':</p>';
-	        echo '<div class="wsc-row"><code id="' . esc_attr( $rid ) . '">' . esc_html( $redirect ) . '</code> <button type="button" class="button wsc-copy" data-copy="#' . esc_attr( $rid ) . '" data-label="' . esc_attr__( 'Copy', 'ventraconnect-social-login' ) . '" data-copied-label="' . esc_attr__( 'Copied', 'ventraconnect-social-login' ) . '">' . esc_html__( 'Copy', 'ventraconnect-social-login' ) . '</button></div>';
-	        echo '<p class="description wsc-small" style="margin-top:8px;">' . esc_html__( 'Allowed Origins:', 'ventraconnect-social-login' ) . '</p>';
-	        echo '<div class="wsc-row"><code>' . esc_html( $domain ) . '</code></div>';
-	    } elseif ( 'google' === $slug ) {
-	        $home_url = home_url();
-	        $parts = wp_parse_url( $home_url );
-	        $domain = '';
-	        if ( !empty($parts['scheme']) && !empty($parts['host']) ) {
-	            $domain = $parts['scheme'] . '://' . $parts['host'];
-	            if ( !empty($parts['port']) ) {
-	                $domain .= ':' . $parts['port'];
-	            }
-	        } else {
-	            $domain = $home_url;
-	        }
-	        echo '<h4>' . esc_html__( 'Google Getting Started Steps', 'ventraconnect-social-login' ) . '</h4>';
-	        echo '<ol class="wsc-steps">';
-	        echo '<li>' . esc_html__( 'To enable Google Login in VentraConnect, you need to create a Google App first.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li><a target="_blank" rel="noopener" href="https://console.developers.google.com/apis/">https://console.developers.google.com/apis/</a> ' . esc_html__( 'and sign in with your Google account.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Click Select a project → New Project, name it, and click Create.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Make sure your new project is selected in the top bar.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'From the left menu, go to APIs & Services → OAuth consent screen and click Get started.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Enter your App name and Support email, then choose External as the user type.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . sprintf(
-	            /* translators: 1: Link to the main site domain. */
-	            esc_html__( 'Add your contact email, click Next, then under Authorized domains, click Add Domain and enter your main domain: %1$s.', 'ventraconnect-social-login' ),
-	            '<a href="' . esc_url( $domain ) . '" target="_blank" rel="noopener">' . esc_html( $domain ) . '</a>'
-	        ) . '</li>';
-	        echo '<li>' . esc_html__( 'Add your Home, Privacy Policy, and Terms of Service links, then click Save and Continue.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Go to Credentials → Create Credentials → OAuth Client ID.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Choose Web application, give it a name, and under Authorized redirect URIs, paste the redirect URL shown in your VentraConnect Google settings.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Click Create, then copy your Client ID and Client Secret.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'In your WordPress dashboard, open VentraConnect → Providers → Google, and paste your Client ID and Client Secret into their fields, then click Save.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'If your app is in Testing mode, only test users can log in. To make it live, open the OAuth consent screen, click Publish App, and confirm.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Click Verify Settings in the Google settings tab to confirm the connection.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Once verified, Google Login will be ready to use on your site.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '</ol>';
-	        echo '<p class="description wsc-small">' . esc_html__( 'Redirect URI', 'ventraconnect-social-login' ) . ':</p>';
-	        echo '<div class="wsc-row"><code id="' . esc_attr( $rid ) . '">' . esc_html( $redirect ) . '</code> <button type="button" class="button wsc-copy" data-copy="#' . esc_attr( $rid ) . '" data-label="' . esc_attr__( 'Copy', 'ventraconnect-social-login' ) . '" data-copied-label="' . esc_attr__( 'Copied', 'ventraconnect-social-login' ) . '">' . esc_html__( 'Copy', 'ventraconnect-social-login' ) . '</button></div>';
-	    } elseif ( 'microsoft' === $slug ) {
-	        $home_url = home_url();
-	        $parts = wp_parse_url( $home_url );
-	        $domain = '';
-	        if ( !empty($parts['scheme']) && !empty($parts['host']) ) {
-	            $domain = $parts['scheme'] . '://' . $parts['host'];
-	            if ( !empty($parts['port']) ) {
-	                $domain .= ':' . $parts['port'];
-	            }
-	        } else {
-	            $domain = $home_url;
-	        }
-	        echo '<h4>' . esc_html__( 'Microsoft Getting Started Steps', 'ventraconnect-social-login' ) . '</h4>';
-	        echo '<ol class="wsc-steps">';
-	        echo '<li>' . esc_html__( 'To enable Microsoft Login in VentraConnect Social Login, you need to create an app in Microsoft Entra (Azure).', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li><a target="_blank" rel="noopener" href="https://entra.microsoft.com/">https://entra.microsoft.com/</a> ' . esc_html__( 'and sign in with your Microsoft account.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Navigate to Entra ID → App registrations, then click New registration.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Enter a name for your app.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Under Supported account types, choose who can use the login (e.g., single tenant, multi-tenant, or personal Microsoft accounts).', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'In the Redirect URI field, paste the redirect URL shown at the bottom of these steps.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Click Register to create your app.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Copy the Application (Client) ID - this will be your Client ID.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'From the left menu, go to Certificates & Secrets, then click New client secret.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Add a description and expiration period, then click Add.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Copy the Client Secret value immediately (it won’t be shown again).', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Go to API Permissions → Add a permission → Microsoft Graph → Delegated permissions, then select User.Read.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Click Grant admin consent if required.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'In your WordPress dashboard, open VentraConnect → Providers → Microsoft.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Paste your Client ID and Client Secret, then click Save.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Click Verify to test your connection.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Once verified, users can log in or register on your site using their Microsoft account.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '</ol>';
-	        echo '<p class="description wsc-small">' . esc_html__( 'Redirect URI', 'ventraconnect-social-login' ) . ':</p>';
-	        echo '<div class="wsc-row"><code id="' . esc_attr( $rid ) . '">' . esc_html( $redirect ) . '</code> <button type="button" class="button wsc-copy" data-copy="#' . esc_attr( $rid ) . '" data-label="' . esc_attr__( 'Copy', 'ventraconnect-social-login' ) . '" data-copied-label="' . esc_attr__( 'Copied', 'ventraconnect-social-login' ) . '">' . esc_html__( 'Copy', 'ventraconnect-social-login' ) . '</button></div>';
-	    } elseif ( 'facebook' === $slug ) {
-	        $home_url = home_url();
-	        $parts = wp_parse_url( $home_url );
-	        $domain = '';
-	        if ( !empty($parts['scheme']) && !empty($parts['host']) ) {
-	            $domain = $parts['scheme'] . '://' . $parts['host'];
-	            if ( !empty($parts['port']) ) {
-	                $domain .= ':' . $parts['port'];
-	            }
-	        } else {
-	            $domain = $home_url;
-	        }
-	        echo '<h4>' . esc_html__( 'Facebook Getting Started Steps', 'ventraconnect-social-login' ) . '</h4>';
-	        echo '<ol class="wsc-steps">';
-	        echo '<li>' . esc_html__( 'To enable Facebook Login in VentraConnect Social Login, you need to create a Facebook App first.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li><a target="_blank" rel="noopener" href="https://developers.facebook.com/apps/">https://developers.facebook.com/apps/</a> ' . esc_html__( 'and log in with your Facebook account.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Click Create App, then choose Authenticate and request data from users with Facebook Login and click Next.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Enter your App Name and Contact Email, then click Next again.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'On the overview screen, click Go to Dashboard and complete any security check if prompted.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'In the left menu, click Use cases, find Authenticate and request data from users with Facebook Login, and click Customize.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Under Permissions, find email and click Add.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'From the left sidebar, go to Facebook Login → Settings.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'In the Valid OAuth Redirect URIs field, paste the redirect URL shown in your VentraConnect Facebook settings, then click Save changes.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Click the gear icon → App Settings → Basic.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . sprintf(
-	            /* translators: 1: Link to the main site domain. */
-	            esc_html__( 'In App Domains, enter your main domain: %1$s.', 'ventraconnect-social-login' ),
-	            '<a href="' . esc_url( $domain ) . '" target="_blank" rel="noopener">' . esc_html( $domain ) . '</a>'
-	        ) . '</li>';
-	        echo '<li>' . esc_html__( 'Add your Privacy Policy URL, Terms of Service URL, and Data Deletion Instructions URL (pointing to a page that explains how users can delete their accounts).', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Choose an App Category and upload an App Icon.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Scroll down and click + Add Platform → Website, then add your site URL (the same one used in VentraConnect).', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Click Save Changes.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'To make your app public, you must verify your business. Go to Review → Verification and complete Business Verification.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'After verification, go to Review → App Review, open your app, fill in any missing details, and submit for review.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Once approved, open the Publish tab, answer the required Data Handling Questions, then click the Publish button to go live.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Finally, go back to App Settings → Basic and copy your App ID and App Secret (click Show to view it).', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'In your WordPress dashboard, open VentraConnect → Providers → Facebook.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Paste your App ID and App Secret in their fields and click Save.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Click Verify Settings in the Facebook settings tab to confirm the connection.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Once verified, Facebook Login will be active on your site.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '</ol>';
-	        echo '<p class="description wsc-small">' . esc_html__( 'Valid OAuth Redirect URI', 'ventraconnect-social-login' ) . ':</p>';
-	        echo '<div class="wsc-row"><code id="' . esc_attr( $rid ) . '">' . esc_html( $redirect ) . '</code> <button type="button" class="button wsc-copy" data-copy="#' . esc_attr( $rid ) . '" data-label="' . esc_attr__( 'Copy', 'ventraconnect-social-login' ) . '" data-copied-label="' . esc_attr__( 'Copied', 'ventraconnect-social-login' ) . '">' . esc_html__( 'Copy', 'ventraconnect-social-login' ) . '</button></div>';
-	    } elseif ( 'twitch' === $slug ) {
-	        echo '<h4>' . esc_html__( 'Twitch Developer Console Steps', 'ventraconnect-social-login' ) . '</h4>';
-	        echo '<ol class="wsc-steps">';
-	        echo '<li>' . esc_html__( 'To enable Twitch Login in VentraConnect Social Login, you need to create a Twitch app first.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li><a target="_blank" rel="noopener" href="https://dev.twitch.tv/console">Twitch Developer Console</a> ' . esc_html__( 'and sign in with your Twitch account.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Make sure your Twitch account is verified and has Two-Factor Authentication (2FA) enabled.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'If they are not enabled yet, open Twitch Settings > Security and Privacy to set them up.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'In the Developer Console, open the Applications tab.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Click + Register Your Application on the right side.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Enter your App Name.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'In the OAuth Redirect URLs field, paste the redirect URL shown at the end of these steps.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Under Category, select Website Integration.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Complete the human verification test.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Click Create.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'On the Applications tab, find your app and click Manage.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Click New Secret to generate your Client Secret.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Copy your Client ID and Client Secret - you will need them for VentraConnect.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'In your WordPress dashboard, open VentraConnect > Providers > Twitch.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Paste your Client ID and Client Secret, then click Save.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Click Verify to test your connection.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Once verified, users can log in or register on your site using their Twitch account.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '</ol>';
-	        echo '<p class="description wsc-small">' . esc_html__( 'Redirect URI', 'ventraconnect-social-login' ) . ':</p>';
-	        echo '<div class="wsc-row"><code id="' . esc_attr( $rid ) . '">' . esc_html( $redirect ) . '</code> <button type="button" class="button wsc-copy" data-copy="#' . esc_attr( $rid ) . '" data-label="' . esc_attr__( 'Copy', 'ventraconnect-social-login' ) . '" data-copied-label="' . esc_attr__( 'Copied', 'ventraconnect-social-login' ) . '">' . esc_html__( 'Copy', 'ventraconnect-social-login' ) . '</button></div>';
-	    } elseif ( 'reddit' === $slug ) {
-	        echo '<h4>' . esc_html__( 'Reddit App Steps', 'ventraconnect-social-login' ) . '</h4>';
-	        echo '<ol class="wsc-steps">';
-	        echo '<li>' . esc_html__( 'To enable Reddit Login in VentraConnect Social Login, you need to create a Reddit app first.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li><a target="_blank" rel="noopener" href="https://www.reddit.com/prefs/apps">Reddit App Preferences page</a> ' . esc_html__( 'and sign in with your Reddit account.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Scroll down and click “are you a developer? create an app…”.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Select the web app option.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Enter a Name for your app.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( '(Optional) Add a Description and an About URL for your app.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'In the Redirect URI field, paste the redirect URL shown at the end of these steps.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Complete the human verification test.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Click Create app.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Copy your Client ID (displayed just below your app name and type).', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Copy your Client Secret (shown next to “secret”).', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'In your WordPress dashboard, open VentraConnect > Providers > Reddit.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Paste your Client ID and Client Secret, then click Save.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Click Verify Settings to test your connection.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Once verified, users can log in or register on your site using their Reddit account.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '</ol>';
-	        echo '<p class="description wsc-small">' . esc_html__( 'Redirect URI', 'ventraconnect-social-login' ) . ':</p>';
-	        echo '<div class="wsc-row"><code id="' . esc_attr( $rid ) . '">' . esc_html( $redirect ) . '</code> <button type="button" class="button wsc-copy" data-copy="#' . esc_attr( $rid ) . '" data-label="' . esc_attr__( 'Copy', 'ventraconnect-social-login' ) . '" data-copied-label="' . esc_attr__( 'Copied', 'ventraconnect-social-login' ) . '">' . esc_html__( 'Copy', 'ventraconnect-social-login' ) . '</button></div>';
-	    } elseif ( 'yahoo' === $slug ) {
-	        $home_url = home_url();
-	        $parts = wp_parse_url( $home_url );
-	        $domain = '';
-	        if ( !empty($parts['scheme']) && !empty($parts['host']) ) {
-	            $domain = $parts['scheme'] . '://' . $parts['host'];
-	            if ( !empty($parts['port']) ) {
-	                $domain .= ':' . $parts['port'];
-	            }
-	        } else {
-	            $domain = $home_url;
-	        }
-	        echo '<h4>' . esc_html__( 'Yahoo Getting Started Steps', 'ventraconnect-social-login' ) . '</h4>';
-	        echo '<ol class="wsc-steps">';
-	        echo '<li>' . esc_html__( 'To enable Yahoo Login in VentraConnect Social Login, you need to create a Yahoo app first.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li><a target="_blank" rel="noopener" href="https://developer.yahoo.com/apps/">https://developer.yahoo.com/apps/</a> ' . esc_html__( 'and sign in with your Yahoo account.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Click Create an App in the top-right corner.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Enter your Application Name.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Add a short Description for your app.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . sprintf(
-	            /* translators: 1: Link to the site homepage URL. */
-	            esc_html__( 'In the Home Page URL field, enter your website’s main URL: %1$s.', 'ventraconnect-social-login' ),
-	            '<a href="' . esc_url( $domain ) . '" target="_blank" rel="noopener">' . esc_html( $domain ) . '</a>'
-	        ) . '</li>';
-	        echo '<li>' . esc_html__( 'In the Redirect URI(s) field, copay and paste the redirect URL shown at the end of these steps', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Under OAuth Client Type, select Confidential Client.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'In the API Permissions section, select OpenID Connect Permissions and enable both Email and Profile.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Click Create App.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'At the top of the page, copy your Client ID and Client Secret — you’ll need these for VentraConnect.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'In your WordPress dashboard, open VentraConnect → Providers → Yahoo.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Paste your Client ID and Client Secret, then click Save.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Click Verify Settings to test your connection.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Once verified, users can log in or register on your site using their Yahoo account.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '</ol>';
-	        echo '<p class="description wsc-small">' . esc_html__( 'Redirect URI', 'ventraconnect-social-login' ) . ':</p>';
-	        echo '<div class="wsc-row"><code id="' . esc_attr( $rid ) . '">' . esc_html( $redirect ) . '</code> <button type="button" class="button wsc-copy" data-copy="#' . esc_attr( $rid ) . '" data-label="' . esc_attr__( 'Copy', 'ventraconnect-social-login' ) . '" data-copied-label="' . esc_attr__( 'Copied', 'ventraconnect-social-login' ) . '">' . esc_html__( 'Copy', 'ventraconnect-social-login' ) . '</button></div>';
-	    } elseif ( 'twitter' === $slug ) {
-	        $home_url = home_url();
-	        $parts = wp_parse_url( $home_url );
-	        $domain = '';
-	        if ( !empty($parts['scheme']) && !empty($parts['host']) ) {
-	            $domain = $parts['scheme'] . '://' . $parts['host'];
-	            if ( !empty($parts['port']) ) {
-	                $domain .= ':' . $parts['port'];
-	            }
-	        } else {
-	            $domain = $home_url;
-	        }
-	        echo '<h4>' . esc_html__( 'X (Twitter) Getting Started Steps', 'ventraconnect-social-login' ) . '</h4>';
-	        echo '<ol class="wsc-steps">';
-	        echo '<li>' . esc_html__( 'To enable X (Twitter) Login in VentraConnect Social Login, you need to create a developer app first.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li><a target="_blank" rel="noopener" href="https://developer.twitter.com/en/portal/dashboard">https://developer.twitter.com/en/portal/dashboard</a> ' . esc_html__( 'and register for a Developer Account (approval may take a few days).', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'After approval, open Projects & Apps → Overview and click Create App.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'In your new app settings, enable User Authentication.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Choose App Type: Web App and set permissions according to your needs (e.g., Read/Write).', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'In the Callback URI / Redirect URL field, paste the redirect URL shown at the bottoms of these steps.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . sprintf(
-	            /* translators: 1: Link to the website URL. */
-	            esc_html__( 'Enter your Website URL: %1$s, then click Save.', 'ventraconnect-social-login' ),
-	            '<a href="' . esc_url( $domain ) . '" target="_blank" rel="noopener">' . esc_html( $domain ) . '</a>'
-	        ) . '</li>';
-	        echo '<li>' . esc_html__( 'Copy your Client ID (API Key) and Client Secret (API Secret Key).', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Go back to your WordPress dashboard and open VentraConnect → Providers → X (Twitter).', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Paste your Client ID and Client Secret, then click Save.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Click Verify settings to test your connection.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Once verified, X (Twitter) Login will be active on your site — users can log in or register using their X account.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '</ol>';
-	        echo '<p class="description wsc-small">' . esc_html__( 'Redirect URI', 'ventraconnect-social-login' ) . ':</p>';
-	        echo '<div class="wsc-row"><code id="' . esc_attr( $rid ) . '">' . esc_html( $redirect ) . '</code> <button type="button" class="button wsc-copy" data-copy="#' . esc_attr( $rid ) . '" data-label="' . esc_attr__( 'Copy', 'ventraconnect-social-login' ) . '" data-copied-label="' . esc_attr__( 'Copied', 'ventraconnect-social-login' ) . '">' . esc_html__( 'Copy', 'ventraconnect-social-login' ) . '</button></div>';
-	    } elseif ( 'wordpress' === $slug ) {
-	        $home_url = home_url();
-	        $parts = wp_parse_url( $home_url );
-	        $domain = '';
-	        if ( !empty($parts['scheme']) && !empty($parts['host']) ) {
-	            $domain = $parts['scheme'] . '://' . $parts['host'];
-	            if ( !empty($parts['port']) ) {
-	                $domain .= ':' . $parts['port'];
-	            }
-	        } else {
-	            $domain = $home_url;
-	        }
-	        echo '<h4>' . esc_html__( 'WordPress.com Getting Started Steps', 'ventraconnect-social-login' ) . '</h4>';
-	        echo '<ol class="wsc-steps">';
-	        echo '<li>' . esc_html__( 'To enable WordPress.com Login in VentraConnect Social Login, you need to create a WordPress.com app first.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li><a target="_blank" rel="noopener" href="https://developer.wordpress.com/apps/">https://developer.wordpress.com/apps/</a> ' . esc_html__( 'page and sign in with your WordPress.com account.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Click Create New Application.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Enter your App Name and Description.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . sprintf(
-	            /* translators: 1: Link to the homepage URL. */
-	            esc_html__( 'In the Website URL field, enter your homepage URL: %1$s.', 'ventraconnect-social-login' ),
-	            '<a href="' . esc_url( $domain ) . '" target="_blank" rel="noopener">' . esc_html( $domain ) . '</a>'
-	        ) . '</li>';
-	        echo '<li>' . esc_html__( 'In the Redirect URLs field, paste the redirect URL shown at the end of these steps', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Leave the Javascript Origins field blank.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Complete the human verification test.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Under Type, make sure Web is selected.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Click Create.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'After creation, click your app’s name (either from the breadcrumb navigation or the list) to open it.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Copy your Client ID and Client Secret - you’ll need these for VentraConnect.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Go to your WordPress dashboard and open VentraConnect → Providers → WordPress.com.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Paste your Client ID and Client Secret, then click Save.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Click Verify to test your connection.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Once verified, users can log in or register on your site using their WordPress.com account.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '</ol>';
-	        echo '<p class="description wsc-small">' . esc_html__( 'Redirect URI', 'ventraconnect-social-login' ) . ':</p>';
-	        echo '<div class="wsc-row"><code id="' . esc_attr( $rid ) . '">' . esc_html( $redirect ) . '</code> <button type="button" class="button wsc-copy" data-copy="#' . esc_attr( $rid ) . '" data-label="' . esc_attr__( 'Copy', 'ventraconnect-social-login' ) . '" data-copied-label="' . esc_attr__( 'Copied', 'ventraconnect-social-login' ) . '">' . esc_html__( 'Copy', 'ventraconnect-social-login' ) . '</button></div>';
-	    } elseif ( 'microsoft' === $slug ) {
-	        echo '<h4>' . esc_html__( 'Microsoft Entra ID (Azure AD) Steps', 'ventraconnect-social-login' ) . '</h4>';
-	        echo '<ol class="wsc-steps">';
-	        echo '<li><a target="_blank" rel="noopener" href="https://portal.azure.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade">portal.azure.com</a></li>';
-	        echo '<li>' . esc_html__( 'Create an App registration (Accounts in any directory).', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Add a Web Redirect URI below. Grant OpenID, email, profile scopes.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Create a client secret and copy Application (client) ID and Secret.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '</ol>';
-	        echo '<p class="description wsc-small">' . esc_html__( 'Redirect URI', 'ventraconnect-social-login' ) . ':</p>';
-	        echo '<div class="wsc-row"><code id="' . esc_attr( $rid ) . '">' . esc_html( $redirect ) . '</code> <button type="button" class="button wsc-copy" data-copy="#' . esc_attr( $rid ) . '" data-label="' . esc_attr__( 'Copy', 'ventraconnect-social-login' ) . '" data-copied-label="' . esc_attr__( 'Copied', 'ventraconnect-social-login' ) . '">' . esc_html__( 'Copy', 'ventraconnect-social-login' ) . '</button></div>';
-	    } elseif ( 'linkedin' === $slug ) {
-	        $home_url = home_url();
-	        $parts = wp_parse_url( $home_url );
-	        $domain = '';
-	        if ( !empty($parts['scheme']) && !empty($parts['host']) ) {
-	            $domain = $parts['scheme'] . '://' . $parts['host'];
-	            if ( !empty($parts['port']) ) {
-	                $domain .= ':' . $parts['port'];
-	            }
-	        } else {
-	            $domain = $home_url;
-	        }
-	        echo '<h4>' . esc_html__( 'LinkedIn Getting Started Steps', 'ventraconnect-social-login' ) . '</h4>';
-	        echo '<ol class="wsc-steps">';
-	        echo '<li>' . esc_html__( 'To enable LinkedIn Login in VentraConnect Social Login, you need to create a LinkedIn app first.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li><a target="_blank" rel="noopener" href="https://www.linkedin.com/developers/">https://www.linkedin.com/developers/</a> ' . esc_html__( 'and sign in with your LinkedIn account.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Click Create App.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Enter your App Name in the “App name” field.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'In the LinkedIn Page field, select your company page. If you don’t have one, create a new LinkedIn Page.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Add your Privacy Policy URL and upload an App Logo.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Read and agree to the API Terms of Use, then click Create App.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'You’ll now be on the Products tab. Find Sign In with LinkedIn using OpenID Connect and click Request Access.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'In the modal that appears, tick I have read and agree to these terms, then click Request access.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Go to the Auth tab.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Under OAuth 2.0 settings, paste the redirect URL shown in your VentraConnect → Providers → LinkedIn settings into the Authorized redirect URLs field.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Click Update to save the changes.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Under the Authentication Keys section on the same page, copy your Client ID and Client Secret.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'In your WordPress dashboard, open VentraConnect → Providers → LinkedIn.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Paste your Client ID and Client Secret, then click Save.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Click Verify Settings to test your connection.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Once verified, users can log in or register on your site using their LinkedIn account.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '</ol>';
-	        echo '<p class="description wsc-small">' . esc_html__( 'Redirect URI', 'ventraconnect-social-login' ) . ':</p>';
-	        echo '<div class="wsc-row"><code id="' . esc_attr( $rid ) . '">' . esc_html( $redirect ) . '</code> <button type="button" class="button wsc-copy" data-copy="#' . esc_attr( $rid ) . '" data-label="' . esc_attr__( 'Copy', 'ventraconnect-social-login' ) . '" data-copied-label="' . esc_attr__( 'Copied', 'ventraconnect-social-login' ) . '">' . esc_html__( 'Copy', 'ventraconnect-social-login' ) . '</button></div>';
-	    } elseif ( 'line' === $slug ) {
-	        $home_url = home_url();
-	        $parts = wp_parse_url( $home_url );
-	        $domain = '';
-	        if ( ! empty( $parts['scheme'] ) && ! empty( $parts['host'] ) ) {
-	            $domain = $parts['scheme'] . '://' . $parts['host'];
-	            if ( ! empty( $parts['port'] ) ) {
-	                $domain .= ':' . $parts['port'];
-	            }
-	        } else {
-	            $domain = $home_url;
-	        }
-	        echo '<h4>' . esc_html__( 'LINE Getting Started Steps', 'ventraconnect-social-login' ) . '</h4>';
-	        echo '<ol class="wsc-steps">';
-	        echo '<li>' . esc_html__( 'To enable LINE Login in VentraConnect Social Login, you need to create a LINE app first.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li><a target="_blank" rel="noopener" href="https://developers.line.biz/console/">LINE Developers Console</a> ' . esc_html__( 'and sign in with your LINE Business account.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Click Create a new provider.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Enter your Provider Name and click Create.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Under the Channels section, click Create a LINE Login channel.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Make sure LINE Login is selected as the Channel type.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'For Provider, select the provider you just created.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Choose your Region.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Add your Channel Icon, Channel Name, and Channel Description, these appear on the consent screen when users log in.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Under App types, select Web app.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Read and agree to the LINE Developers Agreement, then click Create.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Scroll down to the OpenID Connect section and click Apply next to Email address permission.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Fill out the short form and click Submit.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Scroll up and open the LINE Login section.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'In the Callback URL field, paste the redirect URL shown at the end of these steps.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Under your app name, click the Developing button and select Publish to make your channel live.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Go to the Basic settings tab and copy your Channel ID and Channel Secret.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . sprintf(
-	            /* translators: 1: Link to the site URL. */
-	            esc_html__( 'If LINE prompts for your site URL, enter %1$s.', 'ventraconnect-social-login' ),
-	            '<a href="' . esc_url( $domain ) . '" target="_blank" rel="noopener">' . esc_html( $domain ) . '</a>'
-	        ) . '</li>';
-	        echo '<li>' . esc_html__( 'In your WordPress dashboard, open VentraConnect > Providers > LINE.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Paste your Channel ID and Channel Secret, then click Save.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Click Verify Settings to test your connection.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Once verified, users can log in or register on your site using their LINE account.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '</ol>';
-	        echo '<p class="description wsc-small">' . esc_html__( 'Redirect URI', 'ventraconnect-social-login' ) . ':</p>';
-	        echo '<div class="wsc-row"><code id="' . esc_attr( $rid ) . '">' . esc_html( $redirect ) . '</code> <button type="button" class="button wsc-copy" data-copy="#' . esc_attr( $rid ) . '" data-label="' . esc_attr__( 'Copy', 'ventraconnect-social-login' ) . '" data-copied-label="' . esc_attr__( 'Copied', 'ventraconnect-social-login' ) . '">' . esc_html__( 'Copy', 'ventraconnect-social-login' ) . '</button></div>';
-	    } elseif ( 'slack' === $slug ) {
-	        $home_url = home_url();
-	        $parts = wp_parse_url( $home_url );
-	        $domain = '';
-	        if ( !empty($parts['scheme']) && !empty($parts['host']) ) {
-	            $domain = $parts['scheme'] . '://' . $parts['host'];
-	            if ( !empty($parts['port']) ) {
-	                $domain .= ':' . $parts['port'];
-	            }
-	        } else {
-	            $domain = $home_url;
-	        }
-	        echo '<h4>' . esc_html__( 'Slack OpenID Connect Steps', 'ventraconnect-social-login' ) . '</h4>';
-	        echo '<ol class="wsc-steps">';
-	        echo '<li>To enable Slack Login in VentraConnect Social Login, you need to create a Slack app first.</li>';
-	        echo '<li><a target="_blank" rel="noopener" href="https://api.slack.com/apps">Go to the Slack Developer Portal</a> and sign in with your Slack account.</li>';
-	        echo '<li>Click Create New App. (If you don’t see this button, you may need to create or join a workspace first.)</li>';
-	        echo '<li>Choose From scratch.</li>';
-	        echo '<li>Enter your App Name, select your Workspace, and click Create App.</li>';
-	        echo '<li>Under the Add features and functionality section, click Permissions.</li>';
-	        echo '<li>In the Redirect URLs field, copy and paste the redirect URL shown at the end of these steps<br><strong>Domain:</strong> <a href="' . esc_url( $domain ) . '" target="_blank" rel="noopener">' . esc_html( $domain ) . '</a></li>';
-	        echo '<li>Click Save URLs.</li>';
-	        echo '<li>Scroll down to the Scopes section and add the following to User Token Scopes:</li>';
-	        echo '</ol>';
-	        echo '<ul style="margin-top:6px;margin-bottom:6px;padding-left:4em;">';
-	        echo '<li><strong>openid</strong></li>';
-	        echo '<li><strong>profile</strong></li>';
-	        echo '<li><strong>email</strong></li>';
-	        echo '</ul>';
-	        echo '<ol start="10" class="wsc-steps">';
-	        echo '<li>From the left sidebar, go to Settings → Basic Information.</li>';
-	        echo '<li>Under Install your app, click Install to Workspace, then click Allow when prompted.</li>';
-	        echo '<li>Under Manage Distribution, click Distribute App.</li>';
-	        echo '<li>Scroll down to the Remove Hard-Coded Information section, tick I’ve reviewed and removed any hard-coded information, and click Activate Public Distribution.</li>';
-	        echo '<li>Go back to Settings → Basic Information.</li>';
-	        echo '<li>In the App Credentials section, copy your Client ID and Client Secret — you’ll need these for VentraConnect.</li>';
-	        echo '<li>In your WordPress dashboard, open VentraConnect → Providers → Slack.</li>';
-	        echo '<li>Paste your Client ID and Client Secret, then click Save.</li>';
-	        echo '<li>Click Verify to test your connection.</li>';
-	        echo '<li>Once verified, users can log in or register on your site using their Slack account.</li>';
-	        echo '</ol>';
-	        echo '<p class="description wsc-small">' . esc_html__( 'Redirect URI', 'ventraconnect-social-login' ) . ':</p>';
-	        echo '<div class="wsc-row"><code id="' . esc_attr( $rid ) . '">' . esc_html( $redirect ) . '</code> <button type="button" class="button wsc-copy" data-copy="#' . esc_attr( $rid ) . '" data-label="' . esc_attr__( 'Copy', 'ventraconnect-social-login' ) . '" data-copied-label="' . esc_attr__( 'Copied', 'ventraconnect-social-login' ) . '">' . esc_html__( 'Copy', 'ventraconnect-social-login' ) . '</button></div>';
-	    } elseif ( 'discord' === $slug ) {
-	        $home_url = home_url();
-	        $parts = wp_parse_url( $home_url );
-	        $domain = '';
-	        if ( !empty($parts['scheme']) && !empty($parts['host']) ) {
-	            $domain = $parts['scheme'] . '://' . $parts['host'];
-	            if ( !empty($parts['port']) ) {
-	                $domain .= ':' . $parts['port'];
-	            }
-	        } else {
-	            $domain = $home_url;
-	        }
-	        echo '<h4>' . esc_html__( 'Discord Getting Started Steps', 'ventraconnect-social-login' ) . '</h4>';
-	        echo '<ol class="wsc-steps">';
-	        echo '<li>' . esc_html__( 'To enable Discord Login in VentraConnect Social Login, you need to create a Discord app first.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li><a target="_blank" rel="noopener" href="https://discord.com/developers/applications">https://discord.com/developers/applications</a> ' . esc_html__( 'and sign in with your Discord account.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Click New Application.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Enter your App Name, then click Create.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( '(Optional) Upload an App Icon and add your Terms of Service URL and Privacy Policy URL.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'From the left sidebar, click OAuth2 under Settings.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'In the Redirects field, paste the redirect URL shown at the end of these steps.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Click Save Changes.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Copy your Client ID and Client Secret from the same page — you’ll need these for VentraConnect.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'In your WordPress dashboard, open VentraConnect → Providers → Discord.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Paste your Client ID and Client Secret, then click Save.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Click Verify Settings to test your connection.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Once verified, users can log in or register on your site using their Discord account.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '</ol>';
-	        echo '<p class="description wsc-small">' . esc_html__( 'Redirect URI', 'ventraconnect-social-login' ) . ':</p>';
-	        echo '<div class="wsc-row"><code id="' . esc_attr( $rid ) . '">' . esc_html( $redirect ) . '</code> <button type="button" class="button wsc-copy" data-copy="#' . esc_attr( $rid ) . '" data-label="' . esc_attr__( 'Copy', 'ventraconnect-social-login' ) . '" data-copied-label="' . esc_attr__( 'Copied', 'ventraconnect-social-login' ) . '">' . esc_html__( 'Copy', 'ventraconnect-social-login' ) . '</button></div>';
-	    } elseif ( 'spotify' === $slug ) {
-	        $home_url = home_url();
-	        $parts = wp_parse_url( $home_url );
-	        $domain = '';
-	        if ( !empty($parts['scheme']) && !empty($parts['host']) ) {
-	            $domain = $parts['scheme'] . '://' . $parts['host'];
-	            if ( !empty($parts['port']) ) {
-	                $domain .= ':' . $parts['port'];
-	            }
-	        } else {
-	            $domain = $home_url;
-	        }
-	        echo '<h4>' . esc_html__( 'Spotify Getting Started Steps', 'ventraconnect-social-login' ) . '</h4>';
-	        echo '<ol class="wsc-steps">';
-	        echo '<li>Go to the <a target="_blank" rel="noopener" href="https://developer.spotify.com/dashboard">Spotify Developer Dashboard</a> and sign in with your Spotify account.</li>';
-	        echo '<li>Click the purple <strong>Create App</strong> button.</li>';
-	        echo '<li>Enter your App Name and App Description — these appear to users on the authorization screen.</li>';
-	        echo '<li>In the Website field, enter your website’s homepage URL: <a href="' . esc_url( $domain ) . '" target="_blank" rel="noopener">' . esc_html( $domain ) . '</a></li>';
-	        echo '<li>In the Redirect URI field, paste the redirect URL shown at the end of these steps.</li>';
-	        echo '<li>Under <strong>Which API/SDKs are you planning to use?</strong>, select <strong>Web API</strong>.</li>';
-	        echo '<li>Read and agree to the Developer Terms of Service, then click <strong>Save</strong>.</li>';
-	        echo '<li>You’ll be redirected to your app overview page. Click <strong>Settings</strong>.</li>';
-	        echo '<li>Copy your <strong>Client ID</strong> and click <strong>View client secret</strong> to reveal and copy your <strong>Client Secret</strong>.</li>';
-	        echo '<li>Go to your WordPress dashboard and open <strong>VentraConnect → Providers → Spotify</strong>.</li>';
-	        echo '<li>Paste your Client ID and Client Secret, then click <strong>Save</strong>.</li>';
-	        echo '<li>Click <strong>Verify Settings</strong> to test your connection.</li>';
-	        echo '<li><em>(Optional)</em> Your app starts in Development Mode, which allows up to 25 Spotify accounts for testing.<br>To make it public, go to <strong>Extension Requests → Start</strong> in the Spotify Developer Dashboard and request <strong>Extended Quota Mode</strong>.<br>Once approved, anyone with a Spotify account can log in using your app.</li>';
-	        echo '<li>Once verified, users can log in or register on your site using their Spotify account.</li>';
-	        echo '</ol>';
-	        echo '<p class="description wsc-small">' . esc_html__( 'Redirect URI', 'ventraconnect-social-login' ) . ':</p>';
-	        echo '<div class="wsc-row"><code id="' . esc_attr( $rid ) . '">' . esc_html( $redirect ) . '</code> <button type="button" class="button wsc-copy" data-copy="#' . esc_attr( $rid ) . '" data-label="' . esc_attr__( 'Copy', 'ventraconnect-social-login' ) . '" data-copied-label="' . esc_attr__( 'Copied', 'ventraconnect-social-login' ) . '">' . esc_html__( 'Copy', 'ventraconnect-social-login' ) . '</button></div>';
-	    } elseif ( 'tiktok' === $slug ) {
-	        $home_url = home_url();
-	        $parts = wp_parse_url( $home_url );
-	        $domain = '';
-	        if ( !empty($parts['scheme']) && !empty($parts['host']) ) {
-	            $domain = $parts['scheme'] . '://' . $parts['host'];
-	            if ( !empty($parts['port']) ) {
-	                $domain .= ':' . $parts['port'];
-	            }
-	        } else {
-	            $domain = $home_url;
-	        }
-	        echo '<h4>' . esc_html__( 'TikTok for Developers Steps', 'ventraconnect-social-login' ) . '</h4>';
-	        echo '<ol class="wsc-steps">';
-	        echo '<li><a target="_blank" rel="noopener" href="https://developers.tiktok.com/portal/">Go to the TikTok Developer Portal</a> and sign in with your TikTok account.</li>';
-	        echo '<li>Click Developer Portal → Manage apps on the top right.</li>';
-	        echo '<li>Click the red Connect an app button.</li>';
-	        echo '<li>In the popup, select An individual developer (myself), enter your App Name, and click Confirm.</li>';
-	        echo '<li>Create and test your app in Sandbox Mode first. TikTok requires a short demo of the login process for app approval. Once verified, switch your app to Production Mode.</li>';
-	        echo '<li>In Basic Information, upload your App Icon, confirm your App Name, choose a Category, and add a short Description.</li>';
-	        echo '<li>Add your Terms of Service URL and Privacy Policy URL, then click Verify URL properties to confirm ownership.</li>';
-	        echo '<li>Under Platforms, enable Web, and in the Web Redirect URL field, copy and paste the redirect URL shown at the end of these steps (This is required for TikTok to send users back after login.)<br><strong>Domain:</strong> <a href="' . esc_url( $domain ) . '" target="_blank" rel="noopener">' . esc_html( $domain ) . '</a></li>';
-	        echo '<li>Click Verify URL properties again for the redirect URL, then click Save.</li>';
-	        echo '<li>Click + Add products, choose Login Kit, and press Done.</li>';
-	        echo '<li>Go to Login Kit → Web and make sure the same Redirect URL is listed there.</li>';
-	        echo '<li>In App Review, describe how TikTok login will be used for your site (e.g., “We use TikTok Login to let users register or sign in easily”).</li>';
-	        echo '<li>Click Save, then click Submit for review in the top-right corner.</li>';
-	        echo '<li>After approval (can take a few days), your app will show Live status.</li>';
-	        echo '<li>In your app dashboard, click the eye icon next to Client Key and Client Secret to reveal them.</li>';
-	        echo '<li>In WordPress, go to VentraConnect → Providers → TikTok, paste your Client Key and Client Secret, then click Save.</li>';
-	        echo '<li>Click Verify to test your connection.</li>';
-	        echo '<li>Once verified, users can log in or register on your site using their TikTok account.</li>';
-	        echo '</ol>';
-	        echo '<p class="description wsc-small">' . esc_html__( 'Redirect URI', 'ventraconnect-social-login' ) . ':</p>';
-	        echo '<div class="wsc-row"><code id="' . esc_attr( $rid ) . '">' . esc_html( $redirect ) . '</code> <button type="button" class="button wsc-copy" data-copy="#' . esc_attr( $rid ) . '" data-label="' . esc_attr__( 'Copy', 'ventraconnect-social-login' ) . '" data-copied-label="' . esc_attr__( 'Copied', 'ventraconnect-social-login' ) . '">' . esc_html__( 'Copy', 'ventraconnect-social-login' ) . '</button></div>';
-	    } elseif ( 'github' === $slug ) {
-	        $home_url = home_url();
-	        $parts = wp_parse_url( $home_url );
-	        $domain = '';
-	        if ( !empty($parts['scheme']) && !empty($parts['host']) ) {
-	            $domain = $parts['scheme'] . '://' . $parts['host'];
-	            if ( !empty($parts['port']) ) {
-	                $domain .= ':' . $parts['port'];
-	            }
-	        } else {
-	            $domain = $home_url;
-	        }
-	        echo '<h4>' . esc_html__( 'GitHub Getting Started Steps', 'ventraconnect-social-login' ) . '</h4>';
-	        echo '<ol class="wsc-steps">';
-	        echo '<li>' . esc_html__( 'To enable GitHub Login in VentraConnect Social Login, you need to create a GitHub app first.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li><a target="_blank" rel="noopener" href="https://github.com/settings/developers">https://github.com/settings/developers</a> ' . esc_html__( 'and sign in with your GitHub account.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Make sure the OAuth Apps tab is selected.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Click Register a new application.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'In the Application name field, enter a name for your app (this will be shown to users during login).', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . sprintf(
-	            /* translators: 1: Link to the homepage URL. */
-	            esc_html__( 'In the Homepage URL field, enter your website’s main URL: %1$s.', 'ventraconnect-social-login' ),
-	            '<a href="' . esc_url( $domain ) . '" target="_blank" rel="noopener">' . esc_html( $domain ) . '</a>'
-	        ) . '</li>';
-	        echo '<li>' . esc_html__( 'In the Description field, briefly describe what your app does (e.g., “Allows users to log in using their GitHub account”).', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'In the Authorization callback URL field, paste the redirect URL shown at the bottom of these steps.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Click Register application.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'On the next page, copy your Client ID and Client Secret (click Generate a new client secret if you don’t see one).', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Go to your WordPress dashboard and open VentraConnect → Providers → GitHub.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Paste your Client ID and Client Secret, then click Save.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Click Verify to test your connection.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Once verified, users can log in or register on your site using their GitHub account.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '</ol>';
-	        echo '<p class="description wsc-small">' . esc_html__( 'Redirect URI', 'ventraconnect-social-login' ) . ':</p>';
-	        echo '<div class="wsc-row"><code id="' . esc_attr( $rid ) . '">' . esc_html( $redirect ) . '</code> <button type="button" class="button wsc-copy" data-copy="#' . esc_attr( $rid ) . '" data-label="' . esc_attr__( 'Copy', 'ventraconnect-social-login' ) . '" data-copied-label="' . esc_attr__( 'Copied', 'ventraconnect-social-login' ) . '">' . esc_html__( 'Copy', 'ventraconnect-social-login' ) . '</button></div>';
-	    } else {
-	        echo '<ol class="wsc-steps">';
-	        echo '<li>' . esc_html__( 'Create an app on the provider dashboard.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Add the Redirect URI below to allowed/callback URLs.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '<li>' . esc_html__( 'Copy Client ID and Secret into the Credentials section.', 'ventraconnect-social-login' ) . '</li>';
-	        echo '</ol>';
-	        echo '<p class="description wsc-small">' . esc_html__( 'Redirect URI', 'ventraconnect-social-login' ) . ':</p>';
-	        echo '<div class="wsc-row"><code id="' . esc_attr( $rid ) . '">' . esc_html( $redirect ) . '</code> <button type="button" class="button wsc-copy" data-copy="#' . esc_attr( $rid ) . '" data-label="' . esc_attr__( 'Copy', 'ventraconnect-social-login' ) . '" data-copied-label="' . esc_attr__( 'Copied', 'ventraconnect-social-login' ) . '">' . esc_html__( 'Copy', 'ventraconnect-social-login' ) . '</button></div>';
-	    }
-	    echo '</div>'; // .wsc-help
-	    echo '</div>'; // card
+    $settings          = (array) ( $state['settings'] ?? [] );
+    $creds             = (array) ( $state['creds'] ?? [] );
+    $label             = isset( $state['label'] ) ? (string) $state['label'] : ucfirst( $slug );
+    $redirect          = isset( $state['redirect'] ) ? (string) $state['redirect'] : '';
+    $rid               = isset( $state['redirect_id'] ) ? (string) $state['redirect_id'] : ( 'wsc-redirect-' . sanitize_html_class( $slug ) );
+    $enabled_providers = (array) ( $state['enabled'] ?? ( $settings['providers'] ?? [] ) );
+    $admin_email       = isset( $state['admin_email'] ) ? (string) $state['admin_email'] : '';
+    $test_url          = isset( $state['verify_url'] ) ? (string) $state['verify_url'] : '';
+    $diag_nonce        = isset( $state['diag_nonce'] ) ? (string) $state['diag_nonce'] : '';
+    $diag_url          = isset( $state['diag_url'] ) ? (string) $state['diag_url'] : '';
+    $upsell_copy       = (array) ( $state['upsell_copy'] ?? [] );
+    $pro               = (bool) call_user_func( $isPro );
+    $diag_url_attr     = esc_url( $diag_url );
+    $is_passwordless   = in_array( $slug, [ 'magic_link', 'otp_email' ], true );
 
-	    // Credentials card (no Save button here; pane adds one at the bottom)
-	    echo '<div class="wsc-card" style="margin-top:12px;">';
-	    echo '<h3>' . esc_html__( 'Credentials', 'ventraconnect-social-login' ) . '</h3>';
-	    echo '<table class="form-table" role="presentation">';
-	    // Active toggle first
-	    $is_checked = in_array( $slug, $enabled_providers, true );
-	    echo '<tr><th scope="row">' . esc_html__( 'Active', 'ventraconnect-social-login' ) . '</th><td><label class="wsc-switch"><input type="checkbox" class="wsc-switch-input" name="ventraconnect_sl_settings[providers][]" value="' . esc_attr( $slug ) . '" ' . checked( $is_checked, true, false ) . '><span class="wsc-switch-ui" aria-hidden="true"></span><span class="screen-reader-text">' . esc_html__( 'Enable provider', 'ventraconnect-social-login' ) . '</span></label></td></tr>';
-	    $id_label  = ( 'facebook' === $slug ) ? __( 'App ID', 'ventraconnect-social-login' ) : __( 'Client ID', 'ventraconnect-social-login' );
-	    $sec_label = ( 'facebook' === $slug ) ? __( 'App Secret', 'ventraconnect-social-login' ) : __( 'Client Secret', 'ventraconnect-social-login' );
-	    $cid = $creds[ $slug ]['client_id'] ?? '';
-	    $cs  = $creds[ $slug ]['client_secret'] ?? '';
-	    echo '<tr><th scope="row">' . esc_html( $label . ' ' . $id_label ) . '</th><td><input type="text" class="regular-text" name="ventraconnect_sl_settings[provider_creds][' . esc_attr( $slug ) . '][client_id]" value="' . esc_attr( $cid ) . '"></td></tr>';
-	    $secret_help = '';
-	    $secret_placeholder = '';
-	    if ( 'microsoft' === $slug ) {
-	        $secret_placeholder = esc_attr__( 'Paste the Client Secret value (not the Secret ID)', 'ventraconnect-social-login' );
-	        $secret_help = esc_html__( 'In Azure → Certificates & secrets copy the Client Secret value shown when you create it. The shorter Secret ID will not authenticate.', 'ventraconnect-social-login' );
-	    }
-		echo '<tr><th scope="row">' . esc_html( $label . ' ' . $sec_label ) . '</th><td><input type="text" class="regular-text" name="ventraconnect_sl_settings[provider_creds][' . esc_attr( $slug ) . '][client_secret]" value="' . esc_attr( $cs ) . '"' . ( $secret_placeholder ? ' placeholder="' . esc_attr( $secret_placeholder ) . '"' : '' ) . '>';
-		if ( $secret_help ) {
-			echo '<p class="description wsc-small">' . wp_kses_post( $secret_help ) . '</p>';
-	    }
-	    echo '</td></tr>';
-	    echo '</table>';
-		// Button Style section (per provider)
-	    // Profile Sync section
-	    include VENTRACONNECT_SL_PLUGIN_DIR . 'includes/admin/views/providers/partials/section-profile-sync.php';
-	    echo '<p style="margin-top:8px;">';
-	    echo '<button type="submit" class="button button-primary wsc-save-provider" data-provider="' . esc_attr( $slug ) . '">' . esc_html__( 'Save', 'ventraconnect-social-login' ) . '</button>';
-	    echo '</p>';
-	    echo '</div>';
+    if ( ! $preview_only ) {
+        $pro_class = $pro ? 'vcsl-pro-active' : 'vcsl-free';
+        echo '<script>document.documentElement.classList.add(' . wp_json_encode( $pro_class ) . ');</script>';
+    }
 
-	    // Verification card
-	    echo '<div class="wsc-card" style="margin-top:12px;">';
-	    echo '<h3>' . esc_html__( 'Verification', 'ventraconnect-social-login' ) . '</h3>';
-	    echo '<p class="wsc-muted">' . esc_html__( 'Open the provider login to verify your credentials or run quick diagnostics.', 'ventraconnect-social-login' ) . '</p>';
-	    echo '<p>';
-	    if ( $test_url ) {
-	        echo '<a class="button button-primary" href="' . esc_url( $test_url ) . '" target="_blank" rel="noopener">' . esc_html__( 'Verify Settings', 'ventraconnect-social-login' ) . '</a> ';
-	    } else {
-	        echo '<button type="button" class="button" disabled>' . esc_html__( 'Verify Settings', 'ventraconnect-social-login' ) . '</button> ';
-	        echo '<span class="description wsc-small">' . esc_html__( 'Enter Client ID and Secret above to enable testing.', 'ventraconnect-social-login' ) . '</span> ';
-	    }
-	    echo '<button type="button" class="button wsc-run-diag" data-provider="' . esc_attr( $slug ) . '" data-nonce="' . esc_attr( $diag_nonce ) . '" data-url="' . esc_attr( $diag_url_attr ) . '">' . esc_html__( 'Run Diagnostics', 'ventraconnect-social-login' ) . '</button>';
-	    echo '</p>';
-	    echo '<div class="wsc-diag-results" aria-live="polite" style="display:none; margin-top:10px;"><pre class="wsc-diag-pre" style="background:#fff;border:1px solid #ccd0d4;padding:12px;line-height:1.5;white-space:pre-wrap;"></pre></div>';
-	    echo '<p class="description wsc-small">' . esc_html__( 'Tip: Your site should use HTTPS for best compatibility with OAuth providers.', 'ventraconnect-social-login' ) . '</p>';
-	    echo '</div>';
+    // Magic Link / OTP keep their dedicated config card and email/test UI.
+    if ( in_array( $slug, [ 'magic_link', 'otp_email' ], true ) ) {
+        $disabled     = $pro ? '' : 'disabled';
+        $settings_all = $settings;
+        $conf         = (array) ( $settings_all[ $slug ] ?? [] );
+
+        if ( ! $pro && ! empty( $upsell_copy ) ) {
+            $this->render_provider_upsell_card( $upsell_copy );
+        }
+
+        echo '<div class="wsc-card" style="margin-top:12px;">';
+        echo '<h3>' . esc_html__( 'Settings', 'ventraconnect-social-login' ) . ( $pro ? '' : ' <span class="wsc-badge">Pro</span>' ) . '</h3>';
+        echo '<table class="form-table" role="presentation">';
+
+        // Active toggle
+        $is_checked = in_array( $slug, $enabled_providers, true );
+        echo '<tr><th scope="row">' . esc_html__( 'Active', 'ventraconnect-social-login' ) . '</th><td><label class="wsc-switch"><input type="checkbox" class="wsc-switch-input" name="ventraconnect_sl_settings[providers][]" value="' . esc_attr( $slug ) . '" ' . ( $pro ? checked( $is_checked, true, false ) : 'disabled' ) . '><span class="wsc-switch-ui" aria-hidden="true"></span><span class="screen-reader-text">' . esc_html__( 'Enable provider', 'ventraconnect-social-login' ) . '</span></label></td></tr>';
+
+        if ( 'magic_link' === $slug ) {
+            // === MAGIC LINK FIELDS (unchanged) ===
+            $ml_registration_mode = isset( $conf['registration_mode'] ) ? (string) $conf['registration_mode'] : 'login_and_register';
+            if ( ! in_array( $ml_registration_mode, [ 'login_and_register', 'login_only' ], true ) ) {
+                $ml_registration_mode = 'login_and_register';
+            }
+
+            $redirect_options = [
+                'same_page' => __( 'Return to requested page (default)', 'ventraconnect-social-login' ),
+                'referer'   => __( 'Go back to previous page (referer)', 'ventraconnect-social-login' ),
+                'home'      => __( 'Send to homepage', 'ventraconnect-social-login' ),
+                'custom'    => __( 'Send to custom URL', 'ventraconnect-social-login' ),
+            ];
+
+            $ml_override = ! empty( $conf['redirect_override'] );
+            $ml_mode     = $conf['redirect_mode'] ?? 'same_page';
+            $ml_url      = (string) ( $conf['redirect_url'] ?? '' );
+
+            echo '<tr><th scope="row">' . esc_html__( 'Expiry (minutes)', 'ventraconnect-social-login' ) . '</th><td><input type="number" min="1" class="wsc-admin wsc-number-text" name="ventraconnect_sl_settings[magic_link][expiry]" value="' . esc_attr( (int) ( $conf['expiry'] ?? 10 ) ) . '"';
+            if ( ! empty( $disabled ) ) { echo ' ' . esc_attr( 'disabled' ); }
+            echo '></td></tr>';
+
+            echo '<tr><th scope="row">' . esc_html__( 'Single-use', 'ventraconnect-social-login' ) . '</th><td><label class="wsc-admin wsc-checkbox-inline"><input type="checkbox" name="ventraconnect_sl_settings[magic_link][single_use]" value="1" ' . ( ! empty( $conf['single_use'] ) ? 'checked' : '' );
+            if ( ! empty( $disabled ) ) { echo ' ' . esc_attr( 'disabled' ); }
+            echo '> ' . esc_html__( 'Invalidate after first use', 'ventraconnect-social-login' ) . '</label></td></tr>';
+
+            echo '<tr><th scope="row">' . esc_html__( 'Restrict Login from Same IP', 'ventraconnect-social-login' ) . '</th><td><label class="wsc-admin wsc-checkbox-inline"><input type="checkbox" name="ventraconnect_sl_settings[magic_link][require_same_ip]" value="1" ' . ( ! empty( $conf['require_same_ip'] ) ? 'checked' : '' );
+            if ( ! empty( $disabled ) ) { echo ' ' . esc_attr( 'disabled' ); }
+            echo '> ' . esc_html__( 'Require the same IP that requested the magic link to consume it', 'ventraconnect-social-login' ) . '</label></td></tr>';
+
+            echo '<tr><th scope="row">' . esc_html__( 'Resend throttle (sec)', 'ventraconnect-social-login' ) . '</th><td><input type="number" min="0" class="wsc-admin wsc-number-text" name="ventraconnect_sl_settings[magic_link][resend_throttle]" value="' . esc_attr( (int) ( $conf['resend_throttle'] ?? 60 ) ) . '"';
+            if ( ! empty( $disabled ) ) { echo ' ' . esc_attr( 'disabled' ); }
+            echo '><p class="description wsc-small" style="margin-top:6px;">' . esc_html__( 'By default, redirects follow your global settings (General, WooCommerce, Comments). Use the override below to customize this provider.', 'ventraconnect-social-login' ) . '</p></td></tr>';
+
+            echo '<tr><th scope="row">' . esc_html__( 'Registration mode', 'ventraconnect-social-login' ) . '</th><td><fieldset>';
+            echo '<label class="wsc-admin wsc-radio-simple"><input type="radio"  name="ventraconnect_sl_settings[magic_link][registration_mode]" value="login_and_register" ' . checked( $ml_registration_mode, 'login_and_register', false ) . ( ! empty( $disabled ) ? ' disabled' : '' ) . '> ' . esc_html__( 'Login & Register (default)', 'ventraconnect-social-login' ) . '</label><br>';
+            echo '<label class="wsc-admin wsc-radio-simple"><input type="radio"  name="ventraconnect_sl_settings[magic_link][registration_mode]" value="login_only" ' . checked( $ml_registration_mode, 'login_only', false ) . ( ! empty( $disabled ) ? ' disabled' : '' ) . '> ' . esc_html__( 'Login only (existing users)', 'ventraconnect-social-login' ) . '</label>';
+            echo '</fieldset></td></tr>';
+
+            $ml_or = isset( $conf['or_separator'] ) ? (string) $conf['or_separator'] : 'none';
+            if ( ! in_array( $ml_or, [ 'none', 'above', 'below', 'both' ], true ) ) {
+                $ml_or = 'none';
+            }
+            echo '<tr><th scope="row">' . esc_html__( 'OR separator', 'ventraconnect-social-login' ) . '</th><td>';
+            echo '<select name="ventraconnect_sl_settings[magic_link][or_separator]" class="wsc-select" ' . ( ! empty( $disabled ) ? 'disabled' : '' ) . '>';
+            echo '<option value="none"' . selected( $ml_or, 'none', false ) . '>' . esc_html__( 'None', 'ventraconnect-social-login' ) . '</option>';
+            echo '<option value="above"' . selected( $ml_or, 'above', false ) . '>' . esc_html__( 'Above button', 'ventraconnect-social-login' ) . '</option>';
+            echo '<option value="below"' . selected( $ml_or, 'below', false ) . '>' . esc_html__( 'Below button', 'ventraconnect-social-login' ) . '</option>';
+            echo '<option value="both"' . selected( $ml_or, 'both', false ) . '>' . esc_html__( 'Above and below', 'ventraconnect-social-login' ) . '</option>';
+            echo '</select>';
+            echo '</td></tr>';
+
+            ob_start();
+            ?>
+            <tr>
+                <th scope="row"><?php echo esc_html__( 'Redirect override', 'ventraconnect-social-login' ); ?></th>
+                <td>
+                    <label class="wsc-switch" style="margin-bottom:8px;">
+                        <input type="hidden" name="ventraconnect_sl_settings[magic_link][redirect_override]" value="0">
+                        <input type="checkbox" class="wsc-switch-input" name="ventraconnect_sl_settings[magic_link][redirect_override]" value="1" <?php checked( $ml_override ); ?><?php echo $disabled ? ' disabled' : ''; ?>>
+                        <span class="wsc-switch-ui" aria-hidden="true"></span>
+                        <span class="screen-reader-text"><?php echo esc_html__( 'Enable redirect override', 'ventraconnect-social-login' ); ?></span>
+                    </label>
+                    <div class="description wsc-small" style="margin-bottom:8px;"><?php echo esc_html__( 'When enabled, Magic Link logins bypass global and WooCommerce rules and use the options below.', 'ventraconnect-social-login' ); ?></div>
+                    <fieldset style="margin:0 0 8px 0;">
+                        <?php foreach ( $redirect_options as $mode_val => $mode_label ) : ?>
+                            <label class="wsc-admin wsc-radio-simple" style="display:block;margin:4px 0;">
+                                <input type="radio"  name="ventraconnect_sl_settings[magic_link][redirect_mode]" value="<?php echo esc_attr( $mode_val ); ?>" <?php checked( $ml_mode, $mode_val ); ?><?php echo $disabled ? ' disabled' : ''; ?>>
+                                <?php echo esc_html( $mode_label ); ?>
+                            </label>
+                        <?php endforeach; ?>
+                    </fieldset>
+                    <div style="margin-top:6px; width:500px;">
+                        <label><?php echo esc_html__( 'Custom URL', 'ventraconnect-social-login' ); ?>
+                            <input type="url" class="wsc-admin wsc-input" name="ventraconnect_sl_settings[magic_link][redirect_url]" value="<?php echo esc_attr( $ml_url ); ?>" placeholder="<?php echo esc_attr( home_url( '/' ) ); ?>" <?php echo $disabled ? 'disabled' : ''; ?>>
+                        </label>
+                        <p class="description wsc-small" style="margin-top:4px;"><?php echo esc_html__( 'Only used when "Send to custom URL" is selected.', 'ventraconnect-social-login' ); ?></p>
+                    </div>
+                </td>
+            </tr>
+            <?php
+            $allowed_admin_html = [
+                'tr'       => [ 'class' => true, 'style' => true ],
+                'th'       => [ 'scope' => true, 'class' => true, 'style' => true ],
+                'td'       => [ 'class' => true, 'style' => true, 'colspan' => true ],
+                'label'    => [ 'for' => true, 'class' => true, 'style' => true ],
+                'input'    => [ 'type' => true, 'name' => true, 'value' => true, 'class' => true, 'id' => true, 'checked' => true, 'disabled' => true, 'placeholder' => true, 'min' => true, 'max' => true ],
+                'span'     => [ 'class' => true, 'aria-hidden' => true ],
+                'div'      => [ 'class' => true, 'style' => true ],
+                'fieldset' => [ 'class' => true, 'style' => true ],
+                'p'        => [ 'class' => true, 'style' => true ],
+            ];
+            echo wp_kses( (string) ob_get_clean(), $allowed_admin_html );
+
+            echo '<tr><th scope="row">' . esc_html__( 'Email sender', 'ventraconnect-social-login' ) . '</th><td><input type="text" class="wsc-admin wsc-input" style="width:500px;" name="ventraconnect_sl_settings[magic_link][email_sender]" value="' . esc_attr( (string) ( $conf['email_sender'] ?? '' ) ) . '" placeholder="' . esc_attr__( 'e.g. Example Store Login', 'ventraconnect-social-login' ) . '"';
+            if ( ! empty( $disabled ) ) { echo ' ' . esc_attr( 'disabled' ); }
+            echo '><p class="description wsc-small">' . esc_html__( 'Optional. Overrides the "From" name for emails sent by this provider. Leave blank to use the site default.', 'ventraconnect-social-login' ) . '</p></td></tr>';
+
+            $magic_subject_default = (string) ( $conf['email_subject'] ?? '' );
+            if ( '' === $magic_subject_default ) {
+                $magic_subject_default = __( 'Your secure sign-in link for {site_name}', 'ventraconnect-social-login' );
+            }
+
+            echo '<tr><th scope="row">' . esc_html__( 'Email subject', 'ventraconnect-social-login' ) . '</th><td><input type="text" class="wsc-admin wsc-input" style="width:500px;" name="ventraconnect_sl_settings[magic_link][email_subject]" value="' . esc_attr( $magic_subject_default ) . '"';
+            if ( ! empty( $disabled ) ) { echo ' ' . esc_attr( 'disabled' ); }
+            echo '><p class="description wsc-small">' . esc_html__( 'Tags: {magic_link}, {site_name}, {user_email}', 'ventraconnect-social-login' ) . '</p></td></tr>';
+
+            $magic_body_default = (string) ( $conf['email_body'] ?? '' );
+            if ( '' === $magic_body_default ) {
+                $magic_body_default = __( "Hi,\n\nUse this secure link to sign in to {site_name}:\n\n{magic_link}\n\nThis link expires in {expires_in} minutes.\nIf you didn’t request this email, you can safely ignore it.\n\nThanks,\n{site_name}\n", 'ventraconnect-social-login' );
+            }
+            echo '<tr><th scope="row">' . esc_html__( 'Email body', 'ventraconnect-social-login' ) . '</th><td><textarea class="wsc-admin wsc-textarea" rows="5" name="ventraconnect_sl_settings[magic_link][email_body]"';
+            if ( ! empty( $disabled ) ) { echo ' ' . esc_attr( 'disabled' ); }
+            echo '>' . esc_textarea( $magic_body_default ) . '</textarea><p class="description wsc-small">' . esc_html__( 'Tags: {magic_link}, {site_name}, {user_email}', 'ventraconnect-social-login' ) . '</p></td></tr>';
+
+        } else {
+            // === OTP EMAIL FIELDS (unchanged) ===
+            $otp_registration_mode = isset( $conf['registration_mode'] ) ? (string) $conf['registration_mode'] : 'login_and_register';
+            if ( ! in_array( $otp_registration_mode, [ 'login_and_register', 'login_only' ], true ) ) {
+                $otp_registration_mode = 'login_and_register';
+            }
+
+            $redirect_options = [
+                'same_page' => __( 'Return to requested page (default)', 'ventraconnect-social-login' ),
+                'referer'   => __( 'Go back to previous page (referer)', 'ventraconnect-social-login' ),
+                'home'      => __( 'Send to homepage', 'ventraconnect-social-login' ),
+                'custom'    => __( 'Send to custom URL', 'ventraconnect-social-login' ),
+            ];
+
+            $otp_override = ! empty( $conf['redirect_override'] );
+            $otp_mode     = $conf['redirect_mode'] ?? 'same_page';
+            $otp_url      = (string) ( $conf['redirect_url'] ?? '' );
+
+            echo '<tr><th scope="row">' . esc_html__( 'Code length (4-8)', 'ventraconnect-social-login' ) . '</th><td><input type="number" min="4" max="8" class="wsc-admin wsc-number-text" name="ventraconnect_sl_settings[otp_email][code_length]" value="' . esc_attr( (int) ( $conf['code_length'] ?? 6 ) ) . '"';
+            if ( ! empty( $disabled ) ) { echo ' ' . esc_attr( 'disabled' ); }
+            echo '></td></tr>';
+
+            echo '<tr><th scope="row">' . esc_html__( 'Expiry (minutes)', 'ventraconnect-social-login' ) . '</th><td><input type="number" min="1" class="wsc-admin wsc-number-text" name="ventraconnect_sl_settings[otp_email][expiry]" value="' . esc_attr( (int) ( $conf['expiry'] ?? 10 ) ) . '"';
+            if ( ! empty( $disabled ) ) { echo ' ' . esc_attr( 'disabled' ); }
+            echo '></td></tr>';
+
+            echo '<tr><th scope="row">' . esc_html__( 'Resend throttle (sec)', 'ventraconnect-social-login' ) . '</th><td><input type="number" min="0" class="wsc-admin wsc-number-text" name="ventraconnect_sl_settings[otp_email][resend_throttle]" value="' . esc_attr( (int) ( $conf['resend_throttle'] ?? 60 ) ) . '"';
+            if ( ! empty( $disabled ) ) { echo ' ' . esc_attr( 'disabled' ); }
+            echo '><p class="description wsc-small" style="margin-top:6px;">' . esc_html__( 'By default, redirects follow your global settings (General, WooCommerce, Comments). Use the override below to customize this provider.', 'ventraconnect-social-login' ) . '</p></td></tr>';
+
+            echo '<tr><th scope="row">' . esc_html__( 'Registration mode', 'ventraconnect-social-login' ) . '</th><td><fieldset>';
+            echo '<label class="wsc-admin wsc-radio-simple"><input type="radio" name="ventraconnect_sl_settings[otp_email][registration_mode]" value="login_and_register" ' . checked( $otp_registration_mode, 'login_and_register', false ) . ( ! empty( $disabled ) ? ' disabled' : '' ) . '> ' . esc_html__( 'Login & Register (default)', 'ventraconnect-social-login' ) . '</label><br>';
+            echo '<label class="wsc-admin wsc-radio-simple"><input type="radio" name="ventraconnect_sl_settings[otp_email][registration_mode]" value="login_only" ' . checked( $otp_registration_mode, 'login_only', false ) . ( ! empty( $disabled ) ? ' disabled' : '' ) . '> ' . esc_html__( 'Login only (existing users)', 'ventraconnect-social-login' ) . '</label>';
+            echo '</fieldset></td></tr>';
+
+            ob_start();
+            ?>
+            <tr>
+                <th scope="row"><?php echo esc_html__( 'Redirect override', 'ventraconnect-social-login' ); ?></th>
+                <td>
+                    <label class="wsc-switch" style="margin-bottom:8px;">
+                        <input type="hidden" name="ventraconnect_sl_settings[otp_email][redirect_override]" value="0">
+                        <input type="checkbox" class="wsc-switch-input" name="ventraconnect_sl_settings[otp_email][redirect_override]" value="1" <?php checked( $otp_override ); ?><?php echo $disabled ? ' disabled' : ''; ?>>
+                        <span class="wsc-switch-ui" aria-hidden="true"></span>
+                        <span class="screen-reader-text"><?php echo esc_html__( 'Enable redirect override', 'ventraconnect-social-login' ); ?></span>
+                    </label>
+                    <div class="description wsc-small" style="margin-bottom:8px;"><?php echo esc_html__( 'When enabled, OTP logins bypass global and WooCommerce rules and use the options below.', 'ventraconnect-social-login' ); ?></div>
+                    <fieldset style="margin:0 0 8px 0;">
+                        <?php foreach ( $redirect_options as $mode_val => $mode_label ) : ?>
+                            <label class="wsc-admin wsc-radio-simple" style="display:block;margin:4px 0;">
+                                <input type="radio" name="ventraconnect_sl_settings[otp_email][redirect_mode]" value="<?php echo esc_attr( $mode_val ); ?>" <?php checked( $otp_mode, $mode_val ); ?><?php echo $disabled ? ' disabled' : ''; ?>>
+                                <?php echo esc_html( $mode_label ); ?>
+                            </label>
+                        <?php endforeach; ?>
+                    </fieldset>
+                    <div style="margin-top:6px; width:500px;">
+                        <label><?php echo esc_html__( 'Custom URL', 'ventraconnect-social-login' ); ?>
+                            <input class="wsc-input" style="width:500px;" type="url" class="regular-text" name="ventraconnect_sl_settings[otp_email][redirect_url]" value="<?php echo esc_attr( $otp_url ); ?>" placeholder="<?php echo esc_attr( home_url( '/' ) ); ?>" <?php echo $disabled ? 'disabled' : ''; ?>>
+                        </label>
+                        <p class="description wsc-small" style="margin-top:4px;"><?php echo esc_html__( 'Only used when "Send to custom URL" is selected.', 'ventraconnect-social-login' ) . '</p>'; ?>
+                    </div>
+                </td>
+            </tr>
+            <?php
+            $allowed_admin_html = [
+                'tr'       => [ 'class' => true, 'style' => true ],
+                'th'       => [ 'scope' => true, 'class' => true, 'style' => true ],
+                'td'       => [ 'class' => true, 'style' => true, 'colspan' => true ],
+                'label'    => [ 'for' => true, 'class' => true, 'style' => true ],
+                'input'    => [ 'type' => true, 'name' => true, 'value' => true, 'class' => true, 'id' => true, 'checked' => true, 'disabled' => true, 'placeholder' => true, 'min' => true, 'max' => true ],
+                'span'     => [ 'class' => true, 'aria-hidden' => true ],
+                'div'      => [ 'class' => true, 'style' => true ],
+                'fieldset' => [ 'class' => true, 'style' => true ],
+                'p'        => [ 'class' => true, 'style' => true ],
+            ];
+            echo wp_kses( (string) ob_get_clean(), $allowed_admin_html );
+
+            echo '<tr><th scope="row">' . esc_html__( 'Email sender', 'ventraconnect-social-login' ) . '</th><td><input type="text" class="wsc-input" style="width:500px;" name="ventraconnect_sl_settings[otp_email][email_sender]" value="' . esc_attr( (string) ( $conf['email_sender'] ?? '' ) ) . '" placeholder="' . esc_attr__( 'e.g. Example Store Login', 'ventraconnect-social-login' ) . '"';
+            if ( ! empty( $disabled ) ) { echo ' ' . esc_attr( 'disabled' ); }
+            echo '><p class="description wsc-small">' . esc_html__( 'Optional. Overrides the "From" name for emails sent by this provider. Leave blank to use the site default.', 'ventraconnect-social-login' ) . '</p></td></tr>';
+
+            echo '<tr><th scope="row">' . esc_html__( 'Max attempts', 'ventraconnect-social-login' ) . '</th><td><input type="number" min="1" class="wsc-number-text" name="ventraconnect_sl_settings[otp_email][max_attempts]" value="' . esc_attr( (int) ( $conf['max_attempts'] ?? 5 ) ) . '"';
+            if ( ! empty( $disabled ) ) { echo ' ' . esc_attr( 'disabled' ); }
+            echo '></td></tr>';
+
+            $otp_or = isset( $conf['or_separator'] ) ? (string) $conf['or_separator'] : 'none';
+            if ( ! in_array( $otp_or, [ 'none', 'above', 'below', 'both' ], true ) ) {
+                $otp_or = 'none';
+            }
+            echo '<tr><th scope="row">' . esc_html__( 'OR separator', 'ventraconnect-social-login' ) . '</th><td>';
+            echo '<select name="ventraconnect_sl_settings[otp_email][or_separator]" class="wsc-select" ' . ( ! empty( $disabled ) ? 'disabled' : '' ) . '>';
+            echo '<option value="none"' . selected( $otp_or, 'none', false ) . '>' . esc_html__( 'None', 'ventraconnect-social-login' ) . '</option>';
+            echo '<option value="above"' . selected( $otp_or, 'above', false ) . '>' . esc_html__( 'Above button', 'ventraconnect-social-login' ) . '</option>';
+            echo '<option value="below"' . selected( $otp_or, 'below', false ) . '>' . esc_html__( 'Below button', 'ventraconnect-social-login' ) . '</option>';
+            echo '<option value="both"' . selected( $otp_or, 'both', false ) . '>' . esc_html__( 'Above and below', 'ventraconnect-social-login' ) . '</option>';
+            echo '</select>';
+            echo '</td></tr>';
+
+            $otp_subject_default = (string) ( $conf['email_subject'] ?? '' );
+            if ( '' === $otp_subject_default ) {
+                $otp_subject_default = __( 'Your {site_name} login code: {otp_code}', 'ventraconnect-social-login' );
+            }
+
+            echo '<tr><th scope="row">' . esc_html__( 'Email subject', 'ventraconnect-social-login' ) . '</th><td><input type="text" class="wsc-input" style="width:500px;" name="ventraconnect_sl_settings[otp_email][email_subject]" value="' . esc_attr( $otp_subject_default ) . '"';
+            if ( ! empty( $disabled ) ) { echo ' ' . esc_attr( 'disabled' ); }
+            echo '><p class="description wsc-small">' . esc_html__( 'Tags: {otp_code}, {expires_in}, {site_name}, {user_email}', 'ventraconnect-social-login' ) . '</p></td></tr>';
+
+            $otp_body_default = (string) ( $conf['email_body'] ?? '' );
+            if ( '' === $otp_body_default ) {
+                $otp_body_default = __( "Hi,\n\nYour one-time login code for {site_name} is:\n\n{otp_code}\n\nThis code expires in {expires_in} minutes.\nIf you didn’t request this code, you can safely ignore this email.\n\nThanks,\n{site_name}\n", 'ventraconnect-social-login' );
+            }
+            echo '<tr><th scope="row">' . esc_html__( 'Email body', 'ventraconnect-social-login' ) . '</th><td><textarea class="wsc-textarea" rows="5" name="ventraconnect_sl_settings[otp_email][email_body]"';
+            if ( ! empty( $disabled ) ) { echo ' ' . esc_attr( 'disabled' ); }
+            echo '>' . esc_textarea( $otp_body_default ) . '</textarea><p class="description wsc-small">' . esc_html__( 'Tags: {otp_code}, {expires_in}, {site_name}, {user_email}', 'ventraconnect-social-login' ) . '</p></td></tr>';
+        }
+
+        echo '</table>';
+
+        // Button style section for visual consistency.
+        // Controls Pro CTA visibility inside Button Style card.
+        $show_pro_cta_for_button_style = ( ! $pro && ! $is_passwordless );
+        include VENTRACONNECT_SL_PLUGIN_DIR . 'includes/admin/views/providers/partials/section-button-style.php';
+
+        echo '<div class="wsc-admin wsc-savebar"> <p style="margin-top:8px;">';
+        if ( $pro ) {
+            echo '<button type="submit" class="button button-primary wsc-save-provider wsc-save-provider-ajax" data-provider="' . esc_attr( $slug ) . '">' . esc_html__( 'Save Changes', 'ventraconnect-social-login' ) . '</button> ';
+            echo '<span class="wsc-provider-save-status" aria-live="polite"></span> ';
+            if ( 'magic_link' === $slug ) {
+                echo '<button type="button" class="button" id="vcs-test-magic" data-email="' . esc_attr( $admin_email ) . '">' . esc_html__( 'Send test email', 'ventraconnect-social-login' ) . '</button>';
+            } else {
+                echo '<button type="button" class="button" id="vcs-test-otp" data-email="' . esc_attr( $admin_email ) . '">' . esc_html__( 'Send test email', 'ventraconnect-social-login' ) . '</button>';
+            }
+        } else {
+            echo '<button type="button" class="button button-primary" disabled>' . esc_html__( 'Save Changes', 'ventraconnect-social-login' ) . '</button> ';
+            echo wp_kses_post( \VentraConnect\SocialLogin\Pro_Gates::upsell_inline( __( 'Enable Magic Link / OTP — Upgrade', 'ventraconnect-social-login' ) ) );
+        }
+        echo '</div></p>';
+        echo '</div>';
+
+        if ( $preview_only ) {
+            $html = (string) ob_get_clean();
+            echo wp_kses_post( $this->apply_preview_filters( $html ) );
+        }
+
+        return;
+    }
+
+	// === OAUTH PROVIDERS: Getting Started card via external views ===
+	$help_id = 'wsc-help-' . sanitize_html_class( $slug );
+	echo '<div class="wsc-card" style="margin-top:12px;">';
+	echo '<h3 class="wsc-card__title">';
+	echo esc_html__( 'Getting Started', 'ventraconnect-social-login' );
+	echo '  <button type="button"'
+		. ' class="button-link wsc-help-toggle"'
+		. ' aria-expanded="false"'
+		. ' aria-controls="' . esc_attr( $help_id ) . '"'
+		. ' data-label-show="' . esc_attr__( 'Show setup guide', 'ventraconnect-social-login' ) . '"'
+		. ' data-label-hide="' . esc_attr__( 'Hide setup guide', 'ventraconnect-social-login' ) . '">';
+	echo esc_html__( 'Show setup guide', 'ventraconnect-social-login' );
+	echo '</button>';
+	echo '</h3>';
+
+	echo '<div id="' . esc_attr( $help_id ) . '" class="wsc-help" hidden>';
+
+    // Try to load per-provider Getting Started view. Adjust path if your files live under class-admin.
+    $view_paths = [
+        VENTRACONNECT_SL_PLUGIN_DIR . 'includes/admin/views/providers/' . $slug . '-getting-started.php',
+        VENTRACONNECT_SL_PLUGIN_DIR . 'includes/class-admin/views/providers/' . $slug . '-getting-started.php',
+    ];
+
+    $view_loaded = false;
+
+    foreach ( $view_paths as $view_path ) {
+        if ( file_exists( $view_path ) ) {
+            // Give the view everything it is likely to need.
+            $provider_slug     = $slug;
+            $provider_label    = $label;
+            $provider_redirect = $redirect;
+            $provider_redirect_id = $rid;
+
+            /** @psalm-suppress UnresolvableInclude */
+            include $view_path;
+            $view_loaded = true;
+            break;
+        }
+    }
+
+    if ( ! $view_loaded ) {
+        // Fallback generic steps.
+        echo '<ol class="wsc-steps">';
+        echo '<li>' . esc_html__( 'Create an app on the provider dashboard.', 'ventraconnect-social-login' ) . '</li>';
+        echo '<li>' . esc_html__( 'Add the Redirect URI below to allowed/callback URLs.', 'ventraconnect-social-login' ) . '</li>';
+        echo '<li>' . esc_html__( 'Copy Client ID and Secret into the Credentials section.', 'ventraconnect-social-login' ) . '</li>';
+        echo '</ol>';
+        echo '<p class="description wsc-small">' . esc_html__( 'Redirect URI', 'ventraconnect-social-login' ) . ':</p>';
+        echo '<div class="wsc-row"><code id="' . esc_attr( $rid ) . '">' . esc_html( $redirect ) . '</code> <button type="button" class="button wsc-copy" data-copy="#' . esc_attr( $rid ) . '" data-label="' . esc_attr__( 'Copy', 'ventraconnect-social-login' ) . '" data-copied-label="' . esc_attr__( 'Copied', 'ventraconnect-social-login' ) . '">' . esc_html__( 'Copy', 'ventraconnect-social-login' ) . '</button></div>';
+    }
+
+    echo '</div>'; // .wsc-help
+    echo '</div>'; // .wsc-card
+
+    // === Credentials card (unchanged) ===
+    echo '<div class="wsc-card" style="margin-top:12px;">';
+    echo '<h3>' . esc_html__( 'Credentials', 'ventraconnect-social-login' ) . '</h3>';
+    echo '<table class="form-table" role="presentation">';
+
+    $is_checked = in_array( $slug, $enabled_providers, true );
+    echo '<tr><th scope="row">' . esc_html__( 'Active', 'ventraconnect-social-login' ) . '</th><td><label class="wsc-switch"><input type="checkbox" class="wsc-switch-input" name="ventraconnect_sl_settings[providers][]" value="' . esc_attr( $slug ) . '" ' . checked( $is_checked, true, false ) . '><span class="wsc-switch-ui" aria-hidden="true"></span><span class="screen-reader-text">' . esc_html__( 'Enable provider', 'ventraconnect-social-login' ) . '</span></label></td></tr>';
+
+    $id_label  = ( 'facebook' === $slug ) ? __( 'App ID', 'ventraconnect-social-login' ) : __( 'Client ID', 'ventraconnect-social-login' );
+    $sec_label = ( 'facebook' === $slug ) ? __( 'App Secret', 'ventraconnect-social-login' ) : __( 'Client Secret', 'ventraconnect-social-login' );
+
+    $cid = $creds[ $slug ]['client_id'] ?? '';
+    $cs  = $creds[ $slug ]['client_secret'] ?? '';
+
+    echo '<tr><th scope="row">' . esc_html( $label . ' ' . $id_label ) . '</th><td><input type="text" class="wsc-admin wsc-input" style="width:500px;" name="ventraconnect_sl_settings[provider_creds][' . esc_attr( $slug ) . '][client_id]" value="' . esc_attr( $cid ) . '"></td></tr>';
+
+    $secret_help        = '';
+    $secret_placeholder = '';
+
+    if ( 'microsoft' === $slug ) {
+        $secret_placeholder = esc_attr__( 'Paste the Client Secret value (not the Secret ID)', 'ventraconnect-social-login' );
+        $secret_help        = esc_html__( 'In Azure → Certificates & secrets copy the Client Secret value shown when you create it. The shorter Secret ID will not authenticate.', 'ventraconnect-social-login' );
+    }
+
+    echo '<tr><th scope="row">' . esc_html( $label . ' ' . $sec_label ) . '</th><td><input type="text" class="wsc-admin wsc-input" style="width:500px;" name="ventraconnect_sl_settings[provider_creds][' . esc_attr( $slug ) . '][client_secret]" value="' . esc_attr( $cs ) . '"' . ( $secret_placeholder ? ' placeholder="' . esc_attr( $secret_placeholder ) . '"' : '' ) . '>';
+    if ( $secret_help ) {
+        echo '<p class="description wsc-small">' . wp_kses_post( $secret_help ) . '</p>';
+    }
+    echo '</td></tr>';
+
+    echo '</table>';
+
+    echo '<div style="width: 778px;text-align: end;padding-top: 16px;">';
+    echo '<button type="submit" class="button button-primary wsc-save-provider wsc-save-provider-ajax" data-provider="' . esc_attr( $slug ) . '">' . esc_html__( 'Save Changes', 'ventraconnect-social-login' ) . '</button> ';
+    echo '</div>';
+    echo '</div>'; // Credentials card
+
+    // === Verification card (unchanged) ===
+    echo '<div class="wsc-card" style="margin-top:12px;">';
+    echo '<h3>' . esc_html__( 'Verification', 'ventraconnect-social-login' ) . '</h3>';
+    echo '<p class="wsc-muted">' . esc_html__( 'Open the provider login to verify your credentials or run quick diagnostics.', 'ventraconnect-social-login' ) . '</p>';
+    echo '<p>';
+
+    if ( $test_url ) {
+        echo '<a class="button button-primary wsc-verify-provider" href="' . esc_url( $test_url ) . '" data-provider="' . esc_attr( $slug ) . '">' . esc_html__( 'Verify Settings', 'ventraconnect-social-login' ) . '</a> ';
+    } else {
+        echo '<button type="button" class="button" disabled>' . esc_html__( 'Verify Settings', 'ventraconnect-social-login' ) . '</button> ';
+        echo '<span class="description wsc-small">' . esc_html__( 'Enter Client ID and Secret above to enable testing.', 'ventraconnect-social-login' ) . '</span> ';
+    }
+
+    echo '<button type="button" class="button wsc-run-diag" data-provider="' . esc_attr( $slug ) . '" data-nonce="' . esc_attr( $diag_nonce ) . '" data-url="' . esc_attr( $diag_url_attr ) . '">' . esc_html__( 'Run Diagnostics', 'ventraconnect-social-login' ) . '</button>';
+    echo '</p>';
+
+    echo '<div class="wsc-diag-results" aria-live="polite" style="display:none; margin-top:10px;"><pre class="wsc-diag-pre" style="background:#fff;border:1px solid #ccd0d4;padding:12px;line-height:1.5;white-space:pre-wrap;"></pre></div>';
+    echo '<p class="description wsc-small">' . esc_html__( 'Tip: Your site should use HTTPS for best compatibility with OAuth providers.', 'ventraconnect-social-login' ) . '</p>';
+    echo '</div>'; // Verification card
+
+    // Per-provider button style + profile sync (unchanged)
+    include VENTRACONNECT_SL_PLUGIN_DIR . 'includes/admin/views/providers/partials/section-button-style.php';
+    include VENTRACONNECT_SL_PLUGIN_DIR . 'includes/admin/views/providers/partials/section-profile-sync.php';
+
+    echo '<div class="wsc-admin wsc-savebar" style="margin-top:8px;">';
+    echo '<button type="submit" class="button button-primary wsc-save-provider wsc-save-provider-ajax" data-provider="' . esc_attr( $slug ) . '">' . esc_html__( 'Save Changes', 'ventraconnect-social-login' ) . '</button> ';
+    echo '<span class="wsc-provider-save-status" aria-live="polite"></span>';
+    echo '</div>';
+
+    if ( $preview_only ) {
+        $html = (string) ob_get_clean();
+        echo wp_kses_post( $this->apply_preview_filters( $html ) );
+    }
+}
+
+	/**
+	 * Apply preview-only transformations to field HTML: strip names and disable controls.
+	 *
+	 * @param string $html Raw rendered HTML.
+	 * @return string
+	 */
+	private function apply_preview_filters( string $html ): string {
+		$html = preg_replace( '/\sname="[^"]*"/', '', $html );
+		if ( null === $html ) {
+			$html = '';
+		}
+		$html = preg_replace_callback(
+			'/<(input|select|textarea)([^>]*)>/i',
+			static function ( $matches ) {
+				$tag   = $matches[1];
+				$attrs = $matches[2];
+				if ( false === stripos( $attrs, 'disabled' ) ) {
+					$attrs .= ' disabled="disabled"';
+				}
+				return '<' . $tag . $attrs . '>';
+			},
+			$html
+		);
+		if ( null === $html ) {
+			$html = '';
+		}
+		// Remove checked/selected so previews don’t look “active”.
+		$html = preg_replace( '/\schecked(="checked")?/i', '', $html );
+		if ( null === $html ) {
+			$html = '';
+		}
+
+		$html = preg_replace( '/\sselected(="selected")?/i', '', $html );
+		if ( null === $html ) {
+			$html = '';
+		}
+		return $html;
 	}
 	/**
 	 * Render Provider advanced sections (after Credentials): Verification/Test/Diagnostics etc.
@@ -1174,7 +3922,7 @@ example.com/unwanted">
 			<p class="wsc-muted"><?php echo esc_html__( 'Open the provider login to verify your credentials or run quick diagnostics.', 'ventraconnect-social-login' ); ?></p>
 			<p>
 				<?php if ( ! empty( $test_url ) ) : ?>
-					<a class="button button-primary" href="<?php echo esc_url( $test_url ); ?>" target="_blank" rel="noopener"><?php echo esc_html__( 'Verify Settings', 'ventraconnect-social-login' ); ?></a>
+					<a class="button button-primary wsc-verify-provider" href="<?php echo esc_url( $test_url ); ?>" data-provider="<?php echo esc_attr( $computed['slug'] ?? '' ); ?>"><?php echo esc_html__( 'Verify Settings', 'ventraconnect-social-login' ); ?></a>
 				<?php else : ?>
 					<button type="button" class="button" disabled><?php echo esc_html__( 'Verify Settings', 'ventraconnect-social-login' ); ?></button>
 					<span class="description wsc-small"><?php echo esc_html__( 'Enter Client ID and Secret above to enable testing.', 'ventraconnect-social-login' ); ?></span>
@@ -1186,5 +3934,208 @@ example.com/unwanted">
 		</div>
 		<?php
 	}
-}
 
+	/**
+     * Analytics / Logs preview for the free plugin.
+     *
+     * This is a static copy of the Pro UI with example numbers,
+     * used inside Pro_Preview on the Analytics tab.
+     */
+    public function renderAnalyticsPreview(): void {
+        ?>
+        <div class="wsc-analytics">
+
+            <?php // 1. FILTER FORM (static, disabled) ?>
+            <div class="wsc-analytics-filter">
+                <form class="wsc-analytics-filter__form">
+                    <label class="wsc-analytics-filter__label" for="vcsl_analytics_range_days">
+                        <?php esc_html_e( 'Timeframe', 'ventraconnect-social-login' ); ?>
+                    </label>
+                    <select
+                        class="wsc-select wsc-select--md"
+                        id="vcsl_analytics_range_days"
+                        disabled="disabled"
+                    >
+                        <option value="30" selected="selected">
+                            <?php esc_html_e( 'Last 30 days', 'ventraconnect-social-login' ); ?>
+                        </option>
+                    </select>
+                    <button type="button" class="wsc-btn wsc-btn-primary" disabled="disabled">
+                        <?php esc_html_e( 'Apply', 'ventraconnect-social-login' ); ?>
+                    </button>
+                </form>
+            </div>
+
+            <?php // 2. STATS GRID (static sample numbers) ?>
+            <div class="wsc-stats-grid">
+                <div class="wsc-stat-card">
+                    <div class="wsc-stat-card__header">
+                        <?php esc_html_e( 'Total Logins', 'ventraconnect-social-login' ); ?>
+                    </div>
+                    <div class="wsc-stat-card__value">1,234</div>
+                    <div class="wsc-stat-card__subtitle">
+                        <?php esc_html_e( 'Last 30 days', 'ventraconnect-social-login' ); ?>
+                    </div>
+                </div>
+
+                <div class="wsc-stat-card">
+                    <div class="wsc-stat-card__header">
+                        <?php esc_html_e( 'New Users', 'ventraconnect-social-login' ); ?>
+                    </div>
+                    <div class="wsc-stat-card__value">567</div>
+                    <div class="wsc-stat-card__subtitle">
+                        <?php esc_html_e( 'Last 30 days', 'ventraconnect-social-login' ); ?>
+                    </div>
+                </div>
+
+                <div class="wsc-stat-card wsc-stat-card--featured">
+                    <div class="wsc-stat-card__header">
+                        <?php esc_html_e( 'Top Provider', 'ventraconnect-social-login' ); ?>
+                    </div>
+                    <div class="wsc-stat-card__value">Google</div>
+                    <div class="wsc-stat-card__subtitle">
+                        <?php esc_html_e( 'Last 30 days · 800 logins', 'ventraconnect-social-login' ); ?>
+                    </div>
+                </div>
+            </div>
+
+            <?php // 3. LOGINS BY METHOD TABLE (static rows) ?>
+            <div class="wsc-analytics-section">
+                <h2 class="wsc-analytics-section__title">
+                    <?php esc_html_e( 'Logins by method', 'ventraconnect-social-login' ); ?>
+                </h2>
+
+                <table class="wsc-analytics-table">
+                    <thead>
+                    <tr>
+                        <th><?php esc_html_e( 'Method', 'ventraconnect-social-login' ); ?></th>
+                        <th style="text-align: right;">
+                            <?php esc_html_e( 'Logins', 'ventraconnect-social-login' ); ?>
+                        </th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr>
+                        <td>
+                            <div class="wsc-provider-cell">
+                                <div class="wsc-provider-icon">🔐</div>
+                                <span><?php esc_html_e( 'Social Login', 'ventraconnect-social-login' ); ?></span>
+                            </div>
+                        </td>
+                        <td style="text-align: right;">
+                            <span class="wsc-count-badge">850</span>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>
+                            <div class="wsc-provider-cell">
+                                <div class="wsc-provider-icon">✉</div>
+                                <span><?php esc_html_e( 'Magic Link', 'ventraconnect-social-login' ); ?></span>
+                            </div>
+                        </td>
+                        <td style="text-align: right;">
+                            <span class="wsc-count-badge">250</span>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>
+                            <div class="wsc-provider-cell">
+                                <div class="wsc-provider-icon">🔢</div>
+                                <span><?php esc_html_e( 'OTP Email', 'ventraconnect-social-login' ); ?></span>
+                            </div>
+                        </td>
+                        <td style="text-align: right;">
+                            <span class="wsc-count-badge">134</span>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <?php // 4. PROVIDER BREAKDOWN TABLE (static rows) ?>
+            <div class="wsc-analytics-section">
+                <h2 class="wsc-analytics-section__title">
+                    <?php esc_html_e( 'Provider breakdown', 'ventraconnect-social-login' ); ?>
+                </h2>
+
+                <table class="wsc-analytics-table">
+                    <thead>
+                    <tr>
+                        <th><?php esc_html_e( 'Provider', 'ventraconnect-social-login' ); ?></th>
+                        <th style="text-align: right;">
+                            <?php esc_html_e( 'Logins', 'ventraconnect-social-login' ); ?>
+                        </th>
+                        <th style="text-align: right;">
+                            <?php esc_html_e( 'New users', 'ventraconnect-social-login' ); ?>
+                        </th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr>
+                        <td>
+                            <div class="wsc-provider-cell">
+                                <div class="wsc-provider-icon">G</div>
+                                <span>Google</span>
+                            </div>
+                        </td>
+                        <td style="text-align: right;">
+                            <span class="wsc-count-badge">400</span>
+                        </td>
+                        <td style="text-align: right;">
+                            <span class="wsc-count-badge">120</span>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>
+                            <div class="wsc-provider-cell">
+                                <div class="wsc-provider-icon">f</div>
+                                <span>Facebook</span>
+                            </div>
+                        </td>
+                        <td style="text-align: right;">
+                            <span class="wsc-count-badge">250</span>
+                        </td>
+                        <td style="text-align: right;">
+                            <span class="wsc-count-badge">90</span>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <?php // 5. DEBUG LOG TABLE (static sample events) ?>
+            <div class="wsc-analytics-section" style="margin-top: 24px;">
+                <h2 class="wsc-analytics-section__title">
+                    <?php esc_html_e( 'Debug log (last 500 events)', 'ventraconnect-social-login' ); ?>
+                </h2>
+
+                <table class="wsc-analytics-table">
+                    <thead>
+                    <tr>
+                        <th><?php esc_html_e( 'Time', 'ventraconnect-social-login' ); ?></th>
+                        <th><?php esc_html_e( 'Event', 'ventraconnect-social-login' ); ?></th>
+                        <th><?php esc_html_e( 'Provider', 'ventraconnect-social-login' ); ?></th>
+                        <th><?php esc_html_e( 'User', 'ventraconnect-social-login' ); ?></th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr>
+                        <td>2024-05-20 14:30:05</td>
+                        <td>login_success</td>
+                        <td>google</td>
+                        <td>123</td>
+                    </tr>
+                    <tr>
+                        <td>2024-05-21 09:12:44</td>
+                        <td>login_blocked</td>
+                        <td>facebook</td>
+                        <td>456</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+
+        </div>
+        <?php
+    }
+}

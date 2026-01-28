@@ -3,7 +3,9 @@ namespace VentraConnect\SocialLogin\Admin\IntegrationsPreview;
 
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 
-/** Echo integrations preview markup. */
+/**
+ * Echo the integrations preview markup (moved from Settings::render_integrations_preview_markup).
+ */
 class Renderer {
 	/**
 	 * @param array<string,mixed> $context
@@ -12,12 +14,12 @@ class Renderer {
 		$title       = isset( $context['title'] ) ? (string) $context['title'] : '';
 		$description = isset( $context['description'] ) ? (string) $context['description'] : '';
 		$items       = isset( $context['items'] ) && is_array( $context['items'] ) ? $context['items'] : [];
-	$locked_note = isset( $context['locked_note'] ) ? (string) $context['locked_note'] : '';
+		$locked_note = isset( $context['locked_note'] ) ? (string) $context['locked_note'] : esc_html__( 'Unlock with Pro to edit these integrations.', 'ventraconnect-social-login' );
 		$upsell      = isset( $context['upsell'] ) && is_array( $context['upsell'] ) ? $context['upsell'] : [];
 
 		echo '<div class="wsc-card wsc-locked">';
 		if ( $title ) {
-			echo '<h3>' . esc_html( $title ) . '</h3>';
+			echo '<h3>' . esc_html( $title ) . ' <span class="wsc-pill">' . esc_html__( 'Pro', 'ventraconnect-social-login' ) . '</span></h3>';
 		}
 		if ( $description ) {
 			echo '<p class="wsc-muted">' . esc_html( $description ) . '</p>';
@@ -44,9 +46,11 @@ class Renderer {
 			}
 			echo '</ul>';
 		}
-		if ( $locked_note ) {
-			echo '<p class="wsc-muted">' . esc_html( $locked_note ) . '</p>';
-		}
+		echo '<p class="wsc-muted">' . esc_html( $locked_note ) . '</p>';
+
+		$link = isset( $upsell['link'] ) ? esc_url( (string) $upsell['link'] ) : \VentraConnect\SocialLogin\Pro_Gates::upsell_link( 'integrations-preview' );
+		$cta  = isset( $upsell['cta'] ) ? (string) $upsell['cta'] : esc_html__( 'Upgrade to Pro', 'ventraconnect-social-login' );
+		echo '<p><a class="button button-primary" target="_blank" rel="noopener" href="' . esc_url( $link ) . '">' . esc_html( $cta ) . '</a></p>';
 		echo '</div>';
 	}
 }

@@ -38,5 +38,3 @@ abstract class Abstract_Provider {
     /** Get default scopes array. */
     public function get_scopes() { return []; }
 }
-
-
