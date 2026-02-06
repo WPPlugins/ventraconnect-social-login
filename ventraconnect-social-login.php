@@ -1,11 +1,11 @@
 <?php
 
 /**
- * Plugin Name: VentraConnect Social Login
- * Description: One-click social login for WordPress with 15+ providers (Google, Facebook, X, LinkedIn, Reddit, Discord, and more), plus account guardrails and new-account email notifications.
+ * Plugin Name: VentraConnect Social Login & Register – Google, Facebook, Discord, LinkedIn & more
+ * Description: Add Google, Facebook, Discord & more social login/register to WordPress. Clean UI, secure redirects. Pro add-on adds passwordless OTP & Magic Link.
  * Author: Fahad Aslam
  * Author URI: https://wpventra.com
- * Version: 1.0.3
+ * Version: 1.0.4
  * Requires at least: 6.2
  * Tested up to: 6.9
  * Requires PHP: 7.4
@@ -32,7 +32,7 @@ add_filter(
 
 // Core constants.
 if ( ! defined( 'VENTRACONNECT_SL_VERSION' ) ) {
-    define( 'VENTRACONNECT_SL_VERSION', '1.0.2' );
+    define( 'VENTRACONNECT_SL_VERSION', '1.0.4' );
 }
 if ( ! defined( 'VENTRACONNECT_SL_PLUGIN_FILE' ) ) {
     define( 'VENTRACONNECT_SL_PLUGIN_FILE', __FILE__ );
