@@ -13,6 +13,20 @@ class Tools {
      * }
      */
     public static function run_full(): array {
+        // Hardening: ensure only admins (or equivalent) can run full diagnostics,
+        // even if this method is called outside the AJAX handler.
+        if ( ! current_user_can( 'manage_options' ) ) {
+            return [
+                'snapshot' => [],
+                'checks'   => [
+                    'permission' => [
+                        'ok'     => false,
+                        'detail' => 'Insufficient permissions to run diagnostics.',
+                    ],
+                ],
+            ];
+        }
+
         $snapshot = Health::get_snapshot();
         $checks   = [];
 

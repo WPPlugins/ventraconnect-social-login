@@ -30,9 +30,9 @@ class User_Links {
         $unlink_raw = isset( $_GET['ventraconnect_sl_unlink'] ) ? wp_unslash( (string) $_GET['ventraconnect_sl_unlink'] ) : '';
         $unlink_key = sanitize_key( $unlink_raw );
 
-        // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- used only in wp_verify_nonce checks.
-        $nonce_raw         = isset( $_GET['_wpnonce'] ) ? wp_unslash( (string) $_GET['_wpnonce'] ) : '';
-        $nonce_legacy_raw  = isset( $_GET['_wpnonce_legacy'] ) ? wp_unslash( (string) $_GET['_wpnonce_legacy'] ) : '';
+        // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- sanitized immediately via sanitize_text_field() and used only in wp_verify_nonce checks.
+        $nonce_raw         = isset( $_GET['_wpnonce'] ) ? sanitize_text_field( wp_unslash( (string) $_GET['_wpnonce'] ) ) : '';
+        $nonce_legacy_raw  = isset( $_GET['_wpnonce_legacy'] ) ? sanitize_text_field( wp_unslash( (string) $_GET['_wpnonce_legacy'] ) ) : '';
         $nonce             = $nonce_raw;
         $nonce_legacy      = $nonce_legacy_raw;
 

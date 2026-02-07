@@ -692,7 +692,7 @@ class Profile_Sync {
 
         $user_id = 0;
         if ( isset( $_POST['user_id'] ) ) {
-            // phpcs:ignore WordPress.Security.NonceVerification.Missing -- admin-only AJAX, protected by capability check.
+            // phpcs:ignore WordPress.Security.NonceVerification.Missing -- We must read user_id before check_ajax_referer() because the nonce action is per-user (ventraconnect_sl_resync_user_{$user_id}). The value is immediately sanitized with absint(), and no other processing occurs before the nonce check.
             $user_id = absint( wp_unslash( (string) $_POST['user_id'] ) );
         }
         if ( empty( $user_id ) ) {

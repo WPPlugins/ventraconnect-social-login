@@ -30,30 +30,11 @@ class Ajax {
                 403
             );
         }
-        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- AJAX nonce validated below.
-        $nonce = '';
-        if ( isset( $_REQUEST['_wpnonce'] ) ) {
-            // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- validated via wp_verify_nonce below.
-            $nonce_raw = wp_unslash( (string) $_REQUEST['_wpnonce'] );
-            $nonce     = sanitize_text_field( $nonce_raw );
-        }
-
-        if ( ! $nonce || ! wp_verify_nonce( $nonce, 'ventraconnect_sl_site_diagnostics' ) ) {
-            wp_send_json_error(
-                [
-                    'message' => __( 'Invalid request.', 'ventraconnect-social-login' ),
-                ],
-                400
-            );
-        }
+        check_ajax_referer( 'ventraconnect_sl_diagnostics', '_wpnonce' );
 
         $limit = 20;
-        // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- sanitized into $limit/$type above.
         if ( isset( $_GET['limit'] ) ) {
-            // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- sanitized into $limit/$type above.
-
-            $limit_raw = wp_unslash( (string) $_GET['limit'] );
-            $limit     = absint( $limit_raw );
+            $limit = absint( $_GET['limit'] );
         }
         if ( $limit <= 0 ) {
             $limit = 20;

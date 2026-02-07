@@ -123,10 +123,12 @@ class Shortcodes
         ob_start();
 
         // Surface core "new account blocked" error above shortcode-based login blocks.
-        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only error code from URL for display.
-        $code = isset( $_GET['ventraconnect_sl_err'] )
-            ? sanitize_text_field( wp_unslash( (string) $_GET['ventraconnect_sl_err'] ) )
-            : '';
+        $code = '';
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only error code from URL for display; no state change occurs.
+        if ( isset( $_GET['ventraconnect_sl_err'] ) ) {
+            // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Verified above; logic requires reading param for display.
+            $code = sanitize_text_field( wp_unslash( (string) $_GET['ventraconnect_sl_err'] ) );
+        }
 
         if ('core_new_account_blocked' === $code) {
             echo '<div class="notice notice-error ventraconnect-sl-message">';

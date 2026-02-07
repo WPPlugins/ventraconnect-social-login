@@ -1,14 +1,14 @@
-=== VentraConnect Social Login - Social login for WordPress with Google, Facebook, Discord & more ===
+=== VentraConnect Social Login - Social login with Google, Discord, LinkedIn & more ===
 Contributors: fahdaslam, wpventra
 Tags: social login, facebook login, google login, login with google, discord login
 Requires at least: 6.2
-Tested up to: 6.9
+Tested up to: 6.9.1
 Requires PHP: 7.4
-Stable tag: 1.0.4
+Stable tag: 1.0.5
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Social login for WordPress - one-click Google, Facebook, X, LinkedIn, Discord & more. 15+ providers, new account guardrails to stop junk accounts.
+One-click social login with 15+ providers (Google, X, LinkedIn, Discord & more) plus guardrails to stop junk signups.
 
 == Description ==
 

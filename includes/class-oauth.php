@@ -393,6 +393,15 @@ class OAuth
         }
 
         // Mirror sanitized provider into superglobals for handle_callback().
+        // IMPORTANT:
+        // We intentionally modify $_REQUEST/$_GET/$_POST here so that the shared
+        // OAuth::handle_callback() flow can work for both:
+        //  - Classic callback URLs (wp-login.php, admin-ajax.php), and
+        //  - This REST API endpoint (ventraconnect_sl/v1/oauth/<provider>).
+        //
+        // The $provider value has already been sanitized and validated against the
+        // allowed provider list, so this does not introduce a new injection vector.
+        // This is a controlled bridge to keep handle_callback() logic unified.
         $_REQUEST['provider'] = $provider;
         if ( 'GET' === $method ) {
             $_GET['provider'] = $provider;

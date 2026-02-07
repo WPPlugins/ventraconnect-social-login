@@ -332,7 +332,7 @@ class Buttons {
                 $html .= $this->render_or_separator( $divider_label );
             }
             $html .= '<a class="' . esc_attr( $class ) . '" data-provider="' . esc_attr( $provider ) . '" data-theme="' . esc_attr( $theme ) . '" href="' . esc_url( $auth_url ) . '"' . $aria . '>';
-            // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Inline SVG is sourced from plugin assets or vetted filters and needed for accurate brand rendering.
+            // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $svg is loaded from fixed plugin asset paths (no user input) and restricted to a single <svg> element via regex in resolve_icon_source(), so this trusted inline SVG is safe to output unescaped.
             $html .= '<span class="vcs-btn__icon" aria-hidden="true">' . $svg . '</span>';
             $html .= '<span class="vcs-btn__label">' . esc_html( $label ) . '</span>';
             $html .= '</a>';
