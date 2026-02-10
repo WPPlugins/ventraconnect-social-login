@@ -1,0 +1,158 @@
+<?php
+namespace VentraConnect\SocialLogin\Helpers;
+
+if ( ! defined( 'ABSPATH' ) ) { exit; }
+
+/**
+ * Decide if we are allowed to auto-create a new user for a given method + context.
+ *
+ * @param string $method  'social' | 'magic_link' | 'otp_email'.
+ * @param string $context Context string, e.g. 'wp_login', 'wc_login', etc.
+ * @param array  $args    Optional: 'email', 'provider', 'profile'.
+ *
+ * @return bool
+ */
+function can_create_new_user_for_method( $method, $context = '', array $args = array() ) {
+	$method = is_string( $method ) ? strtolower( $method ) : '';
+	if ( ! in_array( $method, array( 'social', 'magic_link', 'otp_email' ), true ) ) {
+		$method = 'social';
+	}
+
+	// phpcs:disable WordPress.Security.NonceVerification.Recommended -- ctx is a read-only context hint.
+	if ( empty( $context ) && ! empty( $_REQUEST['ventraconnect_sl_ctx'] ) ) {
+		$context = sanitize_text_field( wp_unslash( $_REQUEST['ventraconnect_sl_ctx'] ) );
+	}
+	// phpcs:enable WordPress.Security.NonceVerification.Recommended
+
+	$context = is_string( $context ) ? $context : '';
+
+	$email    = isset( $args['email'] ) ? $args['email'] : '';
+	$provider = isset( $args['provider'] ) ? $args['provider'] : '';
+	$profile  = isset( $args['profile'] ) ? $args['profile'] : array();
+
+	$settings = get_option( 'ventraconnect_sl_settings', array() );
+
+	// Registration mode guardrails for Magic Link.
+	if ( 'magic_link' === $method ) {
+		$mode = isset( $settings['magic_link']['registration_mode'] )
+			? $settings['magic_link']['registration_mode']
+			: 'login_and_register';
+
+		if ( 'login_only' === $mode ) {
+			return (bool) apply_filters(
+				'ventraconnect_sl_can_create_user',
+				false,
+				$context,
+				$profile,
+				$provider
+			);
+		}
+	}
+
+	// Registration mode guardrails for OTP Email.
+	if ( 'otp_email' === $method ) {
+		$mode = isset( $settings['otp_email']['registration_mode'] )
+			? $settings['otp_email']['registration_mode']
+			: 'login_and_register';
+
+		if ( 'login_only' === $mode ) {
+			return (bool) apply_filters(
+				'ventraconnect_sl_can_create_user',
+				false,
+				$context,
+				$profile,
+				$provider
+			);
+		}
+	}
+
+	// Woo My Account guardrail (only for wc_login* contexts).
+	if ( 0 === strpos( $context, 'wc_login' ) ) {
+		$allow_new = true;
+
+		if ( function_exists( '\\VentraConnect\\SocialLogin\\Modules\\WooCommerce\\ventraconnect_sl_wc_get_settings' ) ) {
+			$wc_settings = call_user_func( '\\VentraConnect\\SocialLogin\\Modules\\WooCommerce\\ventraconnect_sl_wc_get_settings' );
+			if ( is_array( $wc_settings ) && isset( $wc_settings['linking']['allow_new_account'] ) ) {
+				$allow_new = (bool) $wc_settings['linking']['allow_new_account'];
+			}
+		}
+
+		if ( ! $allow_new ) {
+			return (bool) apply_filters(
+				'ventraconnect_sl_can_create_user',
+				false,
+				$context,
+				$profile,
+				$provider
+			);
+		}
+	}
+
+	// LMS guardrails.
+	$lms_map = array(
+		'learndash_login'  => 'learndash',
+		'learnpress_login' => 'learnpress',
+		'lifterlms_login'  => 'lifterlms',
+	);
+
+	if ( isset( $lms_map[ $context ] ) && class_exists( '\VentraConnect\SocialLogin\Pro\Options\Integrations' ) ) {
+		$slug         = $lms_map[ $context ];
+		$integrations = \VentraConnect\SocialLogin\Pro\Options\Integrations::get();
+
+		if ( isset( $integrations[ $slug ]['allow_auto_create_on_login'] )
+			&& ! $integrations[ $slug ]['allow_auto_create_on_login'] ) {
+
+			return (bool) apply_filters(
+				'ventraconnect_sl_can_create_user',
+				false,
+				$context,
+				$profile,
+				$provider
+			);
+		}
+	}
+
+	// MemberPress guardrails.
+	if ( 'memberpress_login' === $context && class_exists( '\VentraConnect\SocialLogin\Pro\Options\Integrations' ) ) {
+		$integrations = \VentraConnect\SocialLogin\Pro\Options\Integrations::get();
+
+		if ( isset( $integrations['memberpress']['allow_auto_create_on_login'] )
+			&& ! $integrations['memberpress']['allow_auto_create_on_login'] ) {
+
+			return (bool) apply_filters(
+				'ventraconnect_sl_can_create_user',
+				false,
+				$context,
+				$profile,
+				$provider
+			);
+		}
+	}
+
+	// BuddyPress guardrails.
+	if ( 'buddypress_login' === $context && class_exists( '\VentraConnect\SocialLogin\Pro\Options\Integrations' ) ) {
+		$integrations = \VentraConnect\SocialLogin\Pro\Options\Integrations::get();
+
+		if ( isset( $integrations['buddypress']['allow_auto_create_on_login'] )
+			&& ! $integrations['buddypress']['allow_auto_create_on_login'] ) {
+
+			return (bool) apply_filters(
+				'ventraconnect_sl_can_create_user',
+				false,
+				$context,
+				$profile,
+				$provider
+			);
+		}
+	}
+
+	// Final success path: core guardrails are enforced via the filter.
+	return (bool) apply_filters(
+		'ventraconnect_sl_can_create_user',
+		true,
+		$context,
+		$profile,
+		$provider
+	);
+}
+

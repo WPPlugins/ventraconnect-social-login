@@ -414,12 +414,19 @@
 
   /* Facebook and others above ensure >=4.5:1 contrast in light/dark. */
 
+
+
   /* Magic Link (token-based) */
   .vcs-btn.vcs-btn--magic-link[data-theme="light"]{
-    --vcs-bg:#cecece;
-    --vcs-fg:#000000;
-    --vcs-border:#0b1220;
+    --vcs-bg:#1C4FD8;
+    --vcs-fg:#ffffff;
+    --vcs-border:#132857;
   }
+
+  .vcs-btn.vcs-btn--magic-link[data-theme="light"] .vcs-btn__icon svg path {
+  fill: #ffffff;
+}
+
   .vcs-btn.vcs-btn--magic-link[data-theme="dark"] {
     --vcs-bg:#262C36;
     --vcs-fg:#fff;
@@ -432,11 +439,16 @@
   }
 
   /* OTP Email (token-based) */
-  .vcs-btn.vcs-btn--otp[data-theme="light"]{
-    --vcs-bg:#4ea6c8;
-    --vcs-fg:#fff;
-    --vcs-border:#8b8b8b;
-  }
+.vcs-btn.vcs-btn--otp[data-theme="light"]{
+  --vcs-bg:    #0f766e;   /* deep teal */
+  --vcs-fg:    #ffffff;   /* white text */
+  --vcs-border:#065f46;   /* darker teal border */
+}
+
+.vcs-btn.vcs-btn--otp[data-theme="light"] .vcs-btn__icon svg rect,
+.vcs-btn.vcs-btn--otp[data-theme="light"] .vcs-btn__icon svg path {
+  stroke: currentColor;
+}
   .vcs-btn.vcs-btn--otp[data-theme="dark"] {
     --vcs-bg:#262C36;
     --vcs-fg:#fff;
@@ -447,6 +459,32 @@
     --vcs-fg:#1f1f1f;
     --vcs-border:#065f4633;
   }
+
+  /* Magic Link – light theme (premium gradient) */
+.vcs-btn.vcs-btn--magic-link[data-theme="light"]{
+  /* text/border vars (used by your base .vcs-btn) */
+  --vcs-fg:    #ffffff;
+  --vcs-border: transparent;
+
+  /* actual background – override the flat color */
+  background: linear-gradient(135deg, #1C4FD8, #790BE8);
+  color: var(--vcs-fg);
+}
+
+/* keep icon in sync */
+.vcs-btn.vcs-btn--magic-link[data-theme="light"] .vcs-btn__icon svg path {
+  fill: currentColor;
+}
+
+/* simple hover: no shadow, just a touch brighter */
+.vcs-btn.vcs-btn--magic-link[data-theme="light"]:hover {
+  filter: brightness(1.06);
+}
+
+.vcs-btn.vcs-btn--magic-link[data-theme="light"]:active {
+  filter: brightness(0.97);
+}
+
 }
 
 @layer vcs-modal {

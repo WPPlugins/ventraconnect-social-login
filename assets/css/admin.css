@@ -389,6 +389,9 @@ html.vcsl-free .wsc-provider-item[data-provider="otp_email"] .name::after {
   opacity: 0.7;
   vertical-align: middle;
 }
+.wsc-provider-item[data-provider="magic_link"] img {
+    filter: brightness(0) saturate(100%);
+}
 
 /* Toggle switch 
 .wsc-switch { position: relative; display: inline-flex; align-items: center; }

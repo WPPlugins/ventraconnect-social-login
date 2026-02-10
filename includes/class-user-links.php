@@ -1,5 +1,6 @@
 <?php
 namespace VentraConnect\SocialLogin;
+use function VentraConnect\SocialLogin\Helpers\can_create_new_user_for_method;
 use function VentraConnect\SocialLogin\Helpers\can_create_new_account;
 
 if ( ! defined( 'ABSPATH' ) ) { exit; }
@@ -101,52 +102,13 @@ class User_Links {
 
         $allow_new_account = can_create_new_account();
 
-        // LifterLMS-specific: optionally block new account creation from the Lifter login form only.
         // phpcs:disable WordPress.Security.NonceVerification.Recommended
         $sl_ctx = '';
         if ( isset( $_REQUEST['ventraconnect_sl_ctx'] ) ) {
             $sl_ctx = sanitize_text_field( wp_unslash( (string) $_REQUEST['ventraconnect_sl_ctx'] ) );
         }
         // phpcs:enable WordPress.Security.NonceVerification.Recommended
-        $ctx     = $sl_ctx;
-        $is_lifter_login = ( 'lifterlms_login' === $ctx );
-        $block_lifter_new_account = false;
-
-        // LearnDash-specific: optionally block new account creation from the LearnDash login form only.
-        $is_learndash_login          = ( 'learndash_login' === $ctx );
-        $block_learndash_new_account = false;
-
-        // LearnPress-specific: optionally block new account creation from the LearnPress login form only.
-        $is_learnpress_login         = ( 'learnpress_login' === $ctx );
-        $block_learnpress_new_account = false;
-
-        // MemberPress-specific: optionally block new account creation from the MemberPress login form only.
-        $is_memberpress_login          = ( 'memberpress_login' === $ctx );
-        $block_memberpress_new_account = false;
-
-        if ( class_exists( '\VentraConnect\SocialLogin\Pro\Options\Integrations', false ) ) {
-            $all = \VentraConnect\SocialLogin\Pro\Options\Integrations::get();
-
-            if ( $is_lifter_login ) {
-                $lif = isset( $all['lifterlms'] ) && is_array( $all['lifterlms'] ) ? $all['lifterlms'] : [];
-                $block_lifter_new_account = array_key_exists( 'allow_auto_create_on_login', $lif ) && ! $lif['allow_auto_create_on_login'];
-            }
-
-            if ( $is_learndash_login ) {
-                $ld = isset( $all['learndash'] ) && is_array( $all['learndash'] ) ? $all['learndash'] : [];
-                $block_learndash_new_account = array_key_exists( 'allow_auto_create_on_login', $ld ) && ! $ld['allow_auto_create_on_login'];
-            }
-
-            if ( $is_learnpress_login ) {
-                $lp  = isset( $all['learnpress'] ) && is_array( $all['learnpress'] ) ? $all['learnpress'] : [];
-                $block_learnpress_new_account = array_key_exists( 'allow_auto_create_on_login', $lp ) && ! $lp['allow_auto_create_on_login'];
-            }
-
-            if ( $is_memberpress_login ) {
-                $mp  = isset( $all['memberpress'] ) && is_array( $all['memberpress'] ) ? $all['memberpress'] : [];
-                $block_memberpress_new_account = array_key_exists( 'allow_auto_create_on_login', $mp ) && ! $mp['allow_auto_create_on_login'];
-            }
-        }
+        $ctx = $sl_ctx;
 
         $user_id = $this->find_user_by_connection( $provider, $pid );
         if ( ! $user_id && $email ) {
@@ -205,24 +167,13 @@ class User_Links {
           }
 
           if ( ! $user_id ) {
-            // Default: allow user creation unless integrations/global settings veto it.
-            $can_create = true;
+            $guardrail_args = [
+                'email'    => $email,
+                'provider' => $provider,
+                'profile'  => $profile,
+            ];
 
-            /**
-             * Filter whether VentraConnect is allowed to create a new user for this login context.
-             *
-             * @param bool   $can_create Whether user creation is allowed for this request.
-             * @param string $context    Login context string (e.g. 'core_login', 'learndash_login', 'wc_checkout').
-             * @param array  $profile    Normalised social profile data.
-             * @param string $provider   Social provider key.
-             */
-            $can_create = apply_filters(
-                'ventraconnect_sl_can_create_user',
-                $can_create,
-                $ctx,
-                $profile,
-                $provider
-            );
+            $can_create = can_create_new_user_for_method( 'social', $ctx, $guardrail_args );
 
             if ( ! $can_create ) {
                 $this->log_x_attempt( $provider, $email_granted, $email_error, false );

@@ -1,32 +1,30 @@
 === VentraConnect Social Login - Social login with Google, Discord, LinkedIn & more ===
 Contributors: fahdaslam, wpventra
-Tags: social login, facebook login, google login, login with google, discord login
+Tags: social login, oauth, login, google login, registration, shortcode, account linking, facebook login
 Requires at least: 6.2
-Tested up to: 6.9.1
+Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 1.0.5
+Stable tag: 1.1.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-One-click social login with 15+ providers (Google, X, LinkedIn, Discord & more) plus guardrails to stop junk signups.
+One-click social login with 15+ providers (Google, X, LinkedIn, Discord & more) plus guardrails to stop junk registrations.
 
 == Description ==
 
-VentraConnect Social Login lets your visitors register and log in to your WordPress site using their existing social accounts (Google, Facebook, X, LinkedIn, Discord, Reddit, etc.) instead of creating yet another username and password.
+**VentraConnect Social Login adds one-click social login to WordPress — and includes Guardrails to stop unwanted new account creation (spam/junk registrations) while still allowing existing users to log in.**
 
-Instead of forcing users through long registration forms, they can sign up or sign in with a single click using familiar providers. This reduces friction, improves conversion rates, and gives your site a modern SaaS-style login experience.
+The free plugin works out-of-the-box with the default WordPress login and registration screens (`wp-login.php`), supports 15+ providers (Google, Facebook, X (Twitter), LinkedIn, Microsoft, GitHub, and more), account linking, optional profile sync, basic redirects, and diagnostics to troubleshoot OAuth issues.
 
-The free plugin works out-of-the-box with the default WordPress login and registration forms, supports 15+ providers, account linking, profile sync, and includes **new account guardrails** plus **email notifications** when a new account is created via social login.
+**Free includes:** core WP login/registration support, shortcode placement, account linking, Guardrails, and email notifications when a new account is created via social login.
 
-Integrations with popular plugins (WooCommerce, LMS, and membership plugins), passwordless login (Magic Link & Email OTP), strict passwordless modes, analytics, and advanced redirect rules are available in the **VentraConnect Social Login Pro** add-on.
-
-| [Setup](https://wpventra.com/docs/what-is-ventraconnect-social-login/) | [Docs](https://wpventra.com/docs/) | [Pro Addon](https://wpventra.com/pricing/) |
+**Pro adds (optional):** WooCommerce/LMS/membership integrations, passwordless login (Magic Link + Email OTP), advanced redirect rules, and analytics.
 
 == Free Features ==
 
 * Social login & registration with 15+ providers, including:
   Google, Facebook, X (Twitter), LinkedIn, Discord, Reddit, Microsoft, GitHub,
-  Slack, Twitch, Spotify, TikTok, Amazon, Yahoo, WordPress.com, LINE and more.
+  Slack, Twitch, Spotify, TikTok, Amazon, Yahoo, WordPress.com, LINE.
 * Works with the default WordPress login & registration forms
   (buttons added to the core wp-login.php screens).
 * Shortcode support to place social login buttons on custom pages or inside page builders.
@@ -40,9 +38,7 @@ Integrations with popular plugins (WooCommerce, LMS, and membership plugins), pa
 * Basic redirect options for controlling where users land after login or registration
   via social login.
 * Diagnostics and logging tools to help debug OAuth and login issues.
-* Role-friendly and translation-ready:
-  works with standard WordPress roles and is fully translatable
-  (text domain: ventraconnect-social-login).
+* Role-friendly: works with standard WordPress roles 
 
 == Pro Add-on Features ==
 
@@ -69,6 +65,11 @@ Pro features require the separate **VentraConnect Social Login Pro** add-on.
 Social login allows your visitors to log in and register with popular social media accounts using beautiful, theme-friendly buttons. No CSS knowledge is needed.
 
 VentraConnect follows official OAuth standards and connects directly to each provider. There is no third-party tracking and no external servers involved.
+
+== Links ==
+
+Documentation: https://wpventra.com/docs/
+Setup Guide: https://wpventra.com/docs/what-is-ventraconnect-social-login/
 
 == Why use social login on WordPress? ==
 
@@ -277,6 +278,16 @@ Each provider has its own Terms of Service and Privacy Policy. You are responsib
 4. Providers settings screen to enable and configure social providers.
 
 == Changelog ==
+
+= 1.1.0 =
+* Improved: Unified account guardrail checks into a shared helper so social login behaves more consistently across core WordPress login screens and WooCommerce My Account (pro).
+* Improved: The `ventraconnect_sl_can_create_user` filter is now applied in a single place before any new account is created, making it easier to customise or lock down account creation rules.
+* Tweak: Internal refactors to the guardrail system to better support Pro-only passwordless login methods, without changing behaviour for sites using the free plugin only.
+
+= 1.0.5 =
+* Security: Hardened validation, escaping and capability checks around social login flows and settings pages in line with WordPress.org review feedback.
+* Security: Reduced or removed debug output and ensured sensitive data is not exposed in logs by default.
+* Tweak: Minor internal code cleanups to better align with WordPress.org plugin guidelines.
 
 = 1.0.4 =
 * Tweak: Updated readme and plugin listing copy to clarify Free vs Pro features and improve discoverability. No functional changes.

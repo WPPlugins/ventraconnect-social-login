@@ -5,9 +5,9 @@
  * Description: Add Google, Facebook, Discord & more social login/register to WordPress. Clean UI, secure redirects. Pro add-on adds passwordless OTP & Magic Link.
  * Author: Fahad Aslam
  * Author URI: https://wpventra.com
- * Version: 1.0.5
+ * Version: 1.1.0
  * Requires at least: 6.2
- * Tested up to: 6.9.1
+ * Tested up to: 6.9
  * Requires PHP: 7.4
  * Text Domain: ventraconnect-social-login
  * License: GPLv2 or later
@@ -31,7 +31,7 @@ add_filter(
 
 // Core constants.
 if ( ! defined( 'VENTRACONNECT_SL_VERSION' ) ) {
-    define( 'VENTRACONNECT_SL_VERSION', '1.0.5' );
+    define( 'VENTRACONNECT_SL_VERSION', '1.1.0' );
 }
 if ( ! defined( 'VENTRACONNECT_SL_PLUGIN_FILE' ) ) {
     define( 'VENTRACONNECT_SL_PLUGIN_FILE', __FILE__ );
@@ -93,6 +93,9 @@ if ( ! function_exists( 'vcsl_is_pro_active' ) ) {
 // Load shared helpers (non-class files)
 if ( file_exists( VENTRACONNECT_SL_PLUGIN_DIR . 'includes/helpers-woo.php' ) ) {
     require_once VENTRACONNECT_SL_PLUGIN_DIR . 'includes/helpers-woo.php';
+}
+if ( file_exists( VENTRACONNECT_SL_PLUGIN_DIR . 'includes/helpers-guardrails.php' ) ) {
+    require_once VENTRACONNECT_SL_PLUGIN_DIR . 'includes/helpers-guardrails.php';
 }
 
 add_action(
