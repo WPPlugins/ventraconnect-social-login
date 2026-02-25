@@ -388,6 +388,7 @@ html.vcsl-free .wsc-provider-item[data-provider="otp_email"] .name::after {
   font-size: 17px;
   opacity: 0.7;
   vertical-align: middle;
+  display: none;
 }
 .wsc-provider-item[data-provider="magic_link"] img {
     filter: brightness(0) saturate(100%);

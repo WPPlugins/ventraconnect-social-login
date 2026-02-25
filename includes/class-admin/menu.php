@@ -23,8 +23,8 @@ class Menu {
             }
         }
         add_menu_page(
-            __( 'VentraConnect Social Login', 'ventraconnect-social-login' ),
-            __( 'VentraConnect Social Login', 'ventraconnect-social-login' ),
+            __( 'VentraConnect', 'ventraconnect-social-login' ),
+            __( 'VentraConnect', 'ventraconnect-social-login' ),
             $cap,
             'ventraconnect-sl-settings',
             [ $this, 'render_page' ],

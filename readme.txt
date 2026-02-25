@@ -1,200 +1,193 @@
-=== VentraConnect Social Login - Social login with Google, Discord, LinkedIn & more ===
+=== VentraConnect - Social Login, Magic Link & Email OTP (Passwordless) ===
 Contributors: fahdaslam, wpventra
-Tags: social login, oauth, login, google login, registration, shortcode, account linking, facebook login
+Tags: social login, passwordless login, magic link, email otp, oauth
 Requires at least: 6.2
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 1.1.0
+Stable tag: 1.2.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-One-click social login with 15+ providers (Google, X, LinkedIn, Discord & more) plus guardrails to stop junk registrations.
+Social login with 15+ providers plus passwordless login (Magic Link & Email OTP), with Guardrails to block spam registrations.
 
 == Description ==
 
-**VentraConnect Social Login adds one-click social login to WordPress — and includes Guardrails to stop unwanted new account creation (spam/junk registrations) while still allowing existing users to log in.**
+VentraConnect provides a **unified login system** for WordPress: Social Login + Magic Link + Email OTP.
 
-The free plugin works out-of-the-box with the default WordPress login and registration screens (`wp-login.php`), supports 15+ providers (Google, Facebook, X (Twitter), LinkedIn, Microsoft, GitHub, and more), account linking, optional profile sync, basic redirects, and diagnostics to troubleshoot OAuth issues.
+- **Social Login** with 15+ providers (Google, Facebook, X/Twitter, LinkedIn, Microsoft, GitHub, and more)
+- **Passwordless Login** with **Magic Link** and **Email OTP**
+  - Can run in **Login only** mode (existing users) or **Login & Register** mode (allow new accounts)
+- **Guardrails (optional):** prevent spam accounts by letting **Social Login, Magic Link and Email OTP** log existing users in, but optionally blocking them from creating new users. This stops random visitors from turning your login screen into an open registration form, while your normal WordPress registration and any custom onboarding forms continue to work as usual.
 
-**Free includes:** core WP login/registration support, shortcode placement, account linking, Guardrails, and email notifications when a new account is created via social login.
+Works out-of-the-box on the default WordPress login/registration screens (`wp-login.php`) and also supports shortcodes for custom pages and page builders.
 
-**Pro adds (optional):** WooCommerce/LMS/membership integrations, passwordless login (Magic Link + Email OTP), advanced redirect rules, and analytics.
+**No proxy servers. No third-party tracking.** VentraConnect connects directly to each provider using official OAuth flows.
 
-== Free Features ==
+| [Setup](https://wpventra.com/docs/what-is-ventraconnect-social-login/) | [Docs](https://wpventra.com/docs/) | [Pro Addon](https://wpventra.com/pricing/) |
 
-* Social login & registration with 15+ providers, including:
-  Google, Facebook, X (Twitter), LinkedIn, Discord, Reddit, Microsoft, GitHub,
-  Slack, Twitch, Spotify, TikTok, Amazon, Yahoo, WordPress.com, LINE.
-* Works with the default WordPress login & registration forms
-  (buttons added to the core wp-login.php screens).
-* Shortcode support to place social login buttons on custom pages or inside page builders.
-* Account linking so users can connect multiple social accounts to a single WordPress user
-  and unlink them from their profile.
-* Optional profile sync for name and avatar from the social provider.
-* New account guardrails - global rule to allow or block new user account creation via social login on the core WordPress login screens, so only existing users can log in when using social login.
-* Email notifications to the user and site admin when a new account is created via social login.
-* Button themes: Light, Dark, and Minimal (icon + text), plus compact icon-only layouts
-  designed to work across most WordPress themes.
-* Basic redirect options for controlling where users land after login or registration
-  via social login.
-* Diagnostics and logging tools to help debug OAuth and login issues.
-* Role-friendly: works with standard WordPress roles 
+== Best for ==
 
-== Pro Add-on Features ==
+* Sites that want **faster logins** and fewer abandoned registrations by offering Social Login + passwordless login.
+* **WooCommerce stores** that want modern social + passwordless login on the login, checkout and My Account pages (Pro add-on).
+* Sites that are getting **spam registrations** and want Guardrails to control who can create new accounts from the default `wp-login.php` screen.
+* Sites that want to add **passwordless login** (Magic Link / Email OTP) as an option, without removing the classic username/password login.
 
-* Unified login experience – manage social login, passwordless login (Magic Link & Email OTP), and plugin integrations (WooCommerce, LMS, membership plugins) from a single system instead of juggling multiple separate login/add-on plugins.
-* Passwordless login using Magic Link.
-* Passwordless login using Email One-Time Passwords (Email OTP).
-* Advanced passwordless modes (recommended vs strict) to control how passwordless
-  interacts with classic username/password logins.
 
-* WooCommerce integration with login, checkout and My Account - deep integration that respects new account guardrails, adds social account linking options on the customer account/profile page, and supports context-based shortcodes so you can place social and passwordless login buttons exactly where they make sense in the WooCommerce flow.
+== Key Features (Free) ==
 
-* LMS integrations with LearnDash, LifterLMS and LearnPress - deep integration that respects new account guardrails, adds social account linking options on the user profile page, and supports shortcodes so you can place social and passwordless login exactly where it makes sense in your LMS flows.
+**Social Login**
+- 15+ providers (Google, Facebook, X/Twitter, LinkedIn, Microsoft, GitHub, and more)
+- Adds login buttons to core WordPress login & registration screens (`wp-login.php`)
+- Shortcodes for custom pages, page builders, and custom login pages
+- Account linking + unlinking (connect multiple providers to one WordPress user)
+- Optional profile sync (name + avatar)
+- Button styles: Light, Dark, Minimal, plus icon-only layouts
 
-* Membership integrations with MemberPress, Ultimate Member and Paid Memberships Pro (PMPro) - deep integration with their registration / login / account screens, including support for new account guardrails, social account linking from the member profile, and context-based shortcodes for placing social and passwordless login buttons in the right membership views.
+**Passwordless Login (Magic Link + Email OTP)**
+- Built-in security: expiry, resend throttling, single-use links, max attempt limits
+- Flexible behavior: **Login only** mode or **Login & Register** mode (per method)
+- Per-method redirect overrides (same page, referrer, homepage, custom URL)
+- Custom emails: edit sender name, subject, and message templates
 
-* Advanced redirect rules with more granular and security-focused handling
-  after login, logout, and registration.
-* Analytics and login insights to see which providers are used most and to get
-  better visibility into login activity.
-* Additional diagnostic tools and logging for troubleshooting complex OAuth/login cases.
+**Guardrails (Spam & signup control)**
+- Prevent spam accounts by controlling whether **Social Login, Magic Link and Email OTP** are allowed to create new users
+- Keep your login screen focused on **login** only, while still letting existing users sign in with all three methods
+- Your normal WordPress registration form and other registration/onboarding flows continue to work as usual
 
-Pro features require the separate **VentraConnect Social Login Pro** add-on.
+**Admin Tools**
+- Basic redirect options for social + passwordless login
+- Diagnostics/logging to debug OAuth and login issues
+- Email notifications (user + admin) when a new account is created via social login
 
-Social login allows your visitors to log in and register with popular social media accounts using beautiful, theme-friendly buttons. No CSS knowledge is needed.
 
-VentraConnect follows official OAuth standards and connects directly to each provider. There is no third-party tracking and no external servers involved.
+== Pro Add-on (Optional) ==
 
-== Links ==
+The Pro add-on extends the same login system into popular plugins and adds advanced control:
 
-Documentation: https://wpventra.com/docs/
-Setup Guide: https://wpventra.com/docs/what-is-ventraconnect-social-login/
+- **WooCommerce integration** for login, checkout and My Account, with Guardrails-aware flows and context-based shortcodes
+- **LMS integrations**: LearnDash, LifterLMS, LearnPress
+- **Membership/community integrations**: MemberPress, Ultimate Member, Paid Memberships Pro (PMPro), BuddyPress
+- **Passwordless Mode (Off, Recommended, Strict)** to control how aggressively passwords are phased out on supported forms while keeping an admin fallback
+- **Advanced redirect rules** 
+- **Analytics & login insights**
+- Additional **diagnostics/logging** for complex setups
 
-== Why use social login on WordPress? ==
+Pro features require the separate [VentraConnect Social Login Pro](https://wpventra.com/) add-on.
 
-* Reduce login friction and abandoned registrations
-* Increase successful sign ups and return visits
-* Improve security by eliminating weak passwords
-* Match modern SaaS-style authentication experiences
 
-== What’s new in the latest version? ==
+== Supported Social Providers ==
 
-* **New account guardrails** – global rule to allow or block new user account creation via social login on the core WordPress login screens, so only existing users can log in when using social login.
-* **Email notifications** – Emails to both the user and the site admin when a new account is created via social login.
-* **UI updates** – Cleaner settings UI and minor layout tweaks for a smoother setup experience.
-* **Readme updates** – Clarified Free vs Pro feature lists and improved plugin description.
+Google, Facebook, X (Twitter), LinkedIn, Microsoft, GitHub, Discord, Reddit, Slack, Twitch, Spotify, TikTok, Amazon, Yahoo, WordPress.com, LINE.
+
+
+== How It Works ==
+
+1. The user clicks a Social Login button, or requests a Magic Link / Email OTP.
+2. For Social Login, the user authenticates with the provider via official OAuth; for Magic Link / OTP, they verify ownership of their email address.
+3. VentraConnect receives basic profile or email data and looks for an existing WordPress user.
+4. If the email matches an existing user, the login methods are linked to that account and the user is logged in. If not, a new user may be created (subject to your Guardrails and registration settings).
 
 == Installation ==
 
-1. Upload the `ventraconnect-social-login` folder to `/wp-content/plugins/`.
-2. Activate the plugin.
-3. Go to **VentraConnect Social Login** in the WordPress admin.
-4. Choose a provider (e.g., Google or Facebook) and add your OAuth credentials.
-5. Save changes – social login buttons will appear on the WordPress login and registration screens.
+1. Install and activate the plugin  
+   - Plugins → Add New → search for **“VentraConnect Social Login”**, or  
+   - Upload the `ventraconnect-social-login` folder to `/wp-content/plugins/`.
+
+2. In the WordPress admin, go to **VentraConnect**.
+
+3. Enable at least one method: Social providers, **Magic Link** and/or **Email OTP**.
+
+4. For social login, choose a provider (e.g. Google or Facebook) and add your OAuth credentials.
+
+5. Save changes – the new login buttons will appear on the WordPress login and registration screens (`wp-login.php`).  
+   You can also use the shortcode to place them on custom pages or inside page builders.
 
 == Frequently Asked Questions ==
 
 = Is VentraConnect Social Login secure? =
 
-Yes. VentraConnect uses official OAuth authentication flows provided by each social network.
-User credentials are never shared with or stored by your WordPress site. Authentication is
-handled directly by the provider, and only basic profile data is returned after successful login.
+Yes. VentraConnect uses the official OAuth authentication flows provided by each social network.  
+User credentials are never shared with or stored by your WordPress site. Authentication is handled directly by the provider, and only basic profile data is returned after successful login.
 
-VentraConnect connects directly to each provider. There is no third-party proxy server in the
-middle and no extra tracking layer added by the plugin.
+VentraConnect connects directly to each provider — there is no third-party proxy server in the middle and no extra tracking layer added by the plugin.
 
 = Does this plugin replace passwords completely? =
 
-No. Social login is optional. Users can continue to log in using their WordPress username and
-password unless you choose to enforce stricter rules using your own configuration or the Pro
-add-on’s passwordless modes.
+In the **free plugin**, no. The classic WordPress username/password login remains available and Social Login, Magic Link and Email OTP are optional login methods you can enable or disable. Users can always fall back to their normal password login.
+
+In the **Pro add-on**, you also get a **Passwordless Mode** control (Off, Recommended, Strict) that lets you make passwordless the primary login on supported forms, or hide password fields for normal users while still keeping an emergency password login path for site owners.
 
 = Does it work with existing WordPress users? =
 
-Yes. If a user logs in with a social account that matches an existing email address, the social
-account is linked to that user automatically and no duplicate account is created.
+Yes. If a login method (Social Login, Magic Link or Email OTP) comes in with an email address that matches an existing user, VentraConnect links that method to the existing WordPress user and logs them in. It does not create duplicate accounts for the same email.
 
 = Does it create new user accounts? =
 
-By default, yes. If the email address does not already exist, a new WordPress user account is
-created automatically using the social provider profile data.
+It can. When the email address does not exist yet, VentraConnect can create a new WordPress user – depending on:
 
-You can also use the **new account guardrails** to globally allow or block new user creation
-from the core WordPress login screens when using social login. This makes it easier
-to prevent unwanted signups on those default screens if you prefer to use a dedicated
-registration or onboarding flow.
+- Your **passwordless settings** for each method (Login only vs Login & Register), and  
+- Your **Guardrails** settings (whether new accounts are allowed via these methods).
 
-= Can I restrict who is allowed to register with social login? =
+If Guardrails says "no new accounts" then Social Login, Magic Link and Email OTP can still log existing users in, but cannot create new users.
 
-Yes. The new account guardrails let you block new user creation on the default WordPress
-login screens when using social login, so only existing users can log in that way.
-You can then pair social login with your own registration process, LMS or membership flows,
-instead of opening registration on wp-login.php.
+= Can I restrict who is allowed to register or create accounts? =
+
+Yes. Guardrails let you control whether VentraConnect is allowed to create new users via Social Login, Magic Link and Email OTP – especially from the default `wp-login.php` screen.
+
+You can keep those methods for login only and push new registrations through your own process (for example a custom registration page, LMS onboarding, or membership signup flow).
+
+= Can users register using Magic Link or Email OTP? =
+
+Yes, if you want. Each passwordless method can run in:
+
+- **Login only** mode – passwordless is used only for existing users, or  
+- **Login & Register** mode – new users can also sign up via Magic Link / Email OTP when registration is open and Guardrails allow new accounts.
+
+Normal WordPress registration continues to work in both cases.
 
 = What data is stored from social providers? =
 
-Only the provider user ID, name, email address and avatar URL are stored. No access tokens
-or passwords are saved.
+Only:
 
-Site owners can output a privacy notice using the `ventraconnect_sl_privacy_notice_html`
-filter if they want to show more detailed information on their login/registration screens.
+- Provider user ID  
+- Name  
+- Email address  
+- Avatar URL  
+
+No passwords are saved, and access tokens are not stored as login credentials.
+
+If you want to display a detailed privacy notice on your login/registration screens, you can use the `ventraconnect_sl_privacy_notice_html` filter.
 
 = Where do I get OAuth credentials? =
 
-Links to provider developer consoles are available in the plugin settings.
+Links to each provider’s developer console are shown in the plugin settings.
 
-The plugin automatically generates the correct callback URL using WordPress `admin-ajax.php`.
-On a typical site it will look similar to:
-
-`https://example.com/wp-admin/admin-ajax.php?action=ventraconnect_sl_oauth_callback&provider=PROVIDER`
-
-You should always copy the callback URL shown in the plugin settings instead of hardcoding it.
+VentraConnect automatically generates the correct callback URL using WordPress `admin-ajax.php`. Always copy the callback URL shown in the settings instead of hard-coding your own.
 
 = Will this slow down my site? =
 
-No. Social login buttons are only loaded where they are displayed, and OAuth requests are
-made directly between your site and the provider only during login. There are no external
-proxy calls or background requests added to normal page loads.
+No. The plugin only loads its assets where login buttons are displayed, and OAuth / passwordless requests run only during login. There are no external proxy calls or background requests added to normal page loads.
 
 = Does it work with WooCommerce, LMS or membership plugins? =
 
-The free plugin works with the default WordPress login and registration forms and any area
-where those forms are used, as well as custom pages where you place the shortcode.
+The **free plugin** works wherever the default WordPress login/registration forms are used, plus any custom page where you place the shortcode.
 
-Deeper integrations with WooCommerce (login, checkout and My Account), LMS plugins
-(LearnDash, LifterLMS, LearnPress) and membership plugins (MemberPress, Ultimate Member,
-Paid Memberships Pro) are available in the **VentraConnect Social Login Pro** add-on. These
-integrations respect new account guardrails, support social account linking from profile
-screens, and include context-based shortcodes so you can place buttons exactly where
-they make sense in those flows.
+The **Pro add-on** adds deep integrations for WooCommerce (login, checkout and My Account), LMS plugins (LearnDash, LifterLMS, LearnPress) and membership/community plugins (MemberPress, Ultimate Member, Paid Memberships Pro, BuddyPress). These integrations respect Guardrails, support account linking from profile screens, and include context-based shortcodes to place login exactly where it makes sense in those flows.
 
-= Does it support Magic Link and Email OTP passwordless login? =
+= Can I add login to custom pages or custom login screens? =
 
-Yes. Magic Link and Email One-Time Password (Email OTP) login are available in the
-VentraConnect Social Login Pro add-on. The Pro add-on also includes advanced passwordless
-modes so you can control how passwordless login interacts with classic username/password
-logins.
-
-The free plugin focuses on social login with 15+ providers on the core WordPress
-login/registration screens and any custom pages where you place the shortcode.
-
-= Can I add social login to custom pages or custom login screens? =
-
-Yes. The free plugin provides a shortcode that you can use on custom pages, in page builders
-and on custom login screens. As long as the page is part of your WordPress site and the
-shortcode is rendered, the social login buttons and flows will work.
+Yes. The free plugin provides a shortcode that you can use on custom pages, in page builders and on custom login pages. As long as the page is part of your WordPress site and renders the shortcode, Social Login + Magic Link + Email OTP will work there.
 
 = Do you offer a Pro version? =
 
-Yes. VentraConnect Social Login Pro is an optional add-on built for sites that need
-passwordless login (Magic Link and Email OTP), deep integrations with WooCommerce, LMS
-and membership plugins, advanced redirect control and analytics.
+Yes. [VentraConnect Social Login Pro](https://wpventra.com/) is an optional add-on for sites that need:
 
-The free plugin remains fully functional on its own. Pro is not required, but it lets you extend
-the same social login foundation instead of switching to a different plugin later.
+- Deep WooCommerce, LMS and membership/community integrations  
+- **Passwordless Mode** (Off, Recommended, Strict) to make passwordless primary on supported forms  
+- Advanced redirect control  
+- Analytics and additional diagnostics  
 
-More details: https://wpventra.com/
+The free plugin already includes Social Login (15+ providers), Guardrails and passwordless login (Magic Link + Email OTP) on core WordPress login/registration screens and any custom pages where you place the shortcode. Pro lets you extend the same login foundation into WooCommerce, LMS course flows and membership registration/account screens, instead of juggling multiple separate plugins.
 
 
 == External Services ==
@@ -279,6 +272,15 @@ Each provider has its own Terms of Service and Privacy Policy. You are responsib
 
 == Changelog ==
 
+= 1.2.0 =
+* New: Magic Link and Email OTP passwordless login are now available in the free plugin
+  on core WordPress login/registration screens and shortcode-based login pages.
+* Improved: Added per-method redirect overrides for Magic Link and Email OTP (same page,
+  referer, homepage, custom URL), with stronger redirect validation.
+* Security: Hardened redirect handling and clarified how default redirect URLs interact
+  with passwordless overrides.
+* Tweak: Updated readme and UI labels to reflect the new Free vs Pro split.
+
 = 1.1.0 =
 * Improved: Unified account guardrail checks into a shared helper so social login behaves more consistently across core WordPress login screens and WooCommerce My Account (pro).
 * Improved: The `ventraconnect_sl_can_create_user` filter is now applied in a single place before any new account is created, making it easier to customise or lock down account creation rules.
@@ -309,3 +311,8 @@ Each provider has its own Terms of Service and Privacy Policy. You are responsib
 
 = 1.0.0 =
 * Initial release.
+
+== Upgrade Notice ==
+
+= 1.2.0 =
+Magic Link and Email OTP passwordless login are now available in the free plugin. After updating, review your VentraConnect settings to enable or disable passwordless methods and confirm your Guardrails configuration.

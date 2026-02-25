@@ -22,9 +22,9 @@ class Registry {
             'twitch'     => [ 'label' => 'Twitch', 'pro' => false ],
             'reddit'     => [ 'label' => 'Reddit', 'pro' => false ],
             'tiktok'     => [ 'label' => 'TikTok', 'pro' => false ],
-            // Pro-only token providers
-            'magic_link' => [ 'label' => 'Magic Link', 'pro' => true ],
-            'otp_email'  => [ 'label' => 'OTP (Email)', 'pro' => true ],
+            // Token-based providers (available in Free; Pro gates integration contexts).
+            'magic_link' => [ 'label' => 'Magic Link', 'pro' => false ],
+            'otp_email'  => [ 'label' => 'OTP (Email)', 'pro' => false ],
         ];
         return $list;
     }

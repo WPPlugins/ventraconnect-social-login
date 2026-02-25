@@ -135,6 +135,18 @@ class Buttons {
     // exact context when that particular setting is disabled.
     if ( 'wp_login' === $context && empty( $this->settings['wp_login_enabled'] ) ) { return; }
     if ( 'wp_register' === $context && empty( $this->settings['wp_register_enabled'] ) ) { return; }
+        $context = is_string( $context ) ? strtolower( trim( $context ) ) : 'login';
+
+        $pro_is_active = false;
+        if ( function_exists( '\vcsl_is_pro_active' ) ) {
+            $pro_is_active = (bool) \vcsl_is_pro_active();
+        } elseif ( defined( 'VCS_PRO_ACTIVE' ) && VCS_PRO_ACTIVE ) {
+            $pro_is_active = true;
+        }
+
+        $block_passwordless = ! $pro_is_active
+            && \VentraConnect\SocialLogin\Helpers\is_pro_integration_context( $context );
+
         // Only show providers explicitly marked Active (via toggle) in settings
         $enabled = array_values( array_filter( (array) ( $this->settings['providers'] ?? [] )));
         // Reorder according to saved sidebar order if present
@@ -240,19 +252,29 @@ class Buttons {
         $svg_allowed['line'] = [ 'x1' => true, 'y1' => true, 'x2' => true, 'y2' => true, 'stroke' => true, 'stroke-width' => true, 'stroke-linecap' => true, 'stroke-opacity' => true ];
         $token_separator_inserted = false;
         foreach ( $ordered as $provider ) {
+            // In Free + Pro-only context, hide Magic Link + OTP providers
+            if (
+                $block_passwordless
+                && in_array( $provider, array( 'magic_link', 'otp_email' ), true )
+            ) {
+                continue;
+            }
             $is_token_provider = in_array( $provider, $token_slugs, true );
-            $prov = $is_token_provider ? null : OAuth::provider( $provider );
-            if ( ! $is_token_provider && ! $prov ) { continue; }
+            $prov              = $is_token_provider ? null : OAuth::provider( $provider );
+            if ( ! $is_token_provider && ! $prov ) {
+                continue;
+            }
             $creds = [];
             if ( ! $is_token_provider ) {
                 $creds_all = (array) \VentraConnect\SocialLogin\Admin\Settings\Persistence::getProviderCreds();
-                if ( empty( $creds_all ) && ! empty( $this->settings['provider_creds'] ) ) { $creds_all = (array) $this->settings['provider_creds']; }
+                if ( empty( $creds_all ) && ! empty( $this->settings['provider_creds'] ) ) {
+                    $creds_all = (array) $this->settings['provider_creds'];
+                }
                 $creds = (array) ( $creds_all[ $provider ] ?? [] );
                 // Skip if no creds present for OAuth providers
-                if ( empty( $creds ) || ! array_filter( $creds ) ) { continue; }
-            } else {
-                // Pro gate: do not render token providers if Pro inactive
-                if ( ! ( defined( 'VCS_PRO_ACTIVE' ) && VCS_PRO_ACTIVE ) ) { continue; }
+                if ( empty( $creds ) || ! array_filter( $creds ) ) {
+                    continue;
+                }
             }
             // Determine label and theme with per-provider options
             $provider_name = ( 'magic_link' === $provider ) ? __( 'Magic Link', 'ventraconnect-social-login' ) : ( ( 'otp_email' === $provider ) ? __( 'OTP (Email)', 'ventraconnect-social-login' ) : ucfirst( $provider ) );

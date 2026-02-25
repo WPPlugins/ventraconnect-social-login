@@ -197,8 +197,8 @@ class Ajax
         if ('magic_link' === $provider && isset($incoming['magic_link']) && is_array($incoming['magic_link'])) {
             $curr = (array) ($current['magic_link'] ?? []);
             $curr['expiry'] = isset($incoming['magic_link']['expiry']) ? (int) $incoming['magic_link']['expiry'] : ($curr['expiry'] ?? 10);
-            $curr['single_use'] = !empty($incoming['magic_link']['single_use']) ? 1 : (int) ($curr['single_use'] ?? 0);
-            $curr['require_same_ip'] = !empty($incoming['magic_link']['require_same_ip']) ? 1 : (int) ($curr['require_same_ip'] ?? 0);
+            $curr['single_use'] = !empty($incoming['magic_link']['single_use']) ? 1 : 0;
+            $curr['require_same_ip'] = !empty($incoming['magic_link']['require_same_ip']) ? 1 : 0;
             $curr['resend_throttle'] = isset($incoming['magic_link']['resend_throttle']) ? (int) $incoming['magic_link']['resend_throttle'] : ($curr['resend_throttle'] ?? 60);
             // Explicit 0/1 semantics for redirect_override; do not fall back to previous value.
             if (array_key_exists('redirect_override', $incoming['magic_link'])) {

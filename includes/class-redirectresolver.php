@@ -75,29 +75,43 @@ class RedirectResolver {
             // Generic registration contexts (core + shortcodes/widgets).
             $register_contexts = [ 'wp_register', 'register', 'signup', 'shortcode_register', 'widget_register' ];
 
-            // Registration flows: treat core wp_register as a strong override,
-            // other register contexts as fallback-only.
-            if ( in_array( $ctx, $register_contexts, true ) ) {
-                if ( 'wp_register' === $ctx ) {
-                    // Core WP register form: enforce defaults.
-                    if ( '' !== $default_register ) {
-                        $redirect = esc_url_raw( $default_register );
-                    } elseif ( '' !== $default_login ) {
-                        $redirect = esc_url_raw( $default_login );
-                    }
-                } else {
-                    // Other register contexts: only apply defaults if no redirect was chosen yet.
-                    if ( '' === $redirect ) {
+            // New: skip defaults for passwordless when override is enabled.
+            $skip_defaults = false;
+
+            if ( in_array( (string) $provider, [ 'magic_link', 'otp_email' ], true ) ) {
+                $conf_key = ( 'magic_link' === $provider ) ? 'magic_link' : 'otp_email';
+                $conf     = isset( $settings[ $conf_key ] ) && is_array( $settings[ $conf_key ] ) ? $settings[ $conf_key ] : [];
+
+                if ( ! empty( $conf['redirect_override'] ) ) {
+                    $skip_defaults = true;
+                }
+            }
+
+            if ( ! $skip_defaults ) {
+                // Registration flows: treat core wp_register as a strong override,
+                // other register contexts as fallback-only.
+                if ( in_array( $ctx, $register_contexts, true ) ) {
+                    if ( 'wp_register' === $ctx ) {
+                        // Core WP register form: enforce defaults.
                         if ( '' !== $default_register ) {
                             $redirect = esc_url_raw( $default_register );
                         } elseif ( '' !== $default_login ) {
                             $redirect = esc_url_raw( $default_login );
                         }
+                    } else {
+                        // Other register contexts: only apply defaults if no redirect was chosen yet.
+                        if ( '' === $redirect ) {
+                            if ( '' !== $default_register ) {
+                                $redirect = esc_url_raw( $default_register );
+                            } elseif ( '' !== $default_login ) {
+                                $redirect = esc_url_raw( $default_login );
+                            }
+                        }
                     }
+                } elseif ( '' !== $default_login && in_array( $ctx, $login_contexts, true ) ) {
+                    // Generic login flows: default login URL always wins in these contexts.
+                    $redirect = esc_url_raw( $default_login );
                 }
-            } elseif ( '' !== $default_login && in_array( $ctx, $login_contexts, true ) ) {
-                // Generic login flows: default login URL always wins in these contexts.
-                $redirect = esc_url_raw( $default_login );
             }
         }
 
@@ -220,6 +234,24 @@ class RedirectResolver {
             $redirect
         ) ) {
             return $redirect;
+        }
+
+        // When passwordless redirect override is enabled for Magic Link or OTP,
+        // respect the computed override and skip enforcing generic defaults.
+        if ( class_exists( '\VentraConnect\SocialLogin\Admin\Settings\Persistence' ) ) {
+            $settings = \VentraConnect\SocialLogin\Admin\Settings\Persistence::getSettings();
+
+            if ( 'otp_email' === $provider ) {
+                $otp_conf = isset( $settings['otp_email'] ) && is_array( $settings['otp_email'] ) ? $settings['otp_email'] : array();
+                if ( ! empty( $otp_conf['redirect_override'] ) ) {
+                    return $redirect;
+                }
+            } elseif ( 'magic_link' === $provider ) {
+                $ml_conf = isset( $settings['magic_link'] ) && is_array( $settings['magic_link'] ) ? $settings['magic_link'] : array();
+                if ( ! empty( $ml_conf['redirect_override'] ) ) {
+                    return $redirect;
+                }
+            }
         }
 
         if ( ! class_exists( '\VentraConnect\SocialLogin\Admin\Settings\Persistence' ) ) {

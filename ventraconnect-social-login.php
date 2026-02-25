@@ -1,11 +1,11 @@
 <?php
 
 /**
- * Plugin Name: VentraConnect Social Login - Social login with Google, Discord, LinkedIn & more
- * Description: Add Google, Facebook, Discord & more social login/register to WordPress. Clean UI, secure redirects. Pro add-on adds passwordless OTP & Magic Link.
+ * Plugin Name: VentraConnect - Social Login, Magic Link & Email OTP (Passwordless)
+ * Description: Social login + Magic Link & Email OTP for WordPress. Clean UI, secure redirects. Pro add-on adds WooCommerce/LMS/membership integrations & analytics.
  * Author: Fahad Aslam
  * Author URI: https://wpventra.com
- * Version: 1.1.0
+ * Version: 1.2.0
  * Requires at least: 6.2
  * Tested up to: 6.9
  * Requires PHP: 7.4
@@ -31,7 +31,7 @@ add_filter(
 
 // Core constants.
 if ( ! defined( 'VENTRACONNECT_SL_VERSION' ) ) {
-    define( 'VENTRACONNECT_SL_VERSION', '1.1.0' );
+    define( 'VENTRACONNECT_SL_VERSION', '1.2.0' );
 }
 if ( ! defined( 'VENTRACONNECT_SL_PLUGIN_FILE' ) ) {
     define( 'VENTRACONNECT_SL_PLUGIN_FILE', __FILE__ );
@@ -96,6 +96,9 @@ if ( file_exists( VENTRACONNECT_SL_PLUGIN_DIR . 'includes/helpers-woo.php' ) ) {
 }
 if ( file_exists( VENTRACONNECT_SL_PLUGIN_DIR . 'includes/helpers-guardrails.php' ) ) {
     require_once VENTRACONNECT_SL_PLUGIN_DIR . 'includes/helpers-guardrails.php';
+}
+if ( file_exists( VENTRACONNECT_SL_PLUGIN_DIR . 'includes/helpers-redirects.php' ) ) {
+    require_once VENTRACONNECT_SL_PLUGIN_DIR . 'includes/helpers-redirects.php';
 }
 
 add_action(
@@ -231,6 +234,7 @@ add_action(
     function() {
         \VentraConnect\SocialLogin\OAuth::register_ajax_routes();
         \VentraConnect\SocialLogin\Diagnostics::register_ajax_routes();
+        \VentraConnect\SocialLogin\Services\Token_Auth::register_routes();
         /**
          * Give Pro add-on an opportunity to register additional AJAX routes.
          *
@@ -296,5 +300,4 @@ add_action(
         do_action( 'ventraconnect_sl_pro_purge_tokens' );
     }
 );
-
 

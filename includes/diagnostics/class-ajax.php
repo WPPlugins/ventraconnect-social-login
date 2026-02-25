@@ -30,7 +30,7 @@ class Ajax {
                 403
             );
         }
-        check_ajax_referer( 'ventraconnect_sl_diagnostics', '_wpnonce' );
+        check_ajax_referer( 'ventraconnect_sl_site_diagnostics', '_wpnonce' );
 
         $limit = 20;
         if ( isset( $_GET['limit'] ) ) {

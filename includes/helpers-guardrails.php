@@ -156,3 +156,70 @@ function can_create_new_user_for_method( $method, $context = '', array $args = a
 	);
 }
 
+/**
+ * Determine whether a given passwordless context belongs to a Pro-only integration
+ * (WooCommerce, LMS, membership/community, etc.).
+ *
+ * Free is allowed on core WordPress surfaces (wp-login, generic pages, shortcodes),
+ * but Pro is required for integration contexts like checkout, wc_login, learndash_login, etc.
+ *
+ * @param string $context
+ * @return bool
+ */
+function is_pro_integration_context( string $context ): bool {
+	$context = strtolower( trim( (string) $context ) );
+
+	if ( '' === $context ) {
+		return false;
+	}
+
+	// Core contexts – ALWAYS allowed in Free.
+	$core_contexts = array(
+		'login',
+		'wp_login',
+		'wp_register',
+		'register',
+		'comments',
+		'wp_comments',
+		'admin-test',
+		'shortcode',
+	);
+
+	if ( in_array( $context, $core_contexts, true ) ) {
+		return false;
+	}
+
+	// WooCommerce contexts.
+	if ( 'checkout' === $context || 0 === strpos( $context, 'wc_' ) ) {
+		return true;
+	}
+
+	// LMS contexts.
+	if ( 0 === strpos( $context, 'learndash_' ) ) {
+		return true;
+	}
+	if ( 0 === strpos( $context, 'learnpress_' ) ) {
+		return true;
+	}
+	if ( 0 === strpos( $context, 'lifterlms_' ) ) {
+		return true;
+	}
+
+	// Membership / community contexts.
+	if ( 0 === strpos( $context, 'memberpress_' ) ) {
+		return true;
+	}
+	if ( 0 === strpos( $context, 'pmpro_' ) ) {
+		return true;
+	}
+	if ( 0 === strpos( $context, 'buddypress_' ) ) {
+		return true;
+	}
+	if ( 0 === strpos( $context, 'ultimate_member_' ) || 0 === strpos( $context, 'ultimatemember_' ) ) {
+		return true;
+	}
+
+	// Everything else is Free-safe.
+	return false;
+}
+

@@ -79,7 +79,7 @@ class Shortcodes
         $atts = shortcode_atts(
             array(
                 'providers' => '',
-                'context' => 'shortcode',
+                'context' => 'login', // default to core login context for Free-safe behaviour
                 'redirect_to' => '',
                 'show_labels' => 'true',
             ),
@@ -91,7 +91,13 @@ class Shortcodes
         self::$current_redirect_to = '';
 
         // Normalize context for downstream integrations (e.g. learndash_login).
-        $atts['context'] = sanitize_key((string) $atts['context']);
+        $context = sanitize_key((string) $atts['context']);
+        if ( 'login' === $context && function_exists( 'is_checkout' ) && is_checkout() ) {
+            $context = 'checkout';
+        } elseif ( 'login' === $context && function_exists( 'is_account_page' ) && is_account_page() ) {
+            $context = 'wc_login';
+        }
+        $atts['context'] = $context;
 
         $selected = array_filter(array_map('trim', explode(',', (string) $atts['providers'])));
         if ($selected && count($selected) === 1 && strtolower($selected[0]) === 'all') {

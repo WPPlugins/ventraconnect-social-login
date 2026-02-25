@@ -451,7 +451,7 @@ public function render_page() {
                     ?>
                     <img class="wsc-hero-logo" src="<?php echo esc_url( $vc_logo_url ); ?>" alt="" width="40" height="40" />
                 <?php endif; ?>
-                <span><?php echo esc_html__( 'VentraConnect Social Login', 'ventraconnect-social-login' ); ?></span>
+                <span><?php echo esc_html__( 'VentraConnect - Social Login, Magic Link & Email OTP', 'ventraconnect-social-login' ); ?></span>
                 <?php if ( defined( 'VENTRACONNECT_SL_VERSION' ) ) : ?>
                     <span class="wsc-version">v<?php echo esc_html( VENTRACONNECT_SL_VERSION ); ?></span>
                 <?php endif; ?>
@@ -642,10 +642,9 @@ public function render_page() {
                                             $is_active  = in_array( $slug, $enabled_providers, true );
                                             $is_selected = ( $sel === $slug );
 
-                                            $is_pro_only           = in_array( $slug, array( 'magic_link', 'otp_email' ), true );
                                             $pro_is_active         = function_exists( '\vcsl_is_pro_active' ) ? vcsl_is_pro_active() : false;
-                                            $provider_is_available = ! $is_pro_only || $pro_is_active;
-                                            $effective_enabled     = $is_active && $provider_is_available;
+                                            // In Free, Magic Link / OTP are first-class providers; Pro gates integration contexts only.
+                                            $effective_enabled     = $is_active;
                                             ?>
                                             <li data-provider="<?php echo esc_attr( $slug ); ?>">
                                                 <span class="wsc-drag-handle"
@@ -949,12 +948,7 @@ public function render_page() {
             <form method="post" action="options.php">
                 <?php settings_fields( 'ventraconnect_sl_settings_group' ); ?>
                 <?php wp_nonce_field( 'ventraconnect_sl_settings_nonce', 'ventraconnect_sl_settings_nonce' ); ?>
-                <?php
-                if ( in_array( $slug, [ 'magic_link', 'otp_email' ], true ) && ! \VentraConnect\SocialLogin\Pro_Gates::is_pro() ) {
-                    $copy = \VentraConnect\SocialLogin\Pro_Gates::get_provider_upsell_copy( $slug );
-                    $this->fields_renderer->render_provider_upsell_card( (array) $copy );
-                }
-                ?>
+                
                 <?php
                 // Assemble provider data for basics renderer.
                 $themes    = [ $slug => \VentraConnect\SocialLogin\Admin\Settings\Persistence::getProviderTheme( $slug ) ];

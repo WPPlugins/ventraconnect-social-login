@@ -380,12 +380,12 @@ class FieldsRenderer {
             <?php if ( $social_has_active ) : ?>
                 <div class="wsc-login-status-item__value">
                     <?php
-        printf(
-            /* translators: %s: comma-separated list of active providers. */
-            esc_html__( 'Active: %s', 'ventraconnect-social-login' ),
-            esc_html( $social_login_status_text )
-        );
-        ?>
+                    printf(
+                        /* translators: %s: comma-separated list of active providers. */
+                        esc_html__( 'Active: %s', 'ventraconnect-social-login' ),
+                        esc_html( $social_login_status_text )
+                    );
+                    ?>
                 </div>
             <?php else : ?>
                 <div class="wsc-login-status-item__value">
@@ -398,164 +398,178 @@ class FieldsRenderer {
         </div>
     </div>
 
-        <?php if ( ! $pro_active ) : ?>
+    <?php if ( ! $pro_active ) : ?>
 
-            <!-- FREE: everything else is a Pro feature -->
-            <div class="wsc-login-status-item">
-                <div class="wsc-login-status-item__icon wsc-login-status-item__icon--inactive">○</div>
-                <div class="wsc-login-status-item__content">
-                    <div class="wsc-login-status-item__label">
-                        <?php echo esc_html__( 'Passwordless mode', 'ventraconnect-social-login' ); ?>
-                    </div>
-                    <div class="wsc-login-status-item__value">
-                        <span class="wsc-badge wsc-badge-status--info" style="margin-left: 0px;padding: 1px 5px;font-size: 10px;border: 1px solid #cee5ff;color: #6173ae;">
-                            <?php echo esc_html__( 'Pro', 'ventraconnect-social-login' ); ?>
-                        </span>
-                    </div>
-                </div>
+        <!-- FREE: Magic Link & OTP are real, Woo + Passwordless are Pro-only -->
+
+        <!-- Magic Link -->
+        <div class="wsc-login-status-item">
+            <div class="wsc-login-status-item__icon wsc-login-status-item__icon--<?php echo $magic_link_enabled ? 'active' : 'inactive'; ?>">
+                <?php echo $magic_link_enabled ? '✓' : '○'; ?>
             </div>
-
-            <?php if ( $has_woocommerce ) : ?>
-                <div class="wsc-login-status-item">
-                    <div class="wsc-login-status-item__icon wsc-login-status-item__icon--inactive">○</div>
-                    <div class="wsc-login-status-item__content">
-                        <div class="wsc-login-status-item__label">
-                            <?php echo esc_html__( 'WooCommerce login', 'ventraconnect-social-login' ); ?>
-                        </div>
-                        <div class="wsc-login-status-item__value">
-                            <span class="wsc-badge wsc-badge-status--info" style="margin-left: 0px;padding: 1px 5px;font-size: 10px;border: 1px solid #cee5ff;color: #6173ae;">
-                                <?php echo esc_html__( 'Pro', 'ventraconnect-social-login' ); ?>
-                            </span>
-                        </div>
-                    </div>
+            <div class="wsc-login-status-item__content">
+                <div class="wsc-login-status-item__label">
+                    <?php echo esc_html__( 'Magic Link', 'ventraconnect-social-login' ); ?>
                 </div>
-            <?php endif; ?>
-
-            <div class="wsc-login-status-item">
-                <div class="wsc-login-status-item__icon wsc-login-status-item__icon--inactive">○</div>
-                <div class="wsc-login-status-item__content">
-                    <div class="wsc-login-status-item__label">
-                        <?php echo esc_html__( 'Magic Link', 'ventraconnect-social-login' ); ?>
-                    </div>
-                    <div class="wsc-login-status-item__value">
-                        <span class="wsc-badge wsc-badge-status--info" style="margin-left: 0px;padding: 1px 5px;font-size: 10px;border: 1px solid #cee5ff;color: #6173ae;">
-                            <?php echo esc_html__( 'Pro', 'ventraconnect-social-login' ); ?>
-                        </span>
-                    </div>
+                <div class="wsc-login-status-item__value">
+                    <?php
+                    echo esc_html(
+                        $magic_link_enabled
+                            ? __( 'Active', 'ventraconnect-social-login' )
+                            : __( 'Disabled', 'ventraconnect-social-login' )
+                    );
+                    ?>
                 </div>
-            </div>
-
-            <div class="wsc-login-status-item">
-                <div class="wsc-login-status-item__icon wsc-login-status-item__icon--inactive">○</div>
-                <div class="wsc-login-status-item__content">
-                    <div class="wsc-login-status-item__label">
-                        <?php echo esc_html__( 'OTP Email', 'ventraconnect-social-login' ); ?>
-                    </div>
-                    <div class="wsc-login-status-item__value">
-                        <span class="wsc-badge wsc-badge-status--info" style="margin-left: 0px;padding: 1px 5px;font-size: 10px;border: 1px solid #cee5ff;color: #6173ae;">
-                            <?php echo esc_html__( 'Pro', 'ventraconnect-social-login' ); ?>
-                        </span>
-                    </div>
-                </div>
-            </div>
-
-        <?php else : ?>
-
-            <!-- PRO: show real state instead of "Pro feature" -->
-
-            <div class="wsc-login-status-item">
-                <div class="wsc-login-status-item__icon wsc-login-status-item__icon--<?php echo ( $passwordless_mode_label === 'Off' ) ? 'inactive' : 'active'; ?>">
-                    <?php echo ( $passwordless_mode_label === 'Off' ) ? '○' : '✓'; ?>
-                </div>
-                <div class="wsc-login-status-item__content">
-                    <div class="wsc-login-status-item__label">
-                        <?php echo esc_html__( 'Passwordless mode', 'ventraconnect-social-login' ); ?>
-                    </div>
-                    <div class="wsc-login-status-item__value">
-                        <?php echo esc_html( $passwordless_mode_label ); ?>
-                    </div>
-                </div>
-            </div>
-
-<?php if ( $has_woocommerce ) : ?>
-    <?php
-    // Map Woo status label to icon style + symbol.
-    $woo_icon_state  = 'inactive';
-    $woo_icon_symbol = '○';
-
-    if ( $woo_status_label === __( 'Active', 'ventraconnect-social-login' ) ) {
-        $woo_icon_state  = 'active';
-        $woo_icon_symbol = '✓';
-    } elseif ( $woo_status_label === __( 'Installed – not configured', 'ventraconnect-social-login' ) ) {
-        $woo_icon_state  = 'warning';
-        $woo_icon_symbol = '!';
-    } elseif (
-        $woo_status_label === __( 'Not installed', 'ventraconnect-social-login' ) ||
-        $woo_status_label === __( 'Not available', 'ventraconnect-social-login' )
-    ) {
-        $woo_icon_state  = 'inactive';
-        $woo_icon_symbol = '○';
-    }
-    ?>
-    <div class="wsc-login-status-item">
-        <div class="wsc-login-status-item__icon wsc-login-status-item__icon--<?php echo esc_attr( $woo_icon_state ); ?>">
-            <?php echo esc_html( $woo_icon_symbol ); ?>
-        </div>
-        <div class="wsc-login-status-item__content">
-            <div class="wsc-login-status-item__label">
-                <?php echo esc_html__( 'WooCommerce login', 'ventraconnect-social-login' ); ?>
-            </div>
-            <div class="wsc-login-status-item__value">
-                <?php echo esc_html( $woo_status_label ); ?>
             </div>
         </div>
-    </div>
-<?php endif; ?>
 
-            <div class="wsc-login-status-item">
-                <div class="wsc-login-status-item__icon wsc-login-status-item__icon--<?php echo $magic_link_enabled ? 'active' : 'inactive'; ?>">
-                    <?php echo $magic_link_enabled ? '✓' : '○'; ?>
+        <!-- OTP Email -->
+        <div class="wsc-login-status-item">
+            <div class="wsc-login-status-item__icon wsc-login-status-item__icon--<?php echo $otp_enabled ? 'active' : 'inactive'; ?>">
+                <?php echo $otp_enabled ? '✓' : '○'; ?>
+            </div>
+            <div class="wsc-login-status-item__content">
+                <div class="wsc-login-status-item__label">
+                    <?php echo esc_html__( 'OTP Email', 'ventraconnect-social-login' ); ?>
                 </div>
+                <div class="wsc-login-status-item__value">
+                    <?php
+                    echo esc_html(
+                        $otp_enabled
+                            ? __( 'Active', 'ventraconnect-social-login' )
+                            : __( 'Disabled', 'ventraconnect-social-login' )
+                    );
+                    ?>
+                </div>
+            </div>
+        </div>
+
+        <!-- WooCommerce login (still Pro in Free) -->
+        <?php if ( $has_woocommerce ) : ?>
+            <div class="wsc-login-status-item">
+                <div class="wsc-login-status-item__icon wsc-login-status-item__icon--inactive">○</div>
                 <div class="wsc-login-status-item__content">
                     <div class="wsc-login-status-item__label">
-                        <?php echo esc_html__( 'Magic Link', 'ventraconnect-social-login' ); ?>
+                        <?php echo esc_html__( 'WooCommerce login', 'ventraconnect-social-login' ); ?>
                     </div>
                     <div class="wsc-login-status-item__value">
-                        <?php
-                        echo esc_html(
-                            $magic_link_enabled
-                                ? __( 'Active', 'ventraconnect-social-login' )
-                                : __( 'Disabled', 'ventraconnect-social-login' )
-                        );
-                        ?>
+                        <span class="wsc-badge wsc-badge-status--info" style="margin-left:0;padding:1px 5px;font-size:10px;border:1px solid #cee5ff;color:#6173ae;">
+                            <?php echo esc_html__( 'Pro', 'ventraconnect-social-login' ); ?>
+                        </span>
                     </div>
                 </div>
             </div>
-
-            <div class="wsc-login-status-item">
-                <div class="wsc-login-status-item__icon wsc-login-status-item__icon--<?php echo $otp_enabled ? 'active' : 'inactive'; ?>">
-                    <?php echo $otp_enabled ? '✓' : '○'; ?>
-                </div>
-                <div class="wsc-login-status-item__content">
-                    <div class="wsc-login-status-item__label">
-                        <?php echo esc_html__( 'OTP Email', 'ventraconnect-social-login' ); ?>
-                    </div>
-                    <div class="wsc-login-status-item__value">
-                        <?php
-                        echo esc_html(
-                            $otp_enabled
-                                ? __( 'Active', 'ventraconnect-social-login' )
-                                : __( 'Disabled', 'ventraconnect-social-login' )
-                        );
-                        ?>
-                    </div>
-                </div>
-            </div>
-
         <?php endif; ?>
-    </div>
+
+        <!-- Passwordless mode (global mode is still Pro) -->
+        <div class="wsc-login-status-item">
+            <div class="wsc-login-status-item__icon wsc-login-status-item__icon--inactive">○</div>
+            <div class="wsc-login-status-item__content">
+                <div class="wsc-login-status-item__label">
+                    <?php echo esc_html__( 'Passwordless mode', 'ventraconnect-social-login' ); ?>
+                </div>
+                <div class="wsc-login-status-item__value">
+                    <span class="wsc-badge wsc-badge-status--info" style="margin-left:0;padding:1px 5px;font-size:10px;border:1px solid #cee5ff;color:#6173ae;">
+                        <?php echo esc_html__( 'Pro', 'ventraconnect-social-login' ); ?>
+                    </span>
+                </div>
+            </div>
+        </div>
+
+    <?php else : ?>
+
+        <!-- PRO: show real state instead of "Pro feature" -->
+
+        <!-- Magic Link -->
+        <div class="wsc-login-status-item">
+            <div class="wsc-login-status-item__icon wsc-login-status-item__icon--<?php echo $magic_link_enabled ? 'active' : 'inactive'; ?>">
+                <?php echo $magic_link_enabled ? '✓' : '○'; ?>
+            </div>
+            <div class="wsc-login-status-item__content">
+                <div class="wsc-login-status-item__label">
+                    <?php echo esc_html__( 'Magic Link', 'ventraconnect-social-login' ); ?>
+                </div>
+                <div class="wsc-login-status-item__value">
+                    <?php
+                    echo esc_html(
+                        $magic_link_enabled
+                            ? __( 'Active', 'ventraconnect-social-login' )
+                            : __( 'Disabled', 'ventraconnect-social-login' )
+                    );
+                    ?>
+                </div>
+            </div>
+        </div>
+
+        <!-- OTP Email -->
+        <div class="wsc-login-status-item">
+            <div class="wsc-login-status-item__icon wsc-login-status-item__icon--<?php echo $otp_enabled ? 'active' : 'inactive'; ?>">
+                <?php echo $otp_enabled ? '✓' : '○'; ?>
+            </div>
+            <div class="wsc-login-status-item__content">
+                <div class="wsc-login-status-item__label">
+                    <?php echo esc_html__( 'OTP Email', 'ventraconnect-social-login' ); ?>
+                </div>
+                <div class="wsc-login-status-item__value">
+                    <?php
+                    echo esc_html(
+                        $otp_enabled
+                            ? __( 'Active', 'ventraconnect-social-login' )
+                            : __( 'Disabled', 'ventraconnect-social-login' )
+                    );
+                    ?>
+                </div>
+            </div>
+        </div>
+
+        <!-- WooCommerce login -->
+        <?php if ( $has_woocommerce ) : ?>
+            <?php
+            // Map Woo status label to icon style + symbol.
+            $woo_icon_state  = 'inactive';
+            $woo_icon_symbol = '○';
+
+            if ( $woo_status_label === __( 'Active', 'ventraconnect-social-login' ) ) {
+                $woo_icon_state  = 'active';
+                $woo_icon_symbol = '✓';
+            } elseif ( $woo_status_label === __( 'Installed – not configured', 'ventraconnect-social-login' ) ) {
+                $woo_icon_state  = 'warning';
+                $woo_icon_symbol = '!';
+            }
+            ?>
+            <div class="wsc-login-status-item">
+                <div class="wsc-login-status-item__icon wsc-login-status-item__icon--<?php echo esc_attr( $woo_icon_state ); ?>">
+                    <?php echo esc_html( $woo_icon_symbol ); ?>
+                </div>
+                <div class="wsc-login-status-item__content">
+                    <div class="wsc-login-status-item__label">
+                        <?php echo esc_html__( 'WooCommerce login', 'ventraconnect-social-login' ); ?>
                     </div>
+                    <div class="wsc-login-status-item__value">
+                        <?php echo esc_html( $woo_status_label ); ?>
+                    </div>
+                </div>
+            </div>
+        <?php endif; ?>
+
+        <!-- Passwordless mode -->
+        <div class="wsc-login-status-item">
+            <div class="wsc-login-status-item__icon wsc-login-status-item__icon--<?php echo ( $passwordless_mode_label === 'Off' ) ? 'inactive' : 'active'; ?>">
+                <?php echo ( $passwordless_mode_label === 'Off' ) ? '○' : '✓'; ?>
+            </div>
+            <div class="wsc-login-status-item__content">
+                <div class="wsc-login-status-item__label">
+                    <?php echo esc_html__( 'Passwordless mode', 'ventraconnect-social-login' ); ?>
+                </div>
+                <div class="wsc-login-status-item__value">
+                    <?php echo esc_html( $passwordless_mode_label ); ?>
+                </div>
+            </div>
+        </div>
+
+    <?php endif; ?>
 </div><!-- /.wsc-login-status -->
+        </div></div>
 <div class="wsc-grid">
             <?php
 // ---------- BUTTON STYLE CARD ----------
@@ -3028,12 +3042,16 @@ class FieldsRenderer {
 
 			<!-- Right Column: Status, Auth Stack, Integrations -->
 			<div class="wsc-health-section">
-				<h3 class="wsc-health-section__title"><?php echo esc_html__( 'Status', 'ventraconnect-social-login' ); ?></h3>
+				<h3 class="wsc-health-section__title">
+					<?php echo esc_html__( 'Status', 'ventraconnect-social-login' ); ?>
+				</h3>
+
 				<div style="margin-bottom: 20px;">
 					<span class="wsc-badge <?php echo esc_attr( $health_class ); ?>">
 						<?php echo esc_html( $health_label ); ?>
 					</span>
 				</div>
+
 				<?php
 				// Prefer explicit snapshot messages; fall back to legacy notes.
 				if ( ! empty( $health_errors ) ) :
@@ -3061,10 +3079,16 @@ class FieldsRenderer {
 					</p>
 				<?php endif; ?>
 
-				<h3 class="wsc-health-section__title" style="margin-top: 24px;"><?php echo esc_html__( 'Auth stack', 'ventraconnect-social-login' ); ?></h3>
+				<h3 class="wsc-health-section__title" style="margin-top: 24px;">
+					<?php echo esc_html__( 'Auth stack', 'ventraconnect-social-login' ); ?>
+				</h3>
+
 				<div class="wsc-health-list">
+					<!-- Configured providers -->
 					<div class="wsc-health-item">
-						<span class="wsc-health-item__label"><?php echo esc_html__( 'Configured providers', 'ventraconnect-social-login' ); ?></span>
+						<span class="wsc-health-item__label">
+							<?php echo esc_html__( 'Configured providers', 'ventraconnect-social-login' ); ?>
+						</span>
 						<span class="wsc-health-item__value">
 							<?php
 							if ( ! empty( $providers_slugs ) ) {
@@ -3075,53 +3099,71 @@ class FieldsRenderer {
 							?>
 						</span>
 					</div>
+
+					<!-- Passwordless mode (still Pro-only) -->
 					<div class="wsc-health-item">
-						<span class="wsc-health-item__label"><?php echo esc_html__( 'Passwordless mode', 'ventraconnect-social-login' ); ?></span>
+						<span class="wsc-health-item__label">
+							<?php echo esc_html__( 'Passwordless mode', 'ventraconnect-social-login' ); ?>
+						</span>
 						<span class="wsc-health-item__value">
 							<?php if ( $pro_active ) : ?>
 								<?php echo esc_html( ucfirst( $passwordless_mode ) ); ?>
 							<?php else : ?>
-								<span class="wsc-pill wsc-pill-soft-info wsc-pill-sm"><?php esc_html_e( 'Pro', 'ventraconnect-social-login' ); ?></span>
+								<span class="wsc-pill wsc-pill-soft-info wsc-pill-sm">
+									<?php esc_html_e( 'Pro', 'ventraconnect-social-login' ); ?>
+								</span>
 								<span class="wsc-muted"></span>
 							<?php endif; ?>
 						</span>
 					</div>
+
+					<!-- Magic Link (real status in Free + Pro) -->
 					<div class="wsc-health-item">
-						<span class="wsc-health-item__label"><?php echo esc_html__( 'Magic Link', 'ventraconnect-social-login' ); ?></span>
+						<span class="wsc-health-item__label">
+							<?php echo esc_html__( 'Magic Link', 'ventraconnect-social-login' ); ?>
+						</span>
 						<span class="wsc-health-item__value">
-							<?php if ( $pro_active ) : ?>
-								<?php if ( $ml_on ) : ?>
-									<span class="wsc-pill wsc-pill-soft-success wsc-pill-sm"><?php echo esc_html__( 'Enabled', 'ventraconnect-social-login' ); ?></span>
-								<?php else : ?>
-									<span class="wsc-pill wsc-pill-soft-error wsc-pill-sm"><?php echo esc_html__( 'Disabled', 'ventraconnect-social-login' ); ?></span>
-								<?php endif; ?>
+							<?php if ( $ml_on ) : ?>
+								<span class="wsc-pill wsc-pill-soft-success wsc-pill-sm">
+									<?php echo esc_html__( 'Enabled', 'ventraconnect-social-login' ); ?>
+								</span>
 							<?php else : ?>
-								<span class="wsc-pill wsc-pill-soft-info wsc-pill-sm"><?php esc_html_e( 'Pro', 'ventraconnect-social-login' ); ?></span>
-								<span class="wsc-muted"></span>
+								<span class="wsc-pill wsc-pill-soft-error wsc-pill-sm">
+									<?php echo esc_html__( 'Disabled', 'ventraconnect-social-login' ); ?>
+								</span>
 							<?php endif; ?>
 						</span>
 					</div>
+
+					<!-- OTP Email (real status in Free + Pro) -->
 					<div class="wsc-health-item">
-						<span class="wsc-health-item__label"><?php echo esc_html__( 'OTP Email', 'ventraconnect-social-login' ); ?></span>
+						<span class="wsc-health-item__label">
+							<?php echo esc_html__( 'OTP Email', 'ventraconnect-social-login' ); ?>
+						</span>
 						<span class="wsc-health-item__value">
-							<?php if ( $pro_active ) : ?>
-								<?php if ( $otp_on ) : ?>
-									<span class="wsc-pill wsc-pill-soft-success wsc-pill-sm"><?php echo esc_html__( 'Enabled', 'ventraconnect-social-login' ); ?></span>
-								<?php else : ?>
-									<span class="wsc-pill wsc-pill-soft-error wsc-pill-sm"><?php echo esc_html__( 'Disabled', 'ventraconnect-social-login' ); ?></span>
-								<?php endif; ?>
+							<?php if ( $otp_on ) : ?>
+								<span class="wsc-pill wsc-pill-soft-success wsc-pill-sm">
+									<?php echo esc_html__( 'Enabled', 'ventraconnect-social-login' ); ?>
+								</span>
 							<?php else : ?>
-								<span class="wsc-pill wsc-pill-soft-info wsc-pill-sm"><?php esc_html_e( 'Pro', 'ventraconnect-social-login' ); ?></span>
-								<span class="wsc-muted"></span>
+								<span class="wsc-pill wsc-pill-soft-error wsc-pill-sm">
+									<?php echo esc_html__( 'Disabled', 'ventraconnect-social-login' ); ?>
+								</span>
 							<?php endif; ?>
 						</span>
 					</div>
 				</div>
 
-				<h3 class="wsc-health-section__title" style="margin-top: 24px;"><?php echo esc_html__( 'Integrations & debug', 'ventraconnect-social-login' ); ?></h3>
+				<h3 class="wsc-health-section__title" style="margin-top: 24px;">
+					<?php echo esc_html__( 'Integrations & debug', 'ventraconnect-social-login' ); ?>
+				</h3>
+
 				<div class="wsc-health-list">
+					<!-- WooCommerce integration -->
 					<div class="wsc-health-item">
-						<span class="wsc-health-item__label"><?php echo esc_html__( 'WooCommerce integration', 'ventraconnect-social-login' ); ?></span>
+						<span class="wsc-health-item__label">
+							<?php echo esc_html__( 'WooCommerce integration', 'ventraconnect-social-login' ); ?>
+						</span>
   						<span class="wsc-health-item__value">
 							<?php
 							$wc_plugin_active = class_exists( 'WooCommerce' ) || function_exists( 'WC' );
@@ -3162,23 +3204,39 @@ class FieldsRenderer {
 							?>
   						</span>
 					</div>
+
+					<!-- Debug mode -->
 					<div class="wsc-health-item">
-						<span class="wsc-health-item__label"><?php echo esc_html__( 'Debug mode', 'ventraconnect-social-login' ); ?></span>
+						<span class="wsc-health-item__label">
+							<?php echo esc_html__( 'Debug mode', 'ventraconnect-social-login' ); ?>
+						</span>
 						<span class="wsc-health-item__value">
 							<?php if ( $debug_mode ) : ?>
-								<span class="wsc-pill wsc-pill-soft-warning wsc-pill-sm"><?php echo esc_html__( 'On', 'ventraconnect-social-login' ); ?></span>
+								<span class="wsc-pill wsc-pill-soft-warning wsc-pill-sm">
+									<?php echo esc_html__( 'On', 'ventraconnect-social-login' ); ?>
+								</span>
 							<?php else : ?>
-								<span class="wsc-pill wsc-pill-outline wsc-pill-sm"><?php echo esc_html__( 'Off', 'ventraconnect-social-login' ); ?></span>
+								<span class="wsc-pill wsc-pill-outline wsc-pill-sm">
+									<?php echo esc_html__( 'Off', 'ventraconnect-social-login' ); ?>
+								</span>
 							<?php endif; ?>
 						</span>
 					</div>
+
+					<!-- Integration debug -->
 					<div class="wsc-health-item">
-						<span class="wsc-health-item__label"><?php echo esc_html__( 'Integration debug', 'ventraconnect-social-login' ); ?></span>
+						<span class="wsc-health-item__label">
+							<?php echo esc_html__( 'Integration debug', 'ventraconnect-social-login' ); ?>
+						</span>
 						<span class="wsc-health-item__value">
 							<?php if ( $integration_debug ) : ?>
-								<span class="wsc-pill wsc-pill-soft-warning wsc-pill-sm"><?php echo esc_html__( 'On', 'ventraconnect-social-login' ); ?></span>
+								<span class="wsc-pill wsc-pill-soft-warning wsc-pill-sm">
+									<?php echo esc_html__( 'On', 'ventraconnect-social-login' ); ?>
+								</span>
 							<?php else : ?>
-								<span class="wsc-pill wsc-pill-outline wsc-pill-sm"><?php echo esc_html__( 'Off', 'ventraconnect-social-login' ); ?></span>
+								<span class="wsc-pill wsc-pill-outline wsc-pill-sm">
+									<?php echo esc_html__( 'Off', 'ventraconnect-social-login' ); ?>
+								</span>
 							<?php endif; ?>
 						</span>
 					</div>
@@ -3458,22 +3516,18 @@ class FieldsRenderer {
 
     // Magic Link / OTP keep their dedicated config card and email/test UI.
     if ( in_array( $slug, [ 'magic_link', 'otp_email' ], true ) ) {
-        $disabled     = $pro ? '' : 'disabled';
+        $disabled     = '';
         $settings_all = $settings;
         $conf         = (array) ( $settings_all[ $slug ] ?? [] );
 
-        if ( ! $pro && ! empty( $upsell_copy ) ) {
-            $this->render_provider_upsell_card( $upsell_copy );
-        }
-
         echo '<div class="wsc-card" style="margin-top:12px;">';
-        echo '<h3>' . esc_html__( 'Settings', 'ventraconnect-social-login' ) . ( $pro ? '' : ' <span class="wsc-badge">Pro</span>' ) . '</h3>';
+        echo '<h3>' . esc_html__( 'Settings', 'ventraconnect-social-login' ) . '</h3>';
         echo '<table class="form-table" role="presentation">';
 
         // Active toggle
         $is_checked = in_array( $slug, $enabled_providers, true );
-        echo '<tr><th scope="row">' . esc_html__( 'Active', 'ventraconnect-social-login' ) . '</th><td><label class="wsc-switch"><input type="checkbox" class="wsc-switch-input" name="ventraconnect_sl_settings[providers][]" value="' . esc_attr( $slug ) . '" ' . ( $pro ? checked( $is_checked, true, false ) : 'disabled' ) . '><span class="wsc-switch-ui" aria-hidden="true"></span><span class="screen-reader-text">' . esc_html__( 'Enable provider', 'ventraconnect-social-login' ) . '</span></label></td></tr>';
-
+        echo '<tr><th scope="row">' . esc_html__( 'Active', 'ventraconnect-social-login' ) . '</th><td><label class="wsc-switch"><input type="checkbox" class="wsc-switch-input" name="ventraconnect_sl_settings[providers][]" value="' . esc_attr( $slug ) . '" ' . checked( $is_checked, true, false ) . '><span class="wsc-switch-ui" aria-hidden="true"></span><span class="screen-reader-text">' . esc_html__( 'Enable provider', 'ventraconnect-social-login' ) . '</span></label></td></tr>';
+       
         if ( 'magic_link' === $slug ) {
             // === MAGIC LINK FIELDS (unchanged) ===
             $ml_registration_mode = isset( $conf['registration_mode'] ) ? (string) $conf['registration_mode'] : 'login_and_register';
@@ -3712,20 +3766,18 @@ class FieldsRenderer {
         $show_pro_cta_for_button_style = ( ! $pro && ! $is_passwordless );
         include VENTRACONNECT_SL_PLUGIN_DIR . 'includes/admin/views/providers/partials/section-button-style.php';
 
-        echo '<div class="wsc-admin wsc-savebar"> <p style="margin-top:8px;">';
-        if ( $pro ) {
-            echo '<button type="submit" class="button button-primary wsc-save-provider wsc-save-provider-ajax" data-provider="' . esc_attr( $slug ) . '">' . esc_html__( 'Save Changes', 'ventraconnect-social-login' ) . '</button> ';
-            echo '<span class="wsc-provider-save-status" aria-live="polite"></span> ';
-            if ( 'magic_link' === $slug ) {
-                echo '<button type="button" class="button" id="vcs-test-magic" data-email="' . esc_attr( $admin_email ) . '">' . esc_html__( 'Send test email', 'ventraconnect-social-login' ) . '</button>';
-            } else {
-                echo '<button type="button" class="button" id="vcs-test-otp" data-email="' . esc_attr( $admin_email ) . '">' . esc_html__( 'Send test email', 'ventraconnect-social-login' ) . '</button>';
-            }
+        // Always-active save bar for Magic Link / OTP – no Pro gating here.
+        echo '<div class="wsc-admin wsc-savebar"><p style="margin-top:8px;">';
+        echo '<button type="submit" class="button button-primary wsc-save-provider wsc-save-provider-ajax" data-provider="' . esc_attr( $slug ) . '">' . esc_html__( 'Save Changes', 'ventraconnect-social-login' ) . '</button> ';
+        echo '<span class="wsc-provider-save-status" aria-live="polite"></span> ';
+
+        if ( 'magic_link' === $slug ) {
+            echo '<button type="button" class="button" id="vcs-test-magic" data-email="' . esc_attr( $admin_email ) . '">' . esc_html__( 'Send test email', 'ventraconnect-social-login' ) . '</button>';
         } else {
-            echo '<button type="button" class="button button-primary" disabled>' . esc_html__( 'Save Changes', 'ventraconnect-social-login' ) . '</button> ';
-            echo wp_kses_post( \VentraConnect\SocialLogin\Pro_Gates::upsell_inline( __( 'Enable Magic Link / OTP — Upgrade', 'ventraconnect-social-login' ) ) );
+            echo '<button type="button" class="button" id="vcs-test-otp" data-email="' . esc_attr( $admin_email ) . '">' . esc_html__( 'Send test email', 'ventraconnect-social-login' ) . '</button>';
         }
-        echo '</div></p>';
+
+        echo '</p></div>';
         echo '</div>';
 
         if ( $preview_only ) {
