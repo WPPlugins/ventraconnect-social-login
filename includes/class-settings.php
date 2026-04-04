@@ -632,8 +632,8 @@ public function render_page() {
                                        role="navigation"
                                        aria-label="<?php echo esc_attr__( 'Providers list', 'ventraconnect-social-login' ); ?>">
                                     <ul class="wsc-providers-list">
-                                        <div class="provider-title-helper"><h4>Login methods & order</h4>
-                                        <p>Toggle Social providers, Magic Link, and Email OTP on/off and drag to reorder. The order here controls how buttons appear on frontend.</p></div>
+                                        <div class="provider-title-helper"><h4><?php echo esc_html__( 'Login methods & order', 'ventraconnect-social-login' ); ?></h4>
+                                        <p><?php echo esc_html__( 'Toggle Social providers, Magic Link, and Email OTP on/off and drag to reorder. The order here controls how buttons appear on frontend.', 'ventraconnect-social-login' ); ?></p></div>
                                         <?php foreach ( $all_providers as $p ) :
                                             $slug       = $p['slug'];
                                             $label      = $p['label'];
@@ -832,21 +832,30 @@ public function render_page() {
     <p class="description">
         <?php
         // Version + edition meta.
-        $version      = defined( 'VENTRACONNECT_SOCIAL_LOGIN_VERSION' ) ? VENTRACONNECT_SOCIAL_LOGIN_VERSION : '';
+        $version      = defined( 'VENTRACONNECT_SL_VERSION' ) ? VENTRACONNECT_SL_VERSION : '';
+        $pro_version  = defined( 'VENTRACONNECT_SL_PRO_VERSION' ) ? VENTRACONNECT_SL_PRO_VERSION : '';
         $is_pro_active = function_exists( 'vcsl_is_pro_active' ) && vcsl_is_pro_active();
 
-        if ( $version ) {
+        if ( ! $is_pro_active && $version ) {
             printf(
                 /* translators: %s: plugin version number. */
                 esc_html__( 'Version %s', 'ventraconnect-social-login' ),
                 esc_html( $version )
             );
-            echo ' &mdash; ';
+        } elseif ( $is_pro_active && $version && $pro_version ) {
+            printf(
+                /* translators: 1: free plugin version number, 2: pro plugin version number. */
+                esc_html__( 'Free %1$s — Pro %2$s active', 'ventraconnect-social-login' ),
+                esc_html( $version ),
+                esc_html( $pro_version )
+            );
+        } elseif ( $is_pro_active && $version ) {
+            printf(
+                /* translators: %s: free plugin version number. */
+                esc_html__( 'Free %s — Pro active', 'ventraconnect-social-login' ),
+                esc_html( $version )
+            );
         }
-
-        echo $is_pro_active
-            ? esc_html__( 'Pro add-on is active.', 'ventraconnect-social-login' )
-            : esc_html__( 'Free version only.', 'ventraconnect-social-login' );
         ?>
     </p>
 
@@ -910,7 +919,6 @@ public function render_page() {
         $has_secret      = ! $requires_secret || ! empty( $meta['client_secret'] );
         $is_configured   = isset( $meta['is_connected'] ) ? (bool) $meta['is_connected'] : ( $has_id && $has_secret );
         // DEBUG: Output the current $slug value for troubleshooting
-     //   echo '<div style="background:#ffeeba;color:#856404;padding:8px 12px;margin-bottom:12px;border:1px solid #ffeeba;font-size:13px;">DEBUG: Provider slug = <strong>' . esc_html($slug) . '</strong></div>';
         ?>
         <div class="wrap wsc-admin">
             <h1 class="screen-reader-text"><?php echo esc_html__( 'VentraConnect Social Login', 'ventraconnect-social-login' ); ?></h1>

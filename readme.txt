@@ -4,7 +4,7 @@ Tags: social login, passwordless login, magic link, email otp, oauth
 Requires at least: 6.2
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 1.2.0
+Stable tag: 1.2.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -272,6 +272,11 @@ Each provider has its own Terms of Service and Privacy Policy. You are responsib
 
 == Changelog ==
 
+= 1.2.1 =
+* Fix: Corrected the plugin version display on the Support & Resources tab.
+* Tweak: Improved translation support for provider sidebar labels in admin.
+* Tweak: Minor internal code cleanup.
+
 = 1.2.0 =
 * New: Magic Link and Email OTP passwordless login are now available in the free plugin
   on core WordPress login/registration screens and shortcode-based login pages.
@@ -314,5 +319,5 @@ Each provider has its own Terms of Service and Privacy Policy. You are responsib
 
 == Upgrade Notice ==
 
-= 1.2.0 =
-Magic Link and Email OTP passwordless login are now available in the free plugin. After updating, review your VentraConnect settings to enable or disable passwordless methods and confirm your Guardrails configuration.
+= 1.2.1 =
+Minor maintenance update with a Support tab version display fix, improved admin string translation coverage, and small internal cleanup.
