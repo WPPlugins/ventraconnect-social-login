@@ -289,6 +289,37 @@ document.addEventListener('click', async function (e) {
     }
   });
   document.querySelectorAll('.vcs-provider-theme-override').forEach(syncThemeOverride);
+
+  if (window.jQuery){
+    (function($){
+      if ($.fn && $.fn.wpColorPicker) {
+        $('.vcs-color-picker').filter(':not(:disabled)').wpColorPicker();
+      }
+
+      $(document).on('click', '.vcs-branding-logo-upload', function(e){
+        e.preventDefault();
+        const $btn = $(this);
+        const $input = $btn.closest('.wsc-field__control').find('.vcs-branding-logo-url').first();
+        if ($btn.is(':disabled') || $input.is(':disabled') || !$input.length || typeof wp === 'undefined' || !wp.media) return;
+
+        const frame = wp.media({
+          title: 'Select logo',
+          button: { text: 'Use this image' },
+          multiple: false,
+          library: { type: 'image' }
+        });
+
+        frame.on('select', function(){
+          const attachment = frame.state().get('selection').first().toJSON();
+          if (attachment && attachment.url) {
+            $input.val(attachment.url).trigger('change');
+          }
+        });
+
+        frame.open();
+      });
+    })(window.jQuery);
+  }
   document.addEventListener('input', function(e){
     const textInput = e.target.closest('.vcs-provider-text');
     if (textInput && !textInput.disabled) {

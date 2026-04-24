@@ -66,9 +66,17 @@ class FieldsRenderer {
 		$redirect_discord   = isset( $state['redirect_discord'] ) ? (string) $state['redirect_discord'] : '';
 		$redirect_wordpress = isset( $state['redirect_wordpress'] ) ? (string) $state['redirect_wordpress'] : '';
 		$redirect_slack     = isset( $state['redirect_slack'] ) ? (string) $state['redirect_slack'] : '';
+		$passwordless_email_branding = isset( $settings['passwordless_email_branding'] ) && is_array( $settings['passwordless_email_branding'] )
+			? $settings['passwordless_email_branding']
+			: array();
+		$branding_enabled      = ! empty( $passwordless_email_branding['enabled'] );
+		$branding_logo_url     = isset( $passwordless_email_branding['logo_url'] ) ? (string) $passwordless_email_branding['logo_url'] : '';
+		$branding_accent_color = isset( $passwordless_email_branding['accent_color'] ) ? (string) $passwordless_email_branding['accent_color'] : '';
+		$branding_footer_text  = isset( $passwordless_email_branding['footer_text'] ) ? (string) $passwordless_email_branding['footer_text'] : '';
         
          // --------------- STATUS COMPUTATION (for Login status card) ---------------
         $pro_active = (bool) $isPro();
+		$branding_disabled_attr = $pro_active ? '' : ' disabled="disabled"';
 
         // Map known provider slugs to human labels; fall back to prettified slugs.
         $provider_label_map = array(
@@ -868,7 +876,71 @@ class FieldsRenderer {
 })();
 </script>
 </div><!-- /Button Style card -->
+
 				</div>
+                <div class="wsc-grid">
+<div class="wsc-card">
+    <div class="wsc-section-header">
+        <h2 class="wsc-section-header__title">
+            <?php echo esc_html__( 'Magic Link & OTP Email Branding', 'ventraconnect-social-login' ); ?>
+            <span class="wsc-badge wsc-badge-status--info" style="margin-left:8px;padding:1px 5px;font-size:10px;border:1px solid #cee5ff;color:#6173ae;"><?php echo esc_html__( 'Pro', 'ventraconnect-social-login' ); ?></span>
+        </h2>
+        <p class="wsc-section-header__description">
+            <?php echo esc_html__( 'Customize the shared Magic Link and OTP email wrapper with your logo, accent color, and footer text.', 'ventraconnect-social-login' ); ?>
+        </p>
+    </div>
+    <?php if ( ! $pro_active ) : ?>
+        <p class="wsc-input-hint" style="margin:0 0 16px 0;">
+            <?php echo esc_html__( 'VentraConnect already includes polished default passwordless emails. Upgrade to Pro to add your logo, accent color, and footer text.', 'ventraconnect-social-login' ); ?>
+        </p>
+    <?php endif; ?>
+    <div class="vcs-branding-controls<?php echo $pro_active ? '' : ' is-locked'; ?>"<?php echo $pro_active ? '' : ' style="opacity:.68;background:#f8fafc;border:1px solid #e5e7eb;border-radius:10px;padding:16px;"'; ?>>
+
+    <div class="wsc-card wsc-card--row" style="margin-top:20px;">
+        <div class="wsc-card__content">
+            <div class="wsc-card__title"><?php echo esc_html__( 'Enable branded wrapper', 'ventraconnect-social-login' ); ?></div>
+            <p class="wsc-card__description"><?php echo esc_html__( 'When enabled, the shared passwordless email wrapper can show a logo, accent color, and footer text.', 'ventraconnect-social-login' ); ?></p>
+        </div>
+        <div class="wsc-card__control">
+            <?php if ( $pro_active ) : ?>
+            <input type="hidden" name="ventraconnect_sl_settings[passwordless_email_branding][enabled]" value="0">
+            <?php endif; ?>
+            <label class="wsc-switch">
+                <input type="checkbox" class="wsc-switch-input" name="ventraconnect_sl_settings[passwordless_email_branding][enabled]" value="1" <?php checked( $branding_enabled ); ?><?php echo $branding_disabled_attr; ?>>
+                <span class="wsc-switch-ui" aria-hidden="true"></span>
+                <span class="screen-reader-text"><?php echo esc_html__( 'Enable branded wrapper', 'ventraconnect-social-login' ); ?></span>
+            </label>
+        </div>
+    </div>
+
+    <div class="wsc-field wsc-field--vertical" style="margin-top:16px;">
+        <label class="wsc-field__label"><?php echo esc_html__( 'Logo', 'ventraconnect-social-login' ); ?></label>
+        <div class="wsc-field__control">
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                <input type="url" class="wsc-input vcs-branding-logo-url" name="ventraconnect_sl_settings[passwordless_email_branding][logo_url]" value="<?php echo esc_attr( $branding_logo_url ); ?>" placeholder="https://example.com/logo.png" style="flex:1 1 360px;"<?php echo $branding_disabled_attr; ?>>
+                <button type="button" class="button vcs-branding-logo-upload"<?php echo $branding_disabled_attr; ?>><?php echo esc_html__( 'Select logo', 'ventraconnect-social-login' ); ?></button>
+            </div>
+            <p class="wsc-input-hint" style="margin-top:6px;"><?php echo esc_html__( 'Choose an image from the Media Library or paste an image URL. Recommended: use a logo around 200–300px wide with a transparent or white background.', 'ventraconnect-social-login' ); ?></p>
+        </div>
+    </div>
+
+    <div class="wsc-field wsc-field--vertical" style="margin-top:16px;">
+        <label class="wsc-field__label"><?php echo esc_html__( 'Accent color', 'ventraconnect-social-login' ); ?></label>
+        <div class="wsc-field__control">
+            <input type="text" class="wsc-input vcs-color-picker" name="ventraconnect_sl_settings[passwordless_email_branding][accent_color]" value="<?php echo esc_attr( $branding_accent_color ); ?>" data-default-color="#1d4ed8"<?php echo $branding_disabled_attr; ?>>
+        </div>
+    </div>
+
+    <div class="wsc-field wsc-field--vertical" style="margin-top:16px;">
+        <label class="wsc-field__label"><?php echo esc_html__( 'Footer text', 'ventraconnect-social-login' ); ?></label>
+        <div class="wsc-field__control">
+            <textarea class="wsc-textarea" rows="3" name="ventraconnect_sl_settings[passwordless_email_branding][footer_text]" placeholder="<?php echo esc_attr__( 'Need help? Contact support@example.com. If you did not request this sign-in email, you can safely ignore it.', 'ventraconnect-social-login' ); ?>"<?php echo $branding_disabled_attr; ?>><?php echo esc_textarea( $branding_footer_text ); ?></textarea>
+            <p class="wsc-input-hint" style="margin-top:6px;"><?php echo esc_html__( 'Good footer text is short and trust-focused, such as support, legal, or security guidance.', 'ventraconnect-social-login' ); ?></p>
+        </div>
+    </div>
+</div>
+</div>
+            </div>
 <div class="wsc-grid">
             <?php
             // ---------- REDIRECTS / PRIVACY / SHORTCODES / DEBUG CARD ----------

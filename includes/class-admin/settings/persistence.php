@@ -37,6 +37,12 @@ class Persistence
             'redirect_default_register'         => '',
             'redirect_blacklist'                => [],
             'privacy_notice_ack'                => false,
+            'passwordless_email_branding'      => [
+                'enabled'      => 0,
+                'logo_url'     => '',
+                'accent_color' => '',
+                'footer_text'  => '',
+            ],
             // Token providers (defaults safe even if Pro inactive)
             'magic_link' => [
                 'expiry' => 10,

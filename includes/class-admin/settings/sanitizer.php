@@ -76,6 +76,15 @@ if ( $raw_mode !== '' ) {
             $out['redirect_blacklist'] = array_values($lines);
         }
 
+        if (isset($input['passwordless_email_branding']) && is_array($input['passwordless_email_branding'])) {
+            $out['passwordless_email_branding'] = [
+                'enabled' => !empty($input['passwordless_email_branding']['enabled']) ? 1 : 0,
+                'logo_url' => esc_url_raw($input['passwordless_email_branding']['logo_url'] ?? ''),
+                'accent_color' => sanitize_hex_color($input['passwordless_email_branding']['accent_color'] ?? '') ?: '',
+                'footer_text' => sanitize_textarea_field($input['passwordless_email_branding']['footer_text'] ?? ''),
+            ];
+        }
+
         // Provider Theme / Text mirrors (ensure they persist in main array too)
         if (isset($input['provider_theme']) && is_array($input['provider_theme'])) {
             $e_themes = (array) ($out['provider_theme'] ?? []);

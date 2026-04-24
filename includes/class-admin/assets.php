@@ -23,12 +23,14 @@ class Assets {
             [],
             VENTRACONNECT_SL_VERSION
         );
+        wp_enqueue_style( 'wp-color-picker' );
         // Load frontend styles for the in-admin preview button.
         wp_enqueue_style( 'wsc-frontend', VENTRACONNECT_SL_PLUGIN_URL . 'assets/css/frontend.css', [], VENTRACONNECT_SL_VERSION );
         // New token-based buttons CSS for previews
         wp_enqueue_style( 'ventraconnect-sl-buttons', VENTRACONNECT_SL_PLUGIN_URL . 'assets/css/vcs-buttons.css', [], VENTRACONNECT_SL_VERSION );
+        wp_enqueue_media();
         wp_enqueue_script( 'jquery-ui-sortable' );
-        wp_enqueue_script( 'wsc-admin', VENTRACONNECT_SL_PLUGIN_URL . 'assets/js/admin.js', [ 'jquery', 'jquery-ui-sortable' ], VENTRACONNECT_SL_VERSION, true );
+        wp_enqueue_script( 'wsc-admin', VENTRACONNECT_SL_PLUGIN_URL . 'assets/js/admin.js', [ 'jquery', 'jquery-ui-sortable', 'wp-color-picker' ], VENTRACONNECT_SL_VERSION, true );
         wp_localize_script(
             'wsc-admin',
             'VCS_ADMIN',

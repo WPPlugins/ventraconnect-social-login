@@ -5,7 +5,7 @@
  * Description: Social login + Magic Link & Email OTP for WordPress. Clean UI, secure redirects. Pro add-on adds WooCommerce/LMS/membership integrations & analytics.
  * Author: Fahad Aslam
  * Author URI: https://wpventra.com
- * Version: 1.2.1
+ * Version: 1.3.1
  * Requires at least: 6.2
  * Tested up to: 6.9
  * Requires PHP: 7.4
@@ -31,7 +31,7 @@ add_filter(
 
 // Core constants.
 if ( ! defined( 'VENTRACONNECT_SL_VERSION' ) ) {
-    define( 'VENTRACONNECT_SL_VERSION', '1.2.1' );
+    define( 'VENTRACONNECT_SL_VERSION', '1.3.1' );
 }
 if ( ! defined( 'VENTRACONNECT_SL_PLUGIN_FILE' ) ) {
     define( 'VENTRACONNECT_SL_PLUGIN_FILE', __FILE__ );

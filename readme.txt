@@ -4,7 +4,7 @@ Tags: social login, passwordless login, magic link, email otp, oauth
 Requires at least: 6.2
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 1.2.1
+Stable tag: 1.3.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -44,6 +44,9 @@ Works out-of-the-box on the default WordPress login/registration screens (`wp-lo
 - Button styles: Light, Dark, Minimal, plus icon-only layouts
 
 **Passwordless Login (Magic Link + Email OTP)**
+
+Recently improved with polished default HTML emails for Magic Link and Email OTP.
+
 - Built-in security: expiry, resend throttling, single-use links, max attempt limits
 - Flexible behavior: **Login only** mode or **Login & Register** mode (per method)
 - Per-method redirect overrides (same page, referrer, homepage, custom URL)
@@ -68,6 +71,7 @@ The Pro add-on extends the same login system into popular plugins and adds advan
 - **LMS integrations**: LearnDash, LifterLMS, LearnPress
 - **Membership/community integrations**: MemberPress, Ultimate Member, Paid Memberships Pro (PMPro), BuddyPress
 - **Passwordless Mode (Off, Recommended, Strict)** to control how aggressively passwords are phased out on supported forms while keeping an admin fallback
+- **Custom-branded Magic Link & Email OTP emails** with your logo, accent color, and footer text
 - **Advanced redirect rules** 
 - **Analytics & login insights**
 - Additional **diagnostics/logging** for complex setups
@@ -189,6 +193,13 @@ Yes. [VentraConnect Social Login Pro](https://wpventra.com/) is an optional add-
 
 The free plugin already includes Social Login (15+ providers), Guardrails and passwordless login (Magic Link + Email OTP) on core WordPress login/registration screens and any custom pages where you place the shortcode. Pro lets you extend the same login foundation into WooCommerce, LMS course flows and membership registration/account screens, instead of juggling multiple separate plugins.
 
+= Can I customize Magic Link and Email OTP emails? =
+
+Yes.
+
+In the free plugin, you can edit the sender name, subject, and message content for Magic Link and Email OTP emails. VentraConnect also includes polished default HTML email templates for both methods, with a clear sign-in button for Magic Link and a code-focused layout for Email OTP.
+
+In the Pro add-on, you can also brand those emails with your own logo, accent color, and footer text.
 
 == External Services ==
 
@@ -271,6 +282,12 @@ Each provider has its own Terms of Service and Privacy Policy. You are responsib
 4. Providers settings screen to enable and configure social providers.
 
 == Changelog ==
+
+= 1.3.0 =
+* New: Added polished default HTML email templates for Magic Link and Email OTP.
+* Improvement: Magic Link emails now include a styled sign-in button and visible raw-link fallback.
+* Improvement: OTP emails now use a clearer code-focused layout.
+* Compatibility: Pro users can now apply logo, accent color, and footer branding to Magic Link and OTP emails.
 
 = 1.2.1 =
 * Fix: Corrected the plugin version display on the Support & Resources tab.

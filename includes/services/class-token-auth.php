@@ -252,7 +252,7 @@ class Token_Auth {
         // phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
     }
 
-    private static function email_send( string $to, string $subject, string $body, string $from_name = '' ) {
+    private static function email_send( string $to, string $subject, string $body, string $from_name = '', bool $is_prepared_html = false ) {
         $headers = [ 'Content-Type: text/html; charset=UTF-8' ];
         $filter = null;
         $name   = trim( $from_name );
@@ -264,7 +264,8 @@ class Token_Auth {
             add_filter( 'wp_mail_from_name', $filter );
         }
         try {
-            return wp_mail( $to, $subject, wpautop( $body ), $headers );
+            $message = $is_prepared_html ? $body : wpautop( $body );
+            return wp_mail( $to, $subject, $message, $headers );
         } finally {
             if ( null !== $filter ) {
                 remove_filter( 'wp_mail_from_name', $filter );
@@ -408,9 +409,12 @@ class Token_Auth {
             '{expires_in}' => (string) $expiry_minutes,
         ];
         $subj = strtr( $subj, $repl );
-        $body = strtr( $body, $repl );
+        $body_html = Passwordless_Email_Renderer::render( 'magic_link', $body, $repl );
+        if ( ! is_string( $body_html ) || '' === trim( $body_html ) ) {
+            $body_html = wpautop( strtr( $body, $repl ) );
+        }
         $sender = trim( (string) ( $s['email_sender'] ?? '' ) );
-        self::email_send( $email, $subj, $body, $sender );
+        self::email_send( $email, $subj, $body_html, $sender, true );
         wp_send_json_success( [
             'ok'        => true,
             'expires_in'=> (int) $expiry,
@@ -535,9 +539,12 @@ class Token_Auth {
         $body = (string) ( $s['email_body'] ?? __( 'Your code: {otp_code}. Expires in {expires_in} minutes.', 'ventraconnect-social-login' ) );
         $repl = [ '{otp_code}' => $code, '{site_name}' => $site, '{user_email}' => $email, '{expires_in}' => $mins ];
         $subj = strtr( $subj, $repl );
-        $body = strtr( $body, $repl );
+        $body_html = Passwordless_Email_Renderer::render( 'otp_email', $body, $repl );
+        if ( ! is_string( $body_html ) || '' === trim( $body_html ) ) {
+            $body_html = wpautop( strtr( $body, $repl ) );
+        }
         $sender = trim( (string) ( $s['email_sender'] ?? '' ) );
-        self::email_send( $email, $subj, $body, $sender );
+        self::email_send( $email, $subj, $body_html, $sender, true );
         // Provide server_expires_at (ms since epoch) and server_now for clients that prefer server-derived times
         $server_now = round( microtime( true ) * 1000 );
         $server_expires_at = round( ( time() + (int) $expiry ) * 1000 );
