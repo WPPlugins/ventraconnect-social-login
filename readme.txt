@@ -1,8 +1,8 @@
-=== VentraConnect - Social Login, Magic Link & Email OTP (Passwordless) ===
+=== Social Login, Magic Link & Email OTP - Passwordless Login by VentraConnect ===
 Contributors: fahdaslam, wpventra
-Tags: social login, passwordless login, magic link, email otp, oauth
+Tags: social login, passwordless login, magic link, email otp, passwordless
 Requires at least: 6.2
-Tested up to: 6.9
+Tested up to: 7.0
 Requires PHP: 7.4
 Stable tag: 1.3.1
 License: GPLv2 or later
@@ -25,6 +25,10 @@ Works out-of-the-box on the default WordPress login/registration screens (`wp-lo
 
 | [Setup](https://wpventra.com/docs/what-is-ventraconnect-social-login/) | [Docs](https://wpventra.com/docs/) | [Pro Addon](https://wpventra.com/pricing/) |
 
+### Modern WordPress login with VentraConnect
+
+[youtube https://www.youtube.com/watch?v=FEi8XCa6sys]
+
 == Best for ==
 
 * Sites that want **faster logins** and fewer abandoned registrations by offering Social Login + passwordless login.
@@ -45,12 +49,11 @@ Works out-of-the-box on the default WordPress login/registration screens (`wp-lo
 
 **Passwordless Login (Magic Link + Email OTP)**
 
-Recently improved with polished default HTML emails for Magic Link and Email OTP.
-
 - Built-in security: expiry, resend throttling, single-use links, max attempt limits
 - Flexible behavior: **Login only** mode or **Login & Register** mode (per method)
 - Per-method redirect overrides (same page, referrer, homepage, custom URL)
 - Custom emails: edit sender name, subject, and message templates
+- **New:** Improved with polished default HTML emails for Magic Link and Email OTP.
 
 **Guardrails (Spam & signup control)**
 - Prevent spam accounts by controlling whether **Social Login, Magic Link and Email OTP** are allowed to create new users
@@ -71,12 +74,21 @@ The Pro add-on extends the same login system into popular plugins and adds advan
 - **LMS integrations**: LearnDash, LifterLMS, LearnPress
 - **Membership/community integrations**: MemberPress, Ultimate Member, Paid Memberships Pro (PMPro), BuddyPress
 - **Passwordless Mode (Off, Recommended, Strict)** to control how aggressively passwords are phased out on supported forms while keeping an admin fallback
-- **Custom-branded Magic Link & Email OTP emails** with your logo, accent color, and footer text
+- **New:** **Custom-branded Magic Link & Email OTP emails** with your logo, accent color, and footer text
+- **New:** **Inline Magic Link and Email OTP forms** for custom pages, Elementor popups, account dropdowns and custom login layouts.
 - **Advanced redirect rules** 
 - **Analytics & login insights**
 - Additional **diagnostics/logging** for complex setups
 
 Pro features require the separate [VentraConnect Social Login Pro](https://wpventra.com/) add-on.
+
+### Roadmap: Passkeys for WordPress
+
+VentraConnect is being developed as a modern WordPress login suite that currently includes Social Login, Magic Link, Email OTP and Guardrails.
+
+We are also working toward passkey support as a future VentraConnect add-on. The goal is to bring passkey login into the same ecosystem, with fallback options through Magic Link and Email OTP instead of forcing passkey-only access.
+
+[Read the public passkeys roadmap](https://wpventra.com/blog/passkeys-for-wordpress-ventraconnect/)
 
 
 == Supported Social Providers ==
@@ -193,6 +205,33 @@ Yes. [VentraConnect Social Login Pro](https://wpventra.com/) is an optional add-
 
 The free plugin already includes Social Login (15+ providers), Guardrails and passwordless login (Magic Link + Email OTP) on core WordPress login/registration screens and any custom pages where you place the shortcode. Pro lets you extend the same login foundation into WooCommerce, LMS course flows and membership registration/account screens, instead of juggling multiple separate plugins.
 
+= Does VentraConnect support passkeys?  =
+
+Not yet. VentraConnect currently supports Social Login, Magic Link, Email OTP and Guardrails.
+
+Passkey support is on the roadmap as a future VentraConnect add-on. The planned direction is to connect passkey login with the existing VentraConnect ecosystem, including Magic Link and Email OTP fallback options.
+
+[View the passkeys roadmap](https://wpventra.com/blog/passkeys-for-wordpress-ventraconnect/)
+
+= Does VentraConnect include inline Magic Link and Email OTP forms? =
+
+Yes. VentraConnect Pro includes inline Magic Link and Email OTP form shortcodes for custom pages, Elementor popups, account dropdowns, WooCommerce account popups, membership login pages, LMS login pages, and other custom login layouts.
+
+The free plugin can show Magic Link and Email OTP as login method buttons through the main VentraConnect shortcode and supported standard login flows. Those buttons open the normal VentraConnect passwordless modal flow.
+
+VentraConnect Pro inline forms work differently. They place the actual Magic Link or Email OTP form directly inside your layout, so users can request a Magic Link or enter an Email OTP without first clicking a separate “Continue with Magic Link” or “Continue with Email OTP” button.
+
+Available Pro inline shortcodes:
+
+[ventraconnect_magic_link_form]
+
+[ventraconnect_email_otp_form]
+
+Inline forms use your existing VentraConnect settings for expiry, resend behavior, registration mode, Guardrails, email validation, rate limits, and redirects.
+
+Setup guide:
+https://wpventra.com/docs/inline-magic-link-email-otp-forms/
+
 = Can I customize Magic Link and Email OTP emails? =
 
 Yes.
@@ -276,14 +315,17 @@ Each provider has its own Terms of Service and Privacy Policy. You are responsib
 
 == Screenshots ==
 
-1. Login form with multiple social login button themes (Light, Dark, Minimal).
-2. Compact icon-only layout showing 15+ social providers.
-3. General plugin settings: login, registration and redirect options.
-4. Providers settings screen to enable and configure social providers.
+1. WordPress login form with multiple social login button themes: Light, Dark and Minimal.
+2. Compact icon-only social login layout showing 15+ supported providers.
+3. VentraConnect general settings for login, registration and redirect options.
+4. Social provider settings screen to enable and configure login providers.
+5. Magic Link and Email OTP email previews for WordPress passwordless login.
+6. Magic Link and Email OTP settings for expiry, resend rules, registration mode and redirects.
+7. Magic Link and Email OTP modal popup flows for passwordless WordPress login.
 
 == Changelog ==
 
-= 1.3.0 =
+= 1.3.1 =
 * New: Added polished default HTML email templates for Magic Link and Email OTP.
 * Improvement: Magic Link emails now include a styled sign-in button and visible raw-link fallback.
 * Improvement: OTP emails now use a clearer code-focused layout.
