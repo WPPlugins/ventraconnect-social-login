@@ -1,6 +1,7 @@
 <?php
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 
+// phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Template-local variables used only within this included provider profile-sync partial.
 // Ensure capabilities class is available (autoloader does not map this path)
 if ( ! class_exists( '\\VentraConnect\\SocialLogin\\Providers\\VCS_Provider_Capabilities', false ) ) {
     $cap_path = defined( 'VENTRACONNECT_SL_PLUGIN_DIR' ) ? VENTRACONNECT_SL_PLUGIN_DIR . 'includes/providers/capabilities.php' : __DIR__ . '/../../../providers/capabilities.php';
@@ -102,3 +103,4 @@ if ( $pro_active ) {
 
 echo '</table>';
 echo '</div>';
+// phpcs:enable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound

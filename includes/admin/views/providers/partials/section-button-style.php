@@ -150,7 +150,7 @@ if ( ! function_exists( 'ventraconnect_sl_allowed_svg_tags' ) ) {
 	}
 }
 
-
+// phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Template-local variables used only within this included provider button-style partial.
 $pro_active = \VentraConnect\SocialLogin\Pro_Gates::is_pro();
 $settings   = (array) \VentraConnect\SocialLogin\Admin\Settings\Persistence::getSettings();
 
@@ -402,3 +402,4 @@ echo '</td></tr>';
 
 echo '</table>';
 echo '</div>';
+// phpcs:enable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound

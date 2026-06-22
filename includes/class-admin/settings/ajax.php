@@ -45,7 +45,7 @@ class Ajax
         }
 
         // Whitelist to known providers
-        $known = ['facebook', 'google', 'amazon', 'twitter', 'microsoft', 'yahoo', 'wordpress', 'slack', 'discord', 'linkedin', 'spotify', 'line', 'tiktok', 'github', 'twitch', 'reddit', 'magic_link', 'otp_email'];
+        $known = ['passkey', 'magic_link', 'otp_email', 'google', 'facebook', 'amazon', 'twitter', 'microsoft', 'yahoo', 'wordpress', 'slack', 'discord', 'linkedin', 'spotify', 'line', 'tiktok', 'github', 'twitch', 'reddit'];
         $order = array_values(array_intersect($providers, $known));
 
         if (empty($order)) {
@@ -96,7 +96,7 @@ class Ajax
         }
 
         // Whitelist
-        $known = ['facebook', 'google', 'amazon', 'twitter', 'microsoft', 'yahoo', 'wordpress', 'slack', 'discord', 'linkedin', 'spotify', 'line', 'tiktok', 'github', 'twitch', 'reddit', 'magic_link', 'otp_email'];
+        $known = ['passkey', 'magic_link', 'otp_email', 'google', 'facebook', 'amazon', 'twitter', 'microsoft', 'yahoo', 'wordpress', 'slack', 'discord', 'linkedin', 'spotify', 'line', 'tiktok', 'github', 'twitch', 'reddit'];
         if (!in_array($provider, $known, true)) {
             wp_send_json_error(['message' => __('Unknown provider.', 'ventraconnect-social-login')], 400);
         }
@@ -247,6 +247,49 @@ class Ajax
                 $curr['or_separator'] = $otp_or;
             }
             $current['otp_email'] = $curr;
+        }
+
+        if ('passkey' === $provider && isset($incoming['passkey']) && is_array($incoming['passkey'])) {
+            $curr = (array) ($current['passkey'] ?? []);
+            $curr['registration_mode'] = isset($incoming['passkey']['registration_mode']) && in_array($incoming['passkey']['registration_mode'], ['login_and_register', 'login_only'], true) ? $incoming['passkey']['registration_mode'] : ($curr['registration_mode'] ?? 'login_and_register');
+            $curr['redirect_override'] = array_key_exists('redirect_override', $incoming['passkey']) && ((int) $incoming['passkey']['redirect_override'] === 1) ? 1 : 0;
+            $curr['redirect_mode'] = isset($incoming['passkey']['redirect_mode']) ? sanitize_key((string) $incoming['passkey']['redirect_mode']) : ($curr['redirect_mode'] ?? 'same_page');
+            if (!in_array($curr['redirect_mode'], ['same_page', 'referer', 'home', 'custom'], true)) {
+                $curr['redirect_mode'] = 'same_page';
+            }
+            $curr['redirect_url'] = isset($incoming['passkey']['redirect_url']) ? esc_url_raw((string) $incoming['passkey']['redirect_url']) : ($curr['redirect_url'] ?? '');
+            if (isset($incoming['passkey']['or_separator'])) {
+                $passkey_or = (string) $incoming['passkey']['or_separator'];
+                $allowed_or = ['none', 'above', 'below', 'both'];
+                if (!in_array($passkey_or, $allowed_or, true)) {
+                    $passkey_or = 'none';
+                }
+                $curr['or_separator'] = $passkey_or;
+            }
+            $curr['show_helper_text'] = array_key_exists('show_helper_text', $incoming['passkey']) && ((int) $incoming['passkey']['show_helper_text'] === 1) ? 1 : 0;
+            $curr['login_helper_text'] = isset($incoming['passkey']['login_helper_text']) ? sanitize_text_field((string) $incoming['passkey']['login_helper_text']) : ($curr['login_helper_text'] ?? '');
+            $curr['register_helper_text'] = isset($incoming['passkey']['register_helper_text']) ? sanitize_text_field((string) $incoming['passkey']['register_helper_text']) : ($curr['register_helper_text'] ?? '');
+            $curr['floating_panel_enabled'] = array_key_exists('floating_panel_enabled', $incoming['passkey']) && ((int) $incoming['passkey']['floating_panel_enabled'] === 1) ? 1 : 0;
+            $curr['floating_panel_pages'] = isset($incoming['passkey']['floating_panel_pages'])
+                ? array_values(array_filter(array_map('absint', (array) $incoming['passkey']['floating_panel_pages'])))
+                : array();
+            $curr['floating_panel_title'] = isset($incoming['passkey']['floating_panel_title']) ? sanitize_text_field((string) $incoming['passkey']['floating_panel_title']) : ($curr['floating_panel_title'] ?? '');
+            $curr['floating_panel_message'] = isset($incoming['passkey']['floating_panel_message']) ? sanitize_text_field((string) $incoming['passkey']['floating_panel_message']) : ($curr['floating_panel_message'] ?? '');
+            $curr['floating_panel_button_text'] = isset($incoming['passkey']['floating_panel_button_text']) ? sanitize_text_field((string) $incoming['passkey']['floating_panel_button_text']) : ($curr['floating_panel_button_text'] ?? '');
+            $curr['floating_panel_position'] = isset($incoming['passkey']['floating_panel_position']) ? sanitize_key((string) $incoming['passkey']['floating_panel_position']) : ($curr['floating_panel_position'] ?? 'bottom_right');
+            if (!in_array($curr['floating_panel_position'], ['bottom_right', 'bottom_left'], true)) {
+                $curr['floating_panel_position'] = 'bottom_right';
+            }
+            $curr['floating_panel_delay'] = isset($incoming['passkey']['floating_panel_delay']) ? absint($incoming['passkey']['floating_panel_delay']) : (isset($curr['floating_panel_delay']) ? absint($curr['floating_panel_delay']) : 3);
+            $curr['floating_panel_delay'] = min(30, max(0, $curr['floating_panel_delay']));
+            $floating_panel_snooze_raw = $incoming['passkey']['floating_panel_snooze_days'] ?? ($curr['floating_panel_snooze_days'] ?? 7);
+            if (is_scalar($floating_panel_snooze_raw) && '' !== trim((string) $floating_panel_snooze_raw) && is_numeric($floating_panel_snooze_raw)) {
+                $curr['floating_panel_snooze_days'] = (int) $floating_panel_snooze_raw;
+                $curr['floating_panel_snooze_days'] = min(365, max(1, $curr['floating_panel_snooze_days']));
+            } else {
+                $curr['floating_panel_snooze_days'] = 7;
+            }
+            $current['passkey'] = $curr;
         }
 
         // Save to canonical option name; Persistence will handle legacy migration/fallbacks.

@@ -29,7 +29,7 @@ class Tab {
 			 * @since 1.2.0
 			 * @param array<string,mixed> $context
 			 */
-			do_action( $hook, $context );
+			do_action( $hook, $context ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound -- Dynamic integration preview hook is constructed immediately above with the ventraconnect_sl_ prefix.
 			return;
 		}
 		Renderer::renderMarkup( $context );

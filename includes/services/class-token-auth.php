@@ -891,7 +891,7 @@ class Token_Auth {
                 while ( username_exists( $username ) ) { $username = $base . '_' . $i++; }
                 $args = [
                     'user_login'   => $username,
-                    'user_pass'    => wp_generate_password( 24 ),
+                    'user_pass'    => ventraconnect_sl_generate_internal_account_password(),
                     'user_email'   => $email,
                     'display_name' => $username,
                 ];
@@ -904,6 +904,7 @@ class Token_Auth {
                 if ( is_wp_error( $uid ) ) {
                     return $uid;
                 }
+                ventraconnect_sl_mark_passwordless_account_created( (int) $uid, $provider, $sl_ctx );
                 $is_new_user = true;
 
                 // Notify email/notification system for new accounts based on context.
@@ -945,7 +946,7 @@ class Token_Auth {
         $user_id = (int) $user->ID;
         wp_set_current_user( $user_id );
         wp_set_auth_cookie( $user_id, true );
-        do_action( 'wp_login', $user->user_login, $user );
+        do_action( 'wp_login', $user->user_login, $user ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Core WordPress login lifecycle hook invoked after token authentication succeeds.
 
         if ( in_array( $provider, [ 'magic_link', 'otp_email' ], true ) ) {
             /**

@@ -43,6 +43,11 @@ class Blueprints {
 							'checkout' => __( 'Register form', 'ventraconnect-social-login' ),
 						],
 					],
+					'pms' => [
+						'name'        => __( 'Paid Membership Subscriptions', 'ventraconnect-social-login' ),
+						'description' => __( 'Add social login and passwordless access to Paid Membership Subscriptions login, registration, and account pages.', 'ventraconnect-social-login' ),
+						'places'      => [],
+					],
 					'ultimate_member' => [
 						'name'        => __( 'Ultimate Member', 'ventraconnect-social-login' ),
 						'description' => __( 'Surface social login on Ultimate Member registration and login forms.', 'ventraconnect-social-login' ),
@@ -88,6 +93,15 @@ class Blueprints {
 						'places'      => [
 							'login'    => __( 'Login form', 'ventraconnect-social-login' ),
 							'register' => __( 'Register form', 'ventraconnect-social-login' ),
+						],
+					],
+					'tutor_lms' => [
+						'name'        => __( 'Tutor LMS', 'ventraconnect-social-login' ),
+						'description' => __( 'Add social login and passwordless access to Tutor LMS login, student registration, instructor registration, and dashboard pages.', 'ventraconnect-social-login' ),
+						'places'      => [
+							'login'               => __( 'Login form', 'ventraconnect-social-login' ),
+							'student_register'    => __( 'Student registration form', 'ventraconnect-social-login' ),
+							'instructor_register' => __( 'Instructor registration form', 'ventraconnect-social-login' ),
 						],
 					],
 					'lifterlms' => [

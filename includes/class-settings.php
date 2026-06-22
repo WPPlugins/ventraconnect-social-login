@@ -369,6 +369,11 @@ public function render_page() {
         'redirect_discord'         => $redirect_discord,
         'redirect_wordpress'       => $redirect_wordpress,
         'redirect_slack'           => $redirect_slack,
+        'provider_order'           => (array) \VentraConnect\SocialLogin\Admin\Settings\Persistence::getProviderOrder(),
+        'docs_url'                 => 'https://wpventra.com/docs',
+        'support_url'              => ( function_exists( 'vcsl_is_pro_active' ) && vcsl_is_pro_active() )
+            ? 'https://wpventra.com/support/'
+            : 'https://wordpress.org/support/plugin/ventraconnect-social-login/',
     );
 
     // Tabs + routing.
@@ -394,9 +399,27 @@ public function render_page() {
 
     $current_provider = isset( $_GET['provider'] ) ? sanitize_key( wp_unslash( $_GET['provider'] ) ) : '';
 
-    $pro_active = \VentraConnect\SocialLogin\Pro_Gates::is_pro();
+    $tabs = array(
+        'providers'             => __( 'Login Methods', 'ventraconnect-social-login' ),
+        'general'               => __( 'Settings', 'ventraconnect-social-login' ),
+        'diagnostics'           => __( 'Diagnostics &amp; Tools', 'ventraconnect-social-login' ),
+        'passwordless'          => __( 'Password Phaseout', 'ventraconnect-social-login' ),
+        'emails'                => __( 'Emails & Notifications', 'ventraconnect-social-login' ),
+        'woocommerce'           => __( 'WooCommerce', 'ventraconnect-social-login' ),
+        'community-memberships' => __( 'Community & Memberships', 'ventraconnect-social-login' ),
+        'courses-lms'           => __( 'Courses & LMS', 'ventraconnect-social-login' ),
+        'comments'              => __( 'Comments', 'ventraconnect-social-login' ),
+        'logs'                  => __( 'Analytics', 'ventraconnect-social-login' ),
+        'about'                 => __( 'Support', 'ventraconnect-social-login' ),
+    );
 
-    $pro_tabs = array(
+    $free_tabs = array(
+        'providers',
+        'general',
+        'diagnostics',
+    );
+
+    $advanced_tabs = array(
         'passwordless',
         'emails',
         'woocommerce',
@@ -406,18 +429,8 @@ public function render_page() {
         'logs',
     );
 
-    $tabs = array(
-        'providers'             => __( 'Login Methods', 'ventraconnect-social-login' ),
-        'general'               => __( 'Settings', 'ventraconnect-social-login' ),
-        'passwordless'          => __( 'Passwordless Mode', 'ventraconnect-social-login' ),
-        'emails'                => __( 'Emails & Notifications', 'ventraconnect-social-login' ),
-        'woocommerce'           => __( 'WooCommerce', 'ventraconnect-social-login' ),
-        'community-memberships' => __( 'Community & Memberships', 'ventraconnect-social-login' ),
-        'courses-lms'           => __( 'Courses & LMS', 'ventraconnect-social-login' ),
-        'comments'              => __( 'Comments', 'ventraconnect-social-login' ),
-        'logs'                  => __( 'Analytics', 'ventraconnect-social-login' ),
-        'diagnostics'           => __( 'Diagnostics &amp; Tools', 'ventraconnect-social-login' ),
-        'about'                 => __( 'Support', 'ventraconnect-social-login' ),
+    $support_tabs = array(
+        'about',
     );
 
     ?>
@@ -451,7 +464,7 @@ public function render_page() {
                     ?>
                     <img class="wsc-hero-logo" src="<?php echo esc_url( $vc_logo_url ); ?>" alt="" width="40" height="40" />
                 <?php endif; ?>
-                <span><?php echo esc_html__( 'VentraConnect - Social Login, Magic Link & Email OTP', 'ventraconnect-social-login' ); ?></span>
+                <span><?php echo esc_html__( 'VentraConnect – Native Authentication Stack for WordPress', 'ventraconnect-social-login' ); ?></span>
                 <?php if ( defined( 'VENTRACONNECT_SL_VERSION' ) ) : ?>
                     <span class="wsc-version">v<?php echo esc_html( VENTRACONNECT_SL_VERSION ); ?></span>
                 <?php endif; ?>
@@ -476,7 +489,11 @@ public function render_page() {
             <aside class="vcsl-sidebar">
                 <nav class="vcsl-nav" aria-label="<?php esc_attr_e( 'VentraConnect settings sections', 'ventraconnect-social-login' ); ?>">
                     <?php
-                    foreach ( $tabs as $slug => $label ) {
+                    $render_sidebar_item = static function ( string $slug, string $extra_class = '' ) use ( $tabs, $current_tab, $current_provider ): void {
+                        if ( ! isset( $tabs[ $slug ] ) ) {
+                            return;
+                        }
+
                         $url_args = array(
                             'page' => 'ventraconnect-sl-settings',
                             'tab'  => $slug,
@@ -484,19 +501,44 @@ public function render_page() {
                         if ( 'providers' === $slug && ! empty( $current_provider ) ) {
                             $url_args['provider'] = $current_provider;
                         }
-                        $url        = add_query_arg( $url_args, admin_url( 'admin.php' ) );
-                        $class      = 'vcsl-nav__item' . ( $current_tab === $slug ? ' is-active' : '' );
-                        $label_text = $label;
-                        $pill_html  = '';
-                        if ( ! $pro_active && in_array( $slug, $pro_tabs, true ) ) {
-                            $pill_html = ' <span class="wsc-badge wsc-badge-status--info" style="margin-left: 0px;padding: 1px 5px;font-size: 10px;border: 1px solid #cee5ff;color: #6173ae;">' . esc_html__( 'Pro', 'ventraconnect-social-login' ) . '</span>';
+
+                        $url   = add_query_arg( $url_args, admin_url( 'admin.php' ) );
+                        $class = 'vcsl-nav__item' . ( $current_tab === $slug ? ' is-active' : '' );
+                        if ( '' !== $extra_class ) {
+                            $class .= ' ' . $extra_class;
                         }
+
                         echo '<a href="' . esc_url( $url ) . '" class="' . esc_attr( $class ) . '">';
-                        echo esc_html( $label_text );
-                        echo wp_kses_post( $pill_html );
+                        echo esc_html( $tabs[ $slug ] );
                         echo '</a>';
-                    }
+                    };
                     ?>
+                    <div class="vcsl-nav__group vcsl-nav__group--primary">
+                        <?php
+                        foreach ( $free_tabs as $slug ) {
+                            $render_sidebar_item( $slug );
+                        }
+                        ?>
+                    </div>
+
+                    <div class="vcsl-nav__group vcsl-nav__group--advanced">
+                        <div class="vcsl-nav__divider" aria-hidden="true">
+                            <?php esc_html_e( 'ADVANCED FEATURES', 'ventraconnect-social-login' ); ?>
+                        </div>
+                        <?php
+                        foreach ( $advanced_tabs as $slug ) {
+                            $render_sidebar_item( $slug );
+                        }
+                        ?>
+                    </div>
+
+                    <div class="vcsl-nav__group vcsl-nav__group--support">
+                        <?php
+                        foreach ( $support_tabs as $slug ) {
+                            $render_sidebar_item( $slug, 'vcsl-nav__item--support' );
+                        }
+                        ?>
+                    </div>
                 </nav>
             </aside>
 
@@ -536,9 +578,9 @@ public function render_page() {
 
                             \VentraConnect\SocialLogin\Admin\Pro_Preview::render(
                                 array(
-                                    'title'       => __( 'Unlock Passwordless Mode', 'ventraconnect-social-login' ),
+                                    'title'       => __( 'Unlock Password Phaseout', 'ventraconnect-social-login' ),
                                     'description' => __(
-                                        'Phase out traditional passwords using Social Login, Magic Link, and OTP Email with Recommended or Strict modes on supported forms.',
+                                        'Configure how VentraConnect phases out password login using Social Login, Magic Link, OTP Email, and passkeys on supported forms.',
                                         'ventraconnect-social-login'
                                     ),
                                     'upgrade_url' => 'https://wpventra.com/pricing/',
@@ -576,8 +618,11 @@ public function render_page() {
                             <?php
                             // Providers dashboard (unchanged UI, just moved into this case).
                             $all_providers = array(
-                                array( 'slug' => 'facebook',   'label' => 'Facebook' ),
+                                array( 'slug' => 'passkey',    'label' => 'Passkey' ),
+                                array( 'slug' => 'magic_link', 'label' => 'Magic Link' ),
+                                array( 'slug' => 'otp_email',  'label' => 'OTP (Email)' ),
                                 array( 'slug' => 'google',     'label' => 'Google' ),
+                                array( 'slug' => 'facebook',   'label' => 'Facebook' ),
                                 array( 'slug' => 'amazon',     'label' => 'Amazon' ),
                                 array( 'slug' => 'twitter',    'label' => 'X' ),
                                 array( 'slug' => 'twitch',     'label' => 'Twitch' ),
@@ -592,8 +637,6 @@ public function render_page() {
                                 array( 'slug' => 'line',       'label' => 'LINE' ),
                                 array( 'slug' => 'tiktok',     'label' => 'TikTok' ),
                                 array( 'slug' => 'github',     'label' => 'GitHub' ),
-                                array( 'slug' => 'magic_link', 'label' => 'Magic Link' ),
-                                array( 'slug' => 'otp_email',  'label' => 'OTP (Email)' ),
                             );
 
                             $enabled_providers = $enabled;
@@ -617,8 +660,12 @@ public function render_page() {
                             }
 
                             $sel = isset( $_GET['provider'] ) ? sanitize_key( wp_unslash( $_GET['provider'] ) ) : '';
-                            if ( empty( $sel ) || ! isset( $by_slug[ $sel ] ) ) {
-                                $sel = $all_providers[0]['slug'];
+                            $overview_active = false;
+                            if ( empty( $sel ) ) {
+                                $overview_active = true;
+                            } elseif ( ! isset( $by_slug[ $sel ] ) ) {
+                                $sel             = '';
+                                $overview_active = true;
                             }
                             ?>
                             <div class="wsc-providers-dashboard">
@@ -631,9 +678,18 @@ public function render_page() {
                                 <aside class="wsc-providers-sidebar"
                                        role="navigation"
                                        aria-label="<?php echo esc_attr__( 'Providers list', 'ventraconnect-social-login' ); ?>">
+                                    <?php $overview_item_classes = 'wsc-provider-overview-item' . ( $overview_active ? ' is-active' : '' ); ?>
+                                    <button type="button"
+                                            class="<?php echo esc_attr( $overview_item_classes ); ?>"
+                                            data-overview-panel="1">
+                                        <span class="wsc-provider-overview-item__icon" aria-hidden="true">
+                                            <span class="dashicons dashicons-admin-home"></span>
+                                        </span>
+                                        <span class="name"><?php echo esc_html__( 'Overview', 'ventraconnect-social-login' ); ?></span>
+                                    </button>
                                     <ul class="wsc-providers-list">
                                         <div class="provider-title-helper"><h4><?php echo esc_html__( 'Login methods & order', 'ventraconnect-social-login' ); ?></h4>
-                                        <p><?php echo esc_html__( 'Toggle Social providers, Magic Link, and Email OTP on/off and drag to reorder. The order here controls how buttons appear on frontend.', 'ventraconnect-social-login' ); ?></p></div>
+                                        <p><?php echo esc_html__( 'Toggle Social providers, Passkey, Magic Link, and Email OTP on/off and drag to reorder. The order here controls how buttons appear on frontend.', 'ventraconnect-social-login' ); ?></p></div>
                                         <?php foreach ( $all_providers as $p ) :
                                             $slug       = $p['slug'];
                                             $label      = $p['label'];
@@ -674,12 +730,16 @@ public function render_page() {
                                 </aside>
 
                                 <section class="wsc-provider-panes" aria-live="polite">
+                                    <div class="wsc-provider-pane wsc-provider-overview-pane<?php echo $overview_active ? ' is-active' : ''; ?>"
+                                         data-overview-panel="1">
+                                        <?php $this->fields_renderer->renderOverviewTab( $state ); ?>
+                                    </div>
                                     <?php foreach ( $all_providers as $p ) :
                                         $slug        = $p['slug'];
                                         $label       = $p['label'];
                                         $icon        = VENTRACONNECT_SL_PLUGIN_URL . 'assets/img/provider-icons/' . $slug . '.svg';
                                         $has_icon    = file_exists( VENTRACONNECT_SL_PLUGIN_DIR . 'assets/img/provider-icons/' . $slug . '.svg' );
-                                        $pane_active = ( $sel === $slug );
+                                        $pane_active = ( ! $overview_active && $sel === $slug );
                                         $pane_classes = 'wsc-provider-pane' . ( $pane_active ? ' is-active' : '' );
                                         ?>
                                         <div class="<?php echo esc_attr( $pane_classes ); ?>"

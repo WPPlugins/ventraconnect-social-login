@@ -460,6 +460,29 @@
     --vcs-border:#065f4633;
   }
 
+  /* Passkey */
+  .vcs-btn[data-provider="passkey"][data-theme="light"]{
+    --vcs-bg:#f8fafc;
+    --vcs-bg-hover:#eef2f7;
+    --vcs-fg:#111827;
+    --vcs-border:#d1d5db;
+  }
+  .vcs-btn[data-provider="passkey"][data-theme="dark"]{
+    --vcs-bg:#262c36;
+    --vcs-fg:#ffffff;
+    --vcs-border:#020617;
+  }
+  .vcs-btn[data-provider="passkey"][data-theme="minimal"]{
+    --vcs-bg:transparent;
+    --vcs-fg:#111827;
+    --vcs-border:#d1d5db;
+  }
+  .vcs-btn[data-provider="passkey"] .vcs-btn__icon svg,
+  .vcs-btn[data-provider="passkey"] .vcs-btn__icon svg * {
+    fill: none;
+    stroke: currentColor;
+  }
+
   /* Magic Link – light theme (premium gradient) */
 .vcs-btn.vcs-btn--magic-link[data-theme="light"]{
   /* text/border vars (used by your base .vcs-btn) */

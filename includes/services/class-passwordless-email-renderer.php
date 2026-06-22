@@ -11,12 +11,22 @@ if ( ! defined( 'ABSPATH' ) ) { exit; }
  */
 class Passwordless_Email_Renderer {
     /**
+     * Expose the shared passwordless email branding settings for other Free UI
+     * surfaces that need to mirror the same logo/accent choices.
+     *
+     * @return array<string,mixed>
+     */
+    public static function get_shared_branding_settings(): array {
+        return self::get_branding_settings();
+    }
+
+    /**
      * Render a wrapped HTML email body for a passwordless mode.
      *
      * Returns an empty string on invalid input so callers can fall back to the
      * legacy wpautop() output path.
      *
-     * @param string $mode         Passwordless mode: magic_link or otp_email.
+     * @param string $mode         Passwordless mode: magic_link, otp_email, or passkey_verification.
      * @param string $body_template Stored email body template.
      * @param array  $replacements Placeholder replacements.
      * @return string
@@ -78,6 +88,10 @@ class Passwordless_Email_Renderer {
             return '{otp_code}';
         }
 
+        if ( 'passkey_verification' === $mode ) {
+            return '{verification_link}';
+        }
+
         return '';
     }
 
@@ -121,6 +135,28 @@ class Passwordless_Email_Renderer {
                 . esc_html( $code )
                 . '</span>'
                 . '</p>';
+        }
+
+        if ( 'passkey_verification' === $mode ) {
+            $href = esc_url( $action_value );
+            if ( '' === $href ) {
+                return '';
+            }
+
+            $branding  = self::get_branding_settings();
+            $button_bg = ! empty( $branding['accent_color'] ) ? $branding['accent_color'] : '#1d4ed8';
+
+            return '<div style="margin:24px 0;text-align:center;">'
+                . '<a href="' . $href . '" style="display:inline-block;padding:12px 22px;background:' . esc_attr( $button_bg ) . ';color:#ffffff;text-decoration:none;border-radius:6px;font-weight:600;">'
+                . esc_html__( 'Continue setting up your passkey', 'ventraconnect-social-login' )
+                . '</a>'
+                . '</div>'
+                . '<div style="margin:14px 0 0 0;text-align:center;font-size:13px;line-height:1.6;color:#4b5563;">'
+                . esc_html__( 'If the button does not work, copy and paste this link into your browser:', 'ventraconnect-social-login' )
+                . '</div>'
+                . '<div style="margin:8px 0 0 0;text-align:center;font-size:13px;line-height:1.6;color:#1d4ed8;word-break:break-all;">'
+                . esc_html( $href )
+                . '</div>';
         }
 
         return '';

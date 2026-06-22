@@ -289,7 +289,7 @@ class VCS_Admin
     {
         echo '<div class="wsc-card">';
         echo '<h3>' . esc_html__('WooCommerce Checkout Buttons', 'ventraconnect-social-login') . '</h3>';
-        echo '<p class="wsc-muted">' . esc_html__('Add social login buttons to WooCommerce checkout, cart, login, and account areas with the Pro version.', 'ventraconnect-social-login') . '</p>';
+        echo '<p class="wsc-muted">' . esc_html__('Add VentraConnect login methods to WooCommerce checkout, cart, login, and account areas with the Pro version.', 'ventraconnect-social-login') . '</p>';
         echo '<ul class="wsc-list">';
         echo '<li>' . esc_html__('Choose placements for checkout, registration, and account forms.', 'ventraconnect-social-login') . '</li>';
         echo '<li>' . esc_html__('Auto-link accounts by email and control post-login redirects.', 'ventraconnect-social-login') . '</li>';

@@ -14,7 +14,26 @@ if ( ! defined( 'ABSPATH' ) ) { exit; }
  */
 function can_create_new_user_for_method( $method, $context = '', array $args = array() ) {
 	$method = is_string( $method ) ? strtolower( $method ) : '';
-	if ( ! in_array( $method, array( 'social', 'magic_link', 'otp_email' ), true ) ) {
+
+	/**
+	 * Allow add-ons to register additional authentication method keys for guardrail checks.
+	 *
+	 * Core VentraConnect ships with social, magic_link, and otp_email only. Add-ons can
+	 * extend this allowlist so they can reuse the same guardrail entry point without
+	 * changing any core account-creation behavior when no extension is active.
+	 *
+	 * @param array<int,string> $supported_methods Supported authentication method keys.
+	 * @param string            $context           Context string such as wp_login or wc_login.
+	 * @param array             $args              Optional guardrail context args.
+	 */
+	$supported_methods = apply_filters(
+		'ventraconnect_sl_guardrail_methods',
+		array( 'social', 'magic_link', 'otp_email' ),
+		$context,
+		$args
+	);
+
+	if ( ! in_array( $method, $supported_methods, true ) ) {
 		$method = 'social';
 	}
 
@@ -93,6 +112,11 @@ function can_create_new_user_for_method( $method, $context = '', array $args = a
 		'learndash_login'  => 'learndash',
 		'learnpress_login' => 'learnpress',
 		'lifterlms_login'  => 'lifterlms',
+		'tutor_login'      => 'tutor_lms',
+		'pms_login'        => 'pms',
+		'pmpro_login'      => 'pmpro',
+		'ultimate_member_login' => 'ultimate_member',
+		'ultimate_member_login_after' => 'ultimate_member',
 	);
 
 	if ( isset( $lms_map[ $context ] ) && class_exists( '\VentraConnect\SocialLogin\Pro\Options\Integrations' ) ) {
@@ -202,6 +226,9 @@ function is_pro_integration_context( string $context ): bool {
 		return true;
 	}
 	if ( 0 === strpos( $context, 'lifterlms_' ) ) {
+		return true;
+	}
+	if ( 0 === strpos( $context, 'tutor_' ) ) {
 		return true;
 	}
 

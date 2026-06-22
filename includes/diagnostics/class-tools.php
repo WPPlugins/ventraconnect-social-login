@@ -115,6 +115,87 @@ class Tools {
             'detail' => $mail_detail,
         ];
 
+        $passkeys = isset( $snapshot['passkeys'] ) && is_array( $snapshot['passkeys'] ) ? $snapshot['passkeys'] : [];
+        $passkey_tables = isset( $passkeys['tables'] ) && is_array( $passkeys['tables'] ) ? $passkeys['tables'] : [];
+        $passkey_counts = isset( $passkeys['counts'] ) && is_array( $passkeys['counts'] ) ? $passkeys['counts'] : [];
+        $passwordless_accounts = isset( $snapshot['passwordless_accounts'] ) && is_array( $snapshot['passwordless_accounts'] ) ? $snapshot['passwordless_accounts'] : [];
+
+        $passkey_supported = ! empty( $passkeys['passkey_supported_helper_result'] ) || ! empty( $passkeys['passkey_core_supported'] );
+        $passkey_php_unsupported = ! empty( $passkeys['passkey_runtime_intentionally_unsupported'] );
+        $passkey_method_enabled = ! empty( $passkeys['passkey_method_enabled'] );
+        $vendor_autoload_exists = ! empty( $passkeys['free_vendor_autoload_exists'] );
+        $passkey_db_version = isset( $passkeys['passkey_db_version'] ) ? (string) $passkeys['passkey_db_version'] : '';
+
+        $checks['passkey_php_support_gate'] = [
+            'ok'     => $passkey_supported || $passkey_php_unsupported,
+            'detail' => $passkey_php_unsupported
+                ? __( 'Native passkeys are intentionally disabled on this site because PHP is below 8.2.', 'ventraconnect-social-login' )
+                : __( 'Native passkeys can run on this PHP version.', 'ventraconnect-social-login' ),
+        ];
+
+        $checks['passkey_method_status'] = [
+            'ok'     => true,
+            'detail' => $passkey_method_enabled
+                ? __( 'The Free passkey method is enabled in VentraConnect settings.', 'ventraconnect-social-login' )
+                : __( 'The Free passkey method is currently disabled in VentraConnect settings.', 'ventraconnect-social-login' ),
+        ];
+
+        $passkey_tables_present = ! empty( $passkey_tables )
+            && ! empty( $passkey_tables['passkeys']['exists'] )
+            && ! empty( $passkey_tables['challenges']['exists'] )
+            && ! empty( $passkey_tables['logs']['exists'] );
+
+        $passkey_table_detail = __( 'All native passkey database tables are present.', 'ventraconnect-social-login' );
+        if ( ! $passkey_tables_present ) {
+            $passkey_table_detail = $passkey_method_enabled
+                ? __( 'One or more native passkey database tables are missing while the passkey method is enabled.', 'ventraconnect-social-login' )
+                : __( 'One or more native passkey database tables are not present yet. This is informational while passkeys remain disabled.', 'ventraconnect-social-login' );
+        }
+        if ( ! empty( $passkey_counts ) && ! empty( $passkey_tables['passkeys']['exists'] ) ) {
+            $passkey_table_detail .= ' ' . sprintf(
+                /* translators: 1: total passkeys, 2: active passkeys, 3: users with passkeys. */
+                __( 'Counts: %1$d total, %2$d active, %3$d users.', 'ventraconnect-social-login' ),
+                (int) ( $passkey_counts['total_passkeys'] ?? 0 ),
+                (int) ( $passkey_counts['active_passkeys'] ?? 0 ),
+                (int) ( $passkey_counts['passkey_users'] ?? 0 )
+            );
+        }
+
+        $checks['passkey_db_tables'] = [
+            'ok'     => $passkey_tables_present || ! $passkey_method_enabled,
+            'detail' => $passkey_table_detail,
+        ];
+
+        $checks['passkey_vendor_autoload'] = [
+            'ok'     => $vendor_autoload_exists || $passkey_php_unsupported,
+            'detail' => $passkey_php_unsupported
+                ? __( 'The Free passkey vendor autoload file is not required while PHP support is intentionally gated off.', 'ventraconnect-social-login' )
+                : ( $vendor_autoload_exists
+                    ? __( 'The Free passkey vendor autoload file is present.', 'ventraconnect-social-login' )
+                    : __( 'The Free passkey vendor autoload file is missing.', 'ventraconnect-social-login' ) ),
+        ];
+
+        $checks['passwordless_internal_password_helper'] = [
+            'ok'     => ! empty( $passwordless_accounts['generate_internal_password_helper_exists'] ),
+            'detail' => ! empty( $passwordless_accounts['generate_internal_password_helper_exists'] )
+                ? __( 'Internal random password generation helper is available for passwordless account creation.', 'ventraconnect-social-login' )
+                : __( 'Internal random password generation helper is missing.', 'ventraconnect-social-login' ),
+        ];
+
+        $checks['passwordless_account_marker_helper'] = [
+            'ok'     => ! empty( $passwordless_accounts['mark_passwordless_account_helper_exists'] ),
+            'detail' => ! empty( $passwordless_accounts['mark_passwordless_account_helper_exists'] )
+                ? __( 'Passwordless account creation marker helper is available.', 'ventraconnect-social-login' )
+                : __( 'Passwordless account creation marker helper is missing.', 'ventraconnect-social-login' ),
+        ];
+
+        $checks['passwordless_password_reset_hook'] = [
+            'ok'     => ! empty( $passwordless_accounts['after_password_reset_hook_registered'] ) && ! empty( $passwordless_accounts['mark_password_set_helper_exists'] ),
+            'detail' => ( ! empty( $passwordless_accounts['after_password_reset_hook_registered'] ) && ! empty( $passwordless_accounts['mark_password_set_helper_exists'] ) )
+                ? __( 'Password reset hook is registered to mark when a passwordless account later gets a user-set password.', 'ventraconnect-social-login' )
+                : __( 'Password reset marker hook or helper is missing.', 'ventraconnect-social-login' ),
+        ];
+
         $checks = apply_filters(
             'ventraconnect_sl_diagnostics_checks',
             $checks,

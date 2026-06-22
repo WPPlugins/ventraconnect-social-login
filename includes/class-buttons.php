@@ -147,8 +147,21 @@ class Buttons {
         $block_passwordless = ! $pro_is_active
             && \VentraConnect\SocialLogin\Helpers\is_pro_integration_context( $context );
 
-        // Only show providers explicitly marked Active (via toggle) in settings
-        $enabled = array_values( array_filter( (array) ( $this->settings['providers'] ?? [] )));
+        // Only show providers explicitly marked Active (via toggle) in settings.
+        $enabled = array_values( array_filter( (array) ( $this->settings['providers'] ?? [] ) ) );
+
+        /**
+         * Let add-ons register extra authentication methods for the shared renderer.
+         *
+         * This does not change core output on its own. Add-ons can use the returned
+         * method metadata to signal that they intend to render additional UI through
+         * the companion action later in this method.
+         *
+         * @param array<string,mixed> $extra_methods Extra method definitions.
+         * @param string              $context       Render context such as wp_login or shortcode.
+         * @param array               $settings      VentraConnect settings snapshot.
+         */
+        $extra_methods = apply_filters( 'ventraconnect_sl_extra_methods', array(), $context, $this->settings );
         // Reorder according to saved sidebar order if present
         $saved_order = (array) \VentraConnect\SocialLogin\Admin\Settings\Persistence::getProviderOrder();
         if ( ! empty( $saved_order ) && ! empty( $enabled ) ) {
@@ -160,7 +173,7 @@ class Buttons {
                 return ( $pa < $pb ) ? -1 : 1;
             } );
         }
-        if ( empty( $enabled ) ) { return; }
+        if ( empty( $enabled ) && empty( $extra_methods ) ) { return; }
         $style = in_array( $this->settings['button_style'] ?? 'wide', [ 'wide','compact' ], true ) ? $this->settings['button_style'] : 'wide';
         $is_wp_login = ( 'wp_login' === $context );
         $divider_label = __( 'OR', 'ventraconnect-social-login' );
@@ -174,19 +187,10 @@ class Buttons {
         }
         $html = '<div ' . implode( ' ', $wrapper_bits ) . '>';
         $token_slugs = [ 'magic_link', 'otp_email' ];
-        $compact_first = $enabled;
-        $token_queue = [];
-        if ( 'compact' === $style ) {
-            $compact_first = [];
-            foreach ( $enabled as $maybe ) {
-                if ( in_array( $maybe, $token_slugs, true ) ) {
-                    $token_queue[] = $maybe;
-                } else {
-                    $compact_first[] = $maybe;
-                }
-            }
-        }
-        $ordered = ( 'compact' === $style ) ? array_merge( $compact_first, $token_queue ) : $enabled;
+        $full_width_passwordless_slugs = array_merge( [ 'passkey' ], $token_slugs );
+        $special_slugs = array_merge( $token_slugs, [ 'passkey' ] );
+        $ordered = $enabled;
+        $ordered = $this->add_passkey_to_render_queue( $ordered, $saved_order, $extra_methods );
         $has_buttons = false;
         // Prepare an allowlist just for sanitizing inline SVG content.
         $svg_allowed = wp_kses_allowed_html( 'post' );
@@ -250,7 +254,8 @@ class Buttons {
     $svg_allowed['polygon'] = [ 'points' => true, 'fill' => true, 'stroke' => true, 'stroke-width' => true, 'fill-opacity' => true, 'stroke-opacity' => true ];
     $svg_allowed['polyline'] = [ 'points' => true, 'fill' => true, 'stroke' => true, 'stroke-width' => true, 'fill-opacity' => true, 'stroke-opacity' => true ];
         $svg_allowed['line'] = [ 'x1' => true, 'y1' => true, 'x2' => true, 'y2' => true, 'stroke' => true, 'stroke-width' => true, 'stroke-linecap' => true, 'stroke-opacity' => true ];
-        $token_separator_inserted = false;
+        $compact_divider_inserted = false;
+        $last_rendered_compact_variant = null;
         foreach ( $ordered as $provider ) {
             // In Free + Pro-only context, hide Magic Link + OTP providers
             if (
@@ -259,13 +264,15 @@ class Buttons {
             ) {
                 continue;
             }
-            $is_token_provider = in_array( $provider, $token_slugs, true );
-            $prov              = $is_token_provider ? null : OAuth::provider( $provider );
-            if ( ! $is_token_provider && ! $prov ) {
+            $is_token_provider   = in_array( $provider, $token_slugs, true );
+            $is_passkey_provider = ( 'passkey' === $provider );
+            $is_special_provider = in_array( $provider, $special_slugs, true );
+            $prov                = $is_special_provider ? null : OAuth::provider( $provider );
+            if ( ! $is_special_provider && ! $prov ) {
                 continue;
             }
             $creds = [];
-            if ( ! $is_token_provider ) {
+            if ( ! $is_special_provider ) {
                 $creds_all = (array) \VentraConnect\SocialLogin\Admin\Settings\Persistence::getProviderCreds();
                 if ( empty( $creds_all ) && ! empty( $this->settings['provider_creds'] ) ) {
                     $creds_all = (array) $this->settings['provider_creds'];
@@ -277,12 +284,24 @@ class Buttons {
                 }
             }
             // Determine label and theme with per-provider options
-            $provider_name = ( 'magic_link' === $provider ) ? __( 'Magic Link', 'ventraconnect-social-login' ) : ( ( 'otp_email' === $provider ) ? __( 'OTP (Email)', 'ventraconnect-social-login' ) : ucfirst( $provider ) );
-            $label_default = sprintf(
-                /* translators: 1: Provider label. */
-                __( 'Continue with %1$s', 'ventraconnect-social-login' ),
-                $provider_name
-            );
+            if ( 'magic_link' === $provider ) {
+                $provider_name = __( 'Magic Link', 'ventraconnect-social-login' );
+            } elseif ( 'otp_email' === $provider ) {
+                $provider_name = __( 'OTP (Email)', 'ventraconnect-social-login' );
+            } elseif ( $is_passkey_provider ) {
+                $provider_name = __( 'Passkey', 'ventraconnect-social-login' );
+            } else {
+                $provider_name = ucfirst( $provider );
+            }
+            if ( $is_passkey_provider && class_exists( 'VentraConnect_SL_Passkeys_Public_Frontend', false ) && method_exists( 'VentraConnect_SL_Passkeys_Public_Frontend', 'get_shared_button_default_label' ) ) {
+                $label_default = \VentraConnect_SL_Passkeys_Public_Frontend::get_shared_button_default_label( $context );
+            } else {
+                $label_default = sprintf(
+                    /* translators: 1: Provider label. */
+                    __( 'Continue with %1$s', 'ventraconnect-social-login' ),
+                    $provider_name
+                );
+            }
             $text_opt  = 'ventraconnect_sl_provider_' . $provider . '_text';
             $theme_opt = 'ventraconnect_sl_provider_' . $provider . '_theme';
             $override_opt = 'ventraconnect_sl_provider_' . $provider . '_theme_override';
@@ -291,7 +310,7 @@ class Buttons {
             if ( ! $pro_active ) { $label = $label_default; }
             $auth_url = '#';
             $or_pos   = 'none';
-            if ( ! $is_token_provider ) {
+            if ( ! $is_special_provider ) {
                 $state_extra = apply_filters(
                     'ventraconnect_sl_oauth_state_extra',
                     array(),
@@ -339,12 +358,98 @@ class Buttons {
             if ( ! in_array( $theme, [ 'light','dark','minimal' ], true ) ) {
                 $theme = 'light';
             }
-            $force_wide_token = ( 'compact' === $style && $is_token_provider );
-            if ( $force_wide_token && $has_buttons && ! $token_separator_inserted ) {
-                $html .= '<div class="vcs-compact-divider" data-vcs-divider="compact" role="presentation"><span>' . esc_html( $divider_label ) . '</span></div>';
-                $token_separator_inserted = true;
+            $force_wide_passwordless = ( 'compact' === $style && in_array( $provider, $full_width_passwordless_slugs, true ) );
+            $style_variant = $force_wide_passwordless ? 'wide' : ( ( 'compact' === $style ) ? 'compact' : 'wide' );
+            $current_renders_compact = ( 'compact' === $style_variant );
+            if ( $is_passkey_provider && ! empty( $extra_methods ) ) {
+                $ordered_extra_method_key = $this->get_passkey_visual_method_key( $extra_methods );
+
+                if ( '' !== $ordered_extra_method_key ) {
+                    $ordered_extra_method_markup = (string) apply_filters(
+                        'ventraconnect_sl_render_ordered_extra_method_markup',
+                        '',
+                        $ordered_extra_method_key,
+                        $context,
+                        $this->settings,
+                        $enabled,
+                        $extra_methods
+                    );
+
+                    if ( '' !== trim( $ordered_extra_method_markup ) ) {
+                        if (
+                            'compact' === $style
+                            && $has_buttons
+                            && ! $compact_divider_inserted
+                            && null !== $last_rendered_compact_variant
+                            && $last_rendered_compact_variant !== $current_renders_compact
+                        ) {
+                            $html .= '<div class="vcs-compact-divider" data-vcs-divider="compact" role="presentation"><span>' . esc_html( $divider_label ) . '</span></div>';
+                            $compact_divider_inserted = true;
+                        }
+                        $passkey_or_pos = $or_pos;
+                        if ( $is_wp_login && ! $has_buttons ) {
+                            if ( 'above' === $passkey_or_pos ) {
+                                $passkey_or_pos = 'none';
+                            } elseif ( 'both' === $passkey_or_pos ) {
+                                $passkey_or_pos = 'below';
+                            }
+                        }
+                        if ( in_array( $passkey_or_pos, array( 'above', 'both' ), true ) ) {
+                            $html .= $this->render_or_separator( $divider_label );
+                        }
+                        $html .= $ordered_extra_method_markup;
+                        if ( in_array( $passkey_or_pos, array( 'below', 'both' ), true ) ) {
+                            $html .= $this->render_or_separator( $divider_label );
+                        }
+                        unset( $extra_methods[ $ordered_extra_method_key ] );
+                        $has_buttons = true;
+                        $last_rendered_compact_variant = $current_renders_compact;
+                        continue;
+                    }
+                }
             }
-            $style_variant = $force_wide_token ? 'wide' : ( ( 'compact' === $style ) ? 'compact' : 'wide' );
+            if (
+                $is_passkey_provider
+                && (
+                    ! class_exists( 'VentraConnect_SL_Passkeys_Public_Frontend', false )
+                    || ! method_exists( 'VentraConnect_SL_Passkeys_Public_Frontend', 'should_render_in_context' )
+                    || ! \VentraConnect_SL_Passkeys_Public_Frontend::should_render_in_context( $context, $this->settings )
+                )
+            ) {
+                continue;
+            }
+            if (
+                'compact' === $style
+                && $has_buttons
+                && ! $compact_divider_inserted
+                && null !== $last_rendered_compact_variant
+                && $last_rendered_compact_variant !== $current_renders_compact
+            ) {
+                $html .= '<div class="vcs-compact-divider" data-vcs-divider="compact" role="presentation"><span>' . esc_html( $divider_label ) . '</span></div>';
+                $compact_divider_inserted = true;
+            }
+            if ( $is_passkey_provider ) {
+                $passkey_or_pos = $or_pos;
+                if ( $is_wp_login && ! $has_buttons ) {
+                    if ( 'above' === $passkey_or_pos ) {
+                        $passkey_or_pos = 'none';
+                    } elseif ( 'both' === $passkey_or_pos ) {
+                        $passkey_or_pos = 'below';
+                    }
+                }
+                if ( in_array( $passkey_or_pos, array( 'above', 'both' ), true ) ) {
+                    $html .= $this->render_or_separator( $divider_label );
+                }
+                if ( class_exists( 'VentraConnect_SL_Passkeys_Public_Frontend', false ) && method_exists( 'VentraConnect_SL_Passkeys_Public_Frontend', 'get_shared_button_markup' ) ) {
+                    $html .= \VentraConnect_SL_Passkeys_Public_Frontend::get_shared_button_markup( $context, $style_variant, $theme, $label );
+                    $has_buttons = true;
+                    $last_rendered_compact_variant = $current_renders_compact;
+                }
+                if ( in_array( $passkey_or_pos, array( 'below', 'both' ), true ) ) {
+                    $html .= $this->render_or_separator( $divider_label );
+                }
+                continue;
+            }
             $class    = 'vcs-btn vcs-btn--' . $style_variant;
             if ( $is_token_provider ) { $class .= ' vcs-btn--' . ( 'magic_link' === $provider ? 'magic-link' : 'otp' ); }
             $aria     = ( 'compact' === $style_variant ) ? ' aria-label="' . esc_attr( $label ) . '"' : '';
@@ -362,7 +467,39 @@ class Buttons {
                 $html .= $this->render_or_separator( $divider_label );
             }
             $has_buttons = true;
+            $last_rendered_compact_variant = $current_renders_compact;
         }
+        $extra_methods_markup = '';
+
+        if ( ! empty( $extra_methods ) ) {
+            ob_start();
+
+            /**
+             * Render add-on authentication methods inside the shared method wrapper.
+             *
+             * Core VentraConnect does not output anything here. Add-ons such as future
+             * authentication methods can hook in to append their own markup while reusing
+             * the same placement context as Social Login, Magic Link, and Email OTP.
+             *
+             * @param string              $context       Render context such as wp_login or shortcode.
+             * @param array               $settings      VentraConnect settings snapshot.
+             * @param array<int,string>   $enabled       Enabled core provider slugs after ordering.
+             * @param array<string,mixed> $extra_methods Extra method definitions from the companion filter.
+             */
+            do_action( 'ventraconnect_sl_render_extra_methods', $context, $this->settings, $enabled, $extra_methods );
+
+            $extra_methods_markup = trim( (string) ob_get_clean() );
+        }
+
+        if ( '' !== $extra_methods_markup ) {
+            $html       .= $extra_methods_markup;
+            $has_buttons = true;
+        }
+
+        if ( ! $has_buttons ) {
+            return;
+        }
+
         $html .= '</div>';
         if ( $is_wp_login ) {
             $html = $this->render_or_separator( $divider_label ) . $html;
@@ -373,6 +510,70 @@ class Buttons {
 
     private function render_or_separator( string $label ): string {
         return '<div class="vcs-login-divider vcs-or-separator" data-vcs-divider="1" role="presentation"><span>' . esc_html( $label ) . '</span></div>';
+    }
+
+    /**
+     * Add Passkey to the ordered render queue when an eligible extra method needs the shared slot.
+     *
+     * Passkey visual order is still controlled by the single saved `passkey` provider key, even when
+     * the current context needs the registration-specific `passkey_register` runtime.
+     *
+     * @param array<int,string>          $ordered       Current ordered core provider list.
+     * @param array<int,string>          $saved_order   Saved provider order.
+     * @param array<string,mixed>        $extra_methods Eligible extra methods for the current context.
+     * @return array<int,string>
+     */
+    private function add_passkey_to_render_queue( array $ordered, array $saved_order, array $extra_methods ): array {
+        if ( '' === $this->get_passkey_visual_method_key( $extra_methods ) ) {
+            return $ordered;
+        }
+
+        if ( in_array( 'passkey', $ordered, true ) ) {
+            return $ordered;
+        }
+
+        if ( empty( $saved_order ) || ! in_array( 'passkey', $saved_order, true ) ) {
+            $ordered[] = 'passkey';
+
+            return array_values( array_unique( $ordered ) );
+        }
+
+        $saved_positions = array_flip( $saved_order );
+        $passkey_index   = isset( $saved_positions['passkey'] ) ? (int) $saved_positions['passkey'] : PHP_INT_MAX;
+        $insert_at       = count( $ordered );
+
+        foreach ( $ordered as $index => $slug ) {
+            $current_position = isset( $saved_positions[ $slug ] ) ? (int) $saved_positions[ $slug ] : PHP_INT_MAX;
+
+            if ( $current_position > $passkey_index ) {
+                $insert_at = (int) $index;
+                break;
+            }
+        }
+
+        array_splice( $ordered, $insert_at, 0, array( 'passkey' ) );
+
+        return array_values( array_unique( $ordered ) );
+    }
+
+    /**
+     * Resolve the visual Passkey method key for the current shared-render context.
+     *
+     * `passkey_register` intentionally borrows the single saved `passkey` sidebar slot.
+     *
+     * @param array<string,mixed> $extra_methods Eligible extra methods for the current context.
+     * @return string
+     */
+    private function get_passkey_visual_method_key( array $extra_methods ): string {
+        if ( ! empty( $extra_methods['passkey'] ) ) {
+            return 'passkey';
+        }
+
+        if ( ! empty( $extra_methods['passkey_register'] ) ) {
+            return 'passkey_register';
+        }
+
+        return '';
     }
 
     private function current_url(): string {

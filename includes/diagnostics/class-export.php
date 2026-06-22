@@ -16,6 +16,8 @@ class Export {
         $prov  = isset( $snapshot['providers'] ) && is_array( $snapshot['providers'] ) ? $snapshot['providers'] : [];
         $int   = isset( $snapshot['integrations'] ) && is_array( $snapshot['integrations'] ) ? $snapshot['integrations'] : [];
         $debug = isset( $snapshot['debug'] ) && is_array( $snapshot['debug'] ) ? $snapshot['debug'] : [];
+        $passkeys = isset( $snapshot['passkeys'] ) && is_array( $snapshot['passkeys'] ) ? $snapshot['passkeys'] : [];
+        $passwordless_accounts = isset( $snapshot['passwordless_accounts'] ) && is_array( $snapshot['passwordless_accounts'] ) ? $snapshot['passwordless_accounts'] : [];
 
         $site_url       = isset( $env['site_url'] ) ? (string) $env['site_url'] : '';
         $wp_version     = isset( $env['wp_version'] ) ? (string) $env['wp_version'] : '';
@@ -28,6 +30,12 @@ class Export {
 
         $passwordless      = isset( $int['passwordless'] ) && is_array( $int['passwordless'] ) ? $int['passwordless'] : [];
         $passwordless_mode = isset( $passwordless['mode'] ) ? (string) $passwordless['mode'] : 'off';
+        $passkey_supported = ! empty( $passkeys['passkey_supported_helper_result'] ) || ! empty( $passkeys['passkey_core_supported'] );
+        $passkey_method_enabled = ! empty( $passkeys['passkey_method_enabled'] );
+        $passkey_db_version = isset( $passkeys['passkey_db_version'] ) ? (string) $passkeys['passkey_db_version'] : '';
+        $passkey_tables = isset( $passkeys['tables'] ) && is_array( $passkeys['tables'] ) ? $passkeys['tables'] : [];
+        $passkey_counts = isset( $passkeys['counts'] ) && is_array( $passkeys['counts'] ) ? $passkeys['counts'] : [];
+        $passwordless_counts = isset( $passwordless_accounts['counts'] ) && is_array( $passwordless_accounts['counts'] ) ? $passwordless_accounts['counts'] : [];
 
         $debug_mode = ! empty( $debug['debug_mode'] );
 
@@ -135,6 +143,44 @@ class Export {
         $lines[] = 'plugin_active: ' . ( $wc_plugin_active ? 'yes' : 'no' );
         $lines[] = 'plugin_version: ' . ( $wc_plugin_version ? $wc_plugin_version : 'n/a' );
         $lines[] = 'vc_integration_enabled: ' . ( $wc_vc_enabled ? 'yes' : 'no' );
+
+        $passkey_tables_present = ! empty( $passkey_tables )
+            && ! empty( $passkey_tables['passkeys']['exists'] )
+            && ! empty( $passkey_tables['challenges']['exists'] )
+            && ! empty( $passkey_tables['logs']['exists'] );
+
+        $lines[] = '--- Passkeys ---';
+        $lines[] = 'supported: ' . ( $passkey_supported ? 'yes' : 'no' );
+        $lines[] = 'method_enabled: ' . ( $passkey_method_enabled ? 'yes' : 'no' );
+        $lines[] = 'db_version: ' . ( '' !== $passkey_db_version ? $passkey_db_version : 'n/a' );
+        $lines[] = 'db_tables_present: ' . ( $passkey_tables_present ? 'yes' : 'no' );
+        $lines[] = 'vendor_autoload_exists: ' . ( ! empty( $passkeys['free_vendor_autoload_exists'] ) ? 'yes' : 'no' );
+        $lines[] = 'runtime_intentionally_unsupported: ' . ( ! empty( $passkeys['passkey_runtime_intentionally_unsupported'] ) ? 'yes' : 'no' );
+        if ( ! empty( $passkey_counts ) ) {
+            $lines[] = sprintf(
+                'passkey_counts: total=%1$d, active=%2$d, users=%3$d',
+                (int) ( $passkey_counts['total_passkeys'] ?? 0 ),
+                (int) ( $passkey_counts['active_passkeys'] ?? 0 ),
+                (int) ( $passkey_counts['passkey_users'] ?? 0 )
+            );
+        }
+
+        $lines[] = '--- Passwordless accounts ---';
+        $lines[] = 'generate_internal_password_helper: ' . ( ! empty( $passwordless_accounts['generate_internal_password_helper_exists'] ) ? 'yes' : 'no' );
+        $lines[] = 'mark_passwordless_account_helper: ' . ( ! empty( $passwordless_accounts['mark_passwordless_account_helper_exists'] ) ? 'yes' : 'no' );
+        $lines[] = 'mark_password_set_helper: ' . ( ! empty( $passwordless_accounts['mark_password_set_helper_exists'] ) ? 'yes' : 'no' );
+        $lines[] = 'after_password_reset_hook_registered: ' . ( ! empty( $passwordless_accounts['after_password_reset_hook_registered'] ) ? 'yes' : 'no' );
+        if ( ! empty( $passwordless_counts ) ) {
+            $lines[] = sprintf(
+                'passwordless_counts: accounts=%1$d, passkey=%2$d, magic_link=%3$d, email_otp=%4$d, social=%5$d, password_not_set=%6$d',
+                (int) ( $passwordless_counts['passwordless_accounts'] ?? 0 ),
+                (int) ( $passwordless_counts['created_with_passkey'] ?? 0 ),
+                (int) ( $passwordless_counts['created_with_magic_link'] ?? 0 ),
+                (int) ( $passwordless_counts['created_with_email_otp'] ?? 0 ),
+                (int) ( $passwordless_counts['created_with_social'] ?? 0 ),
+                (int) ( $passwordless_counts['passwordless_without_user_password'] ?? 0 )
+            );
+        }
 
         $lines[] = 'Passwordless mode: ' . $passwordless_mode;
         $lines[] = 'Debug mode: ' . ( $debug_mode ? 'on' : 'off' );

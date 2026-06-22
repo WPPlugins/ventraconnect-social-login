@@ -8,21 +8,21 @@ use VentraConnect\SocialLogin\User_Links;
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 
 if ( ! class_exists( '\VentraConnect\SocialLogin\Providers\VCS_Provider_Data', false ) ) {
-    $normalizer_path = defined( 'VENTRACONNECT_SL_PLUGIN_DIR' ) ? VENTRACONNECT_SL_PLUGIN_DIR . 'includes/providers/normalizer.php' : __DIR__ . '/../providers/normalizer.php';
-    if ( file_exists( $normalizer_path ) ) {
-        require_once $normalizer_path;
+    $ventraconnect_sl_normalizer_path = defined( 'VENTRACONNECT_SL_PLUGIN_DIR' ) ? VENTRACONNECT_SL_PLUGIN_DIR . 'includes/providers/normalizer.php' : __DIR__ . '/../providers/normalizer.php';
+    if ( file_exists( $ventraconnect_sl_normalizer_path ) ) {
+        require_once $ventraconnect_sl_normalizer_path;
     }
 }
 if ( ! class_exists( '\VentraConnect\SocialLogin\Providers\VCS_Provider_Capabilities', false ) ) {
-    $capabilities_path = defined( 'VENTRACONNECT_SL_PLUGIN_DIR' ) ? VENTRACONNECT_SL_PLUGIN_DIR . 'includes/providers/capabilities.php' : __DIR__ . '/../providers/capabilities.php';
-    if ( file_exists( $capabilities_path ) ) {
-        require_once $capabilities_path;
+    $ventraconnect_sl_capabilities_path = defined( 'VENTRACONNECT_SL_PLUGIN_DIR' ) ? VENTRACONNECT_SL_PLUGIN_DIR . 'includes/providers/capabilities.php' : __DIR__ . '/../providers/capabilities.php';
+    if ( file_exists( $ventraconnect_sl_capabilities_path ) ) {
+        require_once $ventraconnect_sl_capabilities_path;
     }
 }
 if ( ! class_exists( '\VentraConnect\SocialLogin\Services\Avatar', false ) ) {
-    $avatar_path = defined( 'VENTRACONNECT_SL_PLUGIN_DIR' ) ? VENTRACONNECT_SL_PLUGIN_DIR . 'includes/services/class-avatar.php' : __DIR__ . '/class-avatar.php';
-    if ( file_exists( $avatar_path ) ) {
-        require_once $avatar_path;
+    $ventraconnect_sl_avatar_path = defined( 'VENTRACONNECT_SL_PLUGIN_DIR' ) ? VENTRACONNECT_SL_PLUGIN_DIR . 'includes/services/class-avatar.php' : __DIR__ . '/class-avatar.php';
+    if ( file_exists( $ventraconnect_sl_avatar_path ) ) {
+        require_once $ventraconnect_sl_avatar_path;
     }
 }
 

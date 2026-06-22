@@ -62,15 +62,6 @@ class Logger {
          */
         do_action( 'ventraconnect_social_login_auth_log', $message, $chunks );
 
-        if ( function_exists( 'wp_trigger_error' ) ) {
-            wp_trigger_error(
-                'ventraconnect_social_login',
-                $message,
-                E_USER_NOTICE
-            );
-            return;
-        }
-
         $default_logger = apply_filters( 'ventraconnect_social_login_default_logger', 'error_log' );
         if ( is_callable( $default_logger ) ) {
             call_user_func( $default_logger, $message );

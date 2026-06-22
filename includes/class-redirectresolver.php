@@ -71,15 +71,24 @@ class RedirectResolver {
             $ctx              = (string) $flow_context;
 
             // Generic login contexts (core + shortcodes/widgets).
-            $login_contexts    = [ 'wp_login', 'global', 'shortcode', 'widget', 'login_form' ];
+            $login_contexts    = [ 'wp_login', 'global', 'shortcode', 'widget', 'login_form', 'passkey_login' ];
             // Generic registration contexts (core + shortcodes/widgets).
-            $register_contexts = [ 'wp_register', 'register', 'signup', 'shortcode_register', 'widget_register' ];
+            $register_contexts = [ 'wp_register', 'register', 'signup', 'shortcode_register', 'widget_register', 'wp_register_form', 'verified_passkey_registration' ];
+
+            if ( 'passkey' === (string) $provider && function_exists( '\VentraConnect\SocialLogin\Helpers\compute_passkey_redirect_for_user' ) ) {
+                $passkey_conf     = isset( $settings['passkey'] ) && is_array( $settings['passkey'] ) ? $settings['passkey'] : [];
+                $passkey_redirect = \VentraConnect\SocialLogin\Helpers\compute_passkey_redirect_for_user( $user_id, $passkey_conf, $request, $state );
+
+                if ( '' !== $passkey_redirect ) {
+                    $redirect = esc_url_raw( $passkey_redirect );
+                }
+            }
 
             // New: skip defaults for passwordless when override is enabled.
             $skip_defaults = false;
 
-            if ( in_array( (string) $provider, [ 'magic_link', 'otp_email' ], true ) ) {
-                $conf_key = ( 'magic_link' === $provider ) ? 'magic_link' : 'otp_email';
+            if ( in_array( (string) $provider, [ 'magic_link', 'otp_email', 'passkey' ], true ) ) {
+                $conf_key = ( 'magic_link' === $provider ) ? 'magic_link' : ( 'otp_email' === $provider ? 'otp_email' : 'passkey' );
                 $conf     = isset( $settings[ $conf_key ] ) && is_array( $settings[ $conf_key ] ) ? $settings[ $conf_key ] : [];
 
                 if ( ! empty( $conf['redirect_override'] ) ) {
@@ -88,15 +97,24 @@ class RedirectResolver {
             }
 
             if ( ! $skip_defaults ) {
-                // Registration flows: treat core wp_register as a strong override,
-                // other register contexts as fallback-only.
+                // Registration flows: treat core wp_register and verified native
+                // passkey registration as strong overrides, but keep their
+                // fallback semantics distinct. Other register contexts remain
+                // fallback-only.
                 if ( in_array( $ctx, $register_contexts, true ) ) {
                     if ( 'wp_register' === $ctx ) {
-                        // Core WP register form: enforce defaults.
+                        // Core WP register form: preserve existing behaviour.
                         if ( '' !== $default_register ) {
                             $redirect = esc_url_raw( $default_register );
                         } elseif ( '' !== $default_login ) {
                             $redirect = esc_url_raw( $default_login );
+                        }
+                    } elseif ( 'verified_passkey_registration' === $ctx ) {
+                        // Verified native passkey registration:
+                        // only force the Register default when it exists.
+                        // Otherwise keep the requested redirect_to intact.
+                        if ( '' !== $default_register ) {
+                            $redirect = esc_url_raw( $default_register );
                         }
                     } else {
                         // Other register contexts: only apply defaults if no redirect was chosen yet.
@@ -173,6 +191,7 @@ class RedirectResolver {
 
         // For all other URLs, normalize then enforce same-host rules.
         $url  = wp_sanitize_redirect( $url );
+        $url  = self::normalize_to_canonical_site_origin( $url );
         $home = (string) wp_parse_url( home_url(), PHP_URL_HOST );
         $host = (string) wp_parse_url( (string) $url, PHP_URL_HOST );
 
@@ -197,6 +216,68 @@ class RedirectResolver {
         }
 
         return $url;
+    }
+
+    /**
+     * Normalize same-site redirects onto the canonical WordPress home origin.
+     */
+    private static function normalize_to_canonical_site_origin( $url ): string {
+        $url = is_string( $url ) ? trim( $url ) : '';
+
+        if ( '' === $url ) {
+            return '';
+        }
+
+        $requested_parts = wp_parse_url( $url );
+
+        if ( ! is_array( $requested_parts ) ) {
+            return $url;
+        }
+
+        $requested_host = isset( $requested_parts['host'] ) ? strtolower( (string) $requested_parts['host'] ) : '';
+
+        if ( '' === $requested_host ) {
+            return $url;
+        }
+
+        $canonical_home = home_url( '/' );
+        $canonical_site = site_url( '/' );
+        $home_parts     = wp_parse_url( $canonical_home );
+        $site_parts     = wp_parse_url( $canonical_site );
+        $home_host      = isset( $home_parts['host'] ) ? strtolower( (string) $home_parts['host'] ) : '';
+        $site_host      = isset( $site_parts['host'] ) ? strtolower( (string) $site_parts['host'] ) : '';
+
+        if ( $requested_host !== $home_host && $requested_host !== $site_host ) {
+            return $url;
+        }
+
+        $scheme   = isset( $home_parts['scheme'] ) ? (string) $home_parts['scheme'] : 'http';
+        $host     = $home_host;
+        $port     = isset( $home_parts['port'] ) ? absint( $home_parts['port'] ) : 0;
+        $path     = isset( $requested_parts['path'] ) ? (string) $requested_parts['path'] : '/';
+        $query    = isset( $requested_parts['query'] ) ? (string) $requested_parts['query'] : '';
+        $fragment = isset( $requested_parts['fragment'] ) ? (string) $requested_parts['fragment'] : '';
+        $origin   = strtolower( $scheme ) . '://' . $host;
+
+        if ( $port > 0 ) {
+            $origin .= ':' . $port;
+        }
+
+        if ( '' === $path ) {
+            $path = '/';
+        }
+
+        $normalized = $origin . $path;
+
+        if ( '' !== $query ) {
+            $normalized .= '?' . $query;
+        }
+
+        if ( '' !== $fragment ) {
+            $normalized .= '#' . $fragment;
+        }
+
+        return $normalized;
     }
 
     /**
@@ -236,7 +317,7 @@ class RedirectResolver {
             return $redirect;
         }
 
-        // When passwordless redirect override is enabled for Magic Link or OTP,
+        // When passwordless redirect override is enabled for Magic Link, OTP, or Passkey,
         // respect the computed override and skip enforcing generic defaults.
         if ( class_exists( '\VentraConnect\SocialLogin\Admin\Settings\Persistence' ) ) {
             $settings = \VentraConnect\SocialLogin\Admin\Settings\Persistence::getSettings();
@@ -249,6 +330,11 @@ class RedirectResolver {
             } elseif ( 'magic_link' === $provider ) {
                 $ml_conf = isset( $settings['magic_link'] ) && is_array( $settings['magic_link'] ) ? $settings['magic_link'] : array();
                 if ( ! empty( $ml_conf['redirect_override'] ) ) {
+                    return $redirect;
+                }
+            } elseif ( 'passkey' === $provider ) {
+                $passkey_conf = isset( $settings['passkey'] ) && is_array( $settings['passkey'] ) ? $settings['passkey'] : array();
+                if ( ! empty( $passkey_conf['redirect_override'] ) ) {
                     return $redirect;
                 }
             }
@@ -264,18 +350,24 @@ class RedirectResolver {
         $ctx              = (string) $flow_context;
 
         // Generic login contexts (core + shortcodes/widgets).
-        $login_contexts    = [ 'wp_login', 'global', 'shortcode', 'widget', 'login_form' ];
+        $login_contexts    = [ 'wp_login', 'global', 'shortcode', 'widget', 'login_form', 'passkey_login' ];
         // Generic registration contexts (core + shortcodes/widgets).
-        $register_contexts = [ 'wp_register', 'register', 'signup', 'shortcode_register', 'widget_register' ];
+        $register_contexts = [ 'wp_register', 'register', 'signup', 'shortcode_register', 'widget_register', 'wp_register_form', 'verified_passkey_registration' ];
 
         // Registration flows.
         if ( in_array( $ctx, $register_contexts, true ) ) {
             if ( 'wp_register' === $ctx ) {
-                // Core WP register form: strong override.
+                // Core WP register form: preserve existing behaviour.
                 if ( '' !== $default_register ) {
                     $redirect = esc_url_raw( $default_register );
                 } elseif ( '' !== $default_login ) {
                     $redirect = esc_url_raw( $default_login );
+                }
+            } elseif ( 'verified_passkey_registration' === $ctx ) {
+                // Verified native passkey registration: only the Register
+                // default may override. Do not fall back to the Login default.
+                if ( '' !== $default_register ) {
+                    $redirect = esc_url_raw( $default_register );
                 }
             } else {
                 // Other register contexts: only apply defaults if redirect is empty.

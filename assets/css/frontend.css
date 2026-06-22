@@ -17,14 +17,14 @@
   align-items: center;
   justify-content: center;
   gap: 12px;
-  margin: 10px 0 0;
+  margin: 0px 0 0;
   font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: #6b7280;
   width: 100%;
-  padding-top: 10px;
+  
 }
 
 .vcs-login-divider.vcs-or-separator[data-vcs-divider="1"]::before,

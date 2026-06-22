@@ -18,7 +18,7 @@ delete_option( 'ventraconnect_sl_email_allow_relay_overwrite' );
 global $wpdb;
 
 // Remove transients related to OAuth state and tokens
-$like_patterns = [
+$ventraconnect_sl_like_patterns = [
     '_transient_ventraconnect_sl_state_%',
     '_transient_timeout_ventraconnect_sl_state_%',
     '_transient_ventraconnect_sl_last_tiktok_token',
@@ -27,23 +27,23 @@ $like_patterns = [
     '_transient_timeout_ventraconnect_sl_admin_notice',
 ];
 
-foreach ( $like_patterns as $pat ) {
+foreach ( $ventraconnect_sl_like_patterns as $ventraconnect_sl_pattern ) {
     // Remove plugin transients by prefix using the options API for PHPCS compliance.
     // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Safe, one-time uninstall operation.
-    $option_names = $wpdb->get_col( $wpdb->prepare( "SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE %s", $pat ) );
-    foreach ( $option_names as $option_name ) {
-        delete_option( $option_name );
+    $ventraconnect_sl_option_names = $wpdb->get_col( $wpdb->prepare( "SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE %s", $ventraconnect_sl_pattern ) );
+    foreach ( $ventraconnect_sl_option_names as $ventraconnect_sl_option_name ) {
+        delete_option( $ventraconnect_sl_option_name );
         if ( is_multisite() ) {
-            delete_site_option( $option_name );
+            delete_site_option( $ventraconnect_sl_option_name );
         }
     }
 }
 
 // Optionally purge user meta on uninstall (disabled by default)
-$purge_meta = defined( 'VCS_PURGE_USER_META_ON_UNINSTALL' ) && VCS_PURGE_USER_META_ON_UNINSTALL;
-$purge_meta = apply_filters( 'ventraconnect_sl_purge_user_meta_on_uninstall', $purge_meta );
-if ( $purge_meta ) {
-    $meta_keys = [
+$ventraconnect_sl_purge_meta = defined( 'VCS_PURGE_USER_META_ON_UNINSTALL' ) && VCS_PURGE_USER_META_ON_UNINSTALL;
+$ventraconnect_sl_purge_meta = apply_filters( 'ventraconnect_sl_purge_user_meta_on_uninstall', $ventraconnect_sl_purge_meta );
+if ( $ventraconnect_sl_purge_meta ) {
+    $ventraconnect_sl_meta_keys = [
         '_ventraconnect_sl_linked_providers',
         '_ventraconnect_sl_connections',
         '_ventraconnect_sl_primary_provider',
@@ -65,12 +65,12 @@ if ( $purge_meta ) {
         'ventraconnect_sl_checkout_prefill',
     ];
     // PHPCS: Use delete_user_meta() for each user and meta key for full compliance.
-    if ( count( $meta_keys ) > 0 ) {
+    if ( count( $ventraconnect_sl_meta_keys ) > 0 ) {
     // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Safe, one-time uninstall operation.
-    $user_ids = $wpdb->get_col( "SELECT ID FROM {$wpdb->users}" );
-        foreach ( $user_ids as $user_id ) {
-            foreach ( $meta_keys as $meta_key ) {
-                \VentraConnect\SocialLogin\Admin\Settings\Persistence::deleteUserMeta( $user_id, $meta_key );
+    $ventraconnect_sl_user_ids = $wpdb->get_col( "SELECT ID FROM {$wpdb->users}" );
+        foreach ( $ventraconnect_sl_user_ids as $ventraconnect_sl_user_id ) {
+            foreach ( $ventraconnect_sl_meta_keys as $ventraconnect_sl_meta_key ) {
+                \VentraConnect\SocialLogin\Admin\Settings\Persistence::deleteUserMeta( $ventraconnect_sl_user_id, $ventraconnect_sl_meta_key );
             }
         }
     }

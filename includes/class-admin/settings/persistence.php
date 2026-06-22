@@ -72,6 +72,24 @@ class Persistence
                 'registration_mode' => 'login_and_register',
                 'or_separator' => 'none',
             ],
+            'passkey' => [
+                'registration_mode' => 'login_and_register',
+                'redirect_override' => 0,
+                'redirect_mode' => 'same_page',
+                'redirect_url' => '',
+                'or_separator' => 'none',
+                'show_helper_text' => 1,
+                'login_helper_text' => '',
+                'register_helper_text' => '',
+                'floating_panel_enabled' => 0,
+                'floating_panel_pages' => [],
+                'floating_panel_title' => '',
+                'floating_panel_message' => '',
+                'floating_panel_button_text' => '',
+                'floating_panel_position' => 'bottom_right',
+                'floating_panel_delay' => 3,
+                'floating_panel_snooze_days' => 7,
+            ],
         ];
     }
 

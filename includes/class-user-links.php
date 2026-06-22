@@ -6,9 +6,9 @@ use function VentraConnect\SocialLogin\Helpers\can_create_new_account;
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 
 if ( ! class_exists( '\VentraConnect\SocialLogin\Providers\VCS_Provider_Data', false ) ) {
-    $normalizer_path = defined( 'VENTRACONNECT_SL_PLUGIN_DIR' ) ? VENTRACONNECT_SL_PLUGIN_DIR . 'includes/providers/normalizer.php' : __DIR__ . '/providers/normalizer.php';
-    if ( file_exists( $normalizer_path ) ) {
-        require_once $normalizer_path;
+    $ventraconnect_sl_normalizer_path = defined( 'VENTRACONNECT_SL_PLUGIN_DIR' ) ? VENTRACONNECT_SL_PLUGIN_DIR . 'includes/providers/normalizer.php' : __DIR__ . '/providers/normalizer.php';
+    if ( file_exists( $ventraconnect_sl_normalizer_path ) ) {
+        require_once $ventraconnect_sl_normalizer_path;
     }
 }
 
@@ -191,10 +191,9 @@ class User_Links {
                 $user_id = $this->find_user_by_connection( $provider, $pid );
                 if ( ! $user_id ) {
                     $username = $this->unique_login_from_username( $profile['username'] ?? '', 'x_' . $pid );
-                    $password = wp_generate_password( 24 );
                     $args = [
                         'user_login'   => $username,
-                        'user_pass'    => $password,
+                        'user_pass'    => ventraconnect_sl_generate_internal_account_password(),
                         'user_email'   => '',
                         'display_name' => sanitize_text_field( $profile['name'] ?? ( $profile['username'] ?? $username ) ),
                     ];
@@ -207,6 +206,7 @@ class User_Links {
                         $this->log_x_attempt( $provider, $email_granted, $email_error, false );
                         return $user_id;
                     }
+                    ventraconnect_sl_mark_passwordless_account_created( (int) $user_id, 'social_' . sanitize_key( (string) $provider ), $ctx );
                     $is_new_user = true;
                 }
             } else {
@@ -217,10 +217,9 @@ class User_Links {
                 $user_id = $this->find_user_by_connection( $provider, $pid );
                 if ( ! $user_id ) {
                     $username = $this->unique_login_from_email_or_name( $email, $profile['name'] ?? ( $provider . '_' . $pid ) );
-                    $password = wp_generate_password( 24 );
                     $args     = [
                         'user_login'   => $username,
-                        'user_pass'    => $password,
+                        'user_pass'    => ventraconnect_sl_generate_internal_account_password(),
                         'user_email'   => $email,
                         'display_name' => sanitize_text_field( $profile['name'] ?? $username ),
                     ];
@@ -233,6 +232,7 @@ class User_Links {
                         $this->log_x_attempt( $provider, $email_granted, $email_error, false );
                         return $user_id;
                     }
+                    ventraconnect_sl_mark_passwordless_account_created( (int) $user_id, 'social_' . sanitize_key( (string) $provider ), $ctx );
                     $is_new_user = true;
                 }
             }

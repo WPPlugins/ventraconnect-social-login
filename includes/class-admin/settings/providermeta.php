@@ -48,12 +48,13 @@ class ProviderMeta {
             'tiktok' => 'TikTok',
             'magic_link' => 'Magic Link',
             'otp_email' => 'OTP (Email)',
+            'passkey' => 'Passkey',
         ];
 
         $label = $labels[ $slug ] ?? ucfirst( $slug );
         $icon_url = defined( 'VENTRACONNECT_SL_PLUGIN_URL' ) ? ( VENTRACONNECT_SL_PLUGIN_URL . 'assets/img/provider-icons/' . $slug . '.svg' ) : '';
         $redirect = OAuth::redirect_uri( $slug );
-        $is_pro_only = in_array( $slug, [ 'magic_link', 'otp_email' ], true );
+        $is_pro_only = in_array( $slug, [ 'magic_link', 'otp_email', 'passkey' ], true );
 
         $creds = (array) $persistence->getProviderCreds();
         $cid = null;

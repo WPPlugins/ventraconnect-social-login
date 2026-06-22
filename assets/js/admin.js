@@ -60,12 +60,507 @@
     }
   }
 
+  function vcslFormatCount(template, count) {
+    return String(template || '%d').replace('%d', String(count));
+  }
+
+  function vcslSetOverviewPill(pill, text, type) {
+    if (!pill) return;
+    pill.textContent = text || '';
+    pill.classList.remove('wsc-pill-soft-success', 'wsc-pill-soft-info', 'wsc-pill-soft-warning', 'wsc-pill-soft-error');
+    pill.classList.add('wsc-pill-soft-' + (type || 'info'));
+  }
+
+  function vcslGetOverviewRoot() {
+    return document.querySelector('.wsc-overview');
+  }
+
+  function vcslGetProviderCheckbox(slug) {
+    const escapedSlug = window.CSS && typeof window.CSS.escape === 'function' ? window.CSS.escape(slug) : slug;
+    const paneSelector = '.wsc-provider-pane[data-provider="' + escapedSlug + '"] input[name="ventraconnect_sl_settings[providers][]"][value="' + escapedSlug + '"]';
+    return document.querySelector(paneSelector) || document.querySelector('input[name="ventraconnect_sl_settings[providers][]"][value="' + escapedSlug + '"]');
+  }
+
+  function vcslGetProviderLabel(slug) {
+    const escapedSlug = window.CSS && typeof window.CSS.escape === 'function' ? window.CSS.escape(slug) : slug;
+    const nameEl = document.querySelector('.wsc-provider-item[data-provider="' + escapedSlug + '"] .name');
+    return nameEl ? nameEl.textContent.trim() : slug;
+  }
+
+  function vcslIsProviderActive(slug) {
+    const checkbox = vcslGetProviderCheckbox(slug);
+    if (!checkbox) return false;
+    if (slug === 'passkey' && checkbox.disabled) return false;
+    return !!checkbox.checked;
+  }
+
+  window.vcslRefreshOverviewStatus = function () {
+    const root = vcslGetOverviewRoot();
+    if (!root) return;
+
+    const activeLabel = root.getAttribute('data-label-active') || 'Active';
+    const inactiveLabel = root.getAttribute('data-label-inactive') || 'Inactive';
+    const passkeyPhpLabel = root.getAttribute('data-label-passkey-php') || 'Requires PHP 8.2+';
+    const passkeyDescriptionSupported = root.getAttribute('data-passkey-description-supported') || '';
+    const passkeyDescriptionInactive = root.getAttribute('data-passkey-description-inactive') || '';
+    const passkeyDescriptionUnsupported = root.getAttribute('data-passkey-description-unsupported') || '';
+    const passkeyDetailUnsupported = root.getAttribute('data-passkey-detail-unsupported') || '';
+    const socialActiveTemplate = root.getAttribute('data-social-active-template') || '%d active';
+    const socialDescriptionTemplate = root.getAttribute('data-social-description-template') || '%d of 15+ providers active.';
+    const socialAvailableTemplate = root.getAttribute('data-social-available-template') || 'No social providers are active yet. Start with Google, or enable any provider below. You can drag providers to control button order.';
+    const socialButtonInactive = root.getAttribute('data-social-button-inactive') || 'Set up providers';
+    const socialButtonActive = root.getAttribute('data-social-button-active') || 'View all';
+    const magicLinkDescriptionActive = root.getAttribute('data-magic-link-description-active') || '';
+    const magicLinkDescriptionInactive = root.getAttribute('data-magic-link-description-inactive') || '';
+    const otpDescriptionActive = root.getAttribute('data-otp-description-active') || '';
+    const otpDescriptionInactive = root.getAttribute('data-otp-description-inactive') || '';
+    const noActiveMessage = root.getAttribute('data-no-active-message') || 'No active login methods yet. Enable one from the Login Methods list.';
+    const passkeySupported = root.getAttribute('data-passkey-supported') === '1';
+
+    const orderedSlugs = Array.from(document.querySelectorAll('.wsc-providers-list > li[data-provider]')).map(function (item) {
+      return String(item.getAttribute('data-provider') || '').trim();
+    }).filter(Boolean);
+
+    const socialSlugs = orderedSlugs.filter(function (slug) {
+      return slug !== 'passkey' && slug !== 'magic_link' && slug !== 'otp_email';
+    });
+    const activeSocialSlugs = socialSlugs.filter(vcslIsProviderActive);
+
+    [
+      { slug: 'magic_link', type: 'single' },
+      { slug: 'otp_email', type: 'single' },
+      { slug: 'passkey', type: 'passkey' },
+      { slug: 'social', type: 'social' }
+    ].forEach(function (entry) {
+      const card = root.querySelector('[data-overview-card="' + entry.slug + '"]');
+      if (!card) return;
+      const pill = card.querySelector('[data-overview-status]');
+      const description = card.querySelector('[data-overview-description]');
+      const detail = card.querySelector('[data-overview-detail]');
+      const actionLink = card.querySelector('.wsc-overview-switch');
+
+      if (entry.type === 'single') {
+        const isActive = vcslIsProviderActive(entry.slug);
+        vcslSetOverviewPill(pill, isActive ? activeLabel : inactiveLabel, isActive ? 'success' : 'info');
+        if (description) {
+          if (entry.slug === 'magic_link') {
+            description.textContent = isActive ? magicLinkDescriptionActive : magicLinkDescriptionInactive;
+          } else if (entry.slug === 'otp_email') {
+            description.textContent = isActive ? otpDescriptionActive : otpDescriptionInactive;
+          }
+        }
+        return;
+      }
+
+      if (entry.type === 'passkey') {
+        const isActive = passkeySupported && vcslIsProviderActive('passkey');
+        if (!passkeySupported) {
+          vcslSetOverviewPill(pill, passkeyPhpLabel, 'warning');
+          if (description) description.textContent = passkeyDescriptionUnsupported;
+          if (detail) {
+            detail.textContent = passkeyDetailUnsupported;
+            detail.hidden = !passkeyDetailUnsupported;
+          }
+          if (actionLink) actionLink.textContent = 'View requirements';
+        } else {
+          vcslSetOverviewPill(pill, isActive ? activeLabel : inactiveLabel, isActive ? 'success' : 'info');
+          if (description) description.textContent = isActive ? passkeyDescriptionSupported : passkeyDescriptionInactive;
+          if (detail) {
+            detail.textContent = '';
+            detail.hidden = true;
+          }
+          if (actionLink) actionLink.textContent = 'Configure';
+        }
+        return;
+      }
+
+      if (entry.type === 'social') {
+        vcslSetOverviewPill(
+          pill,
+          vcslFormatCount(socialActiveTemplate, activeSocialSlugs.length),
+          activeSocialSlugs.length ? 'success' : 'info'
+        );
+        if (description) {
+          description.textContent = activeSocialSlugs.length
+            ? vcslFormatCount(socialDescriptionTemplate, activeSocialSlugs.length)
+            : socialAvailableTemplate;
+        }
+        if (detail) {
+          detail.textContent = activeSocialSlugs.length
+            ? activeSocialSlugs.map(vcslGetProviderLabel).join(', ')
+            : '';
+          detail.hidden = !activeSocialSlugs.length;
+        }
+        if (actionLink) {
+          actionLink.textContent = activeSocialSlugs.length ? socialButtonActive : socialButtonInactive;
+        }
+      }
+    });
+
+    const orderBody = root.querySelector('[data-overview-order-body]');
+    if (orderBody) {
+      const activeRows = orderedSlugs.filter(vcslIsProviderActive);
+      orderBody.innerHTML = '';
+
+      if (activeRows.length) {
+        const list = document.createElement('ol');
+        list.className = 'wsc-overview-order-list';
+
+        activeRows.forEach(function (slug, index) {
+          const item = document.createElement('li');
+          item.className = 'wsc-overview-order-item';
+
+          const position = document.createElement('span');
+          position.className = 'wsc-overview-order-item__position';
+          position.textContent = String(index + 1);
+
+          const label = document.createElement('span');
+          label.className = 'wsc-overview-order-item__label';
+          label.textContent = vcslGetProviderLabel(slug);
+
+          const status = document.createElement('span');
+          status.className = 'wsc-pill wsc-pill-sm wsc-pill-soft-success';
+          status.textContent = activeLabel;
+
+          item.appendChild(position);
+          item.appendChild(label);
+          item.appendChild(status);
+          list.appendChild(item);
+        });
+
+        orderBody.appendChild(list);
+      } else {
+        const empty = document.createElement('p');
+        empty.className = 'wsc-muted';
+        empty.textContent = noActiveMessage;
+        orderBody.appendChild(empty);
+      }
+    }
+
+    const passkeyNote = root.querySelector('[data-overview-passkey-note]');
+    if (passkeyNote) {
+      passkeyNote.hidden = !vcslGetProviderCheckbox('passkey') || passkeySupported || !vcslGetProviderCheckbox('passkey').checked;
+    }
+  };
+
   // Listen to providers[] checkbox changes
   document.querySelectorAll('input[name="ventraconnect_sl_settings[providers][]"]').forEach(cb => {
-    cb.addEventListener('change', updatePreviewAndPanes);
+    cb.addEventListener('change', function(){
+      updatePreviewAndPanes();
+      if (window.vcslRefreshOverviewStatus) {
+        window.vcslRefreshOverviewStatus();
+      }
+    });
   });
   // Initial
   updatePreviewAndPanes();
+  if (window.vcslRefreshOverviewStatus) {
+    window.vcslRefreshOverviewStatus();
+  }
+
+  function vcsResolvePagePickerFromSearchInput(searchInput) {
+    if (!searchInput || !searchInput.getAttribute) {
+      return null;
+    }
+
+    const inlinePicker = searchInput.closest('[data-vcs-page-picker]');
+    if (inlinePicker) {
+      return inlinePicker;
+    }
+
+    const targetId = searchInput.getAttribute('data-vcs-page-picker-target') || '';
+    if (targetId) {
+      return document.getElementById(targetId);
+    }
+
+    return null;
+  }
+
+  function vcsGetPagePickerState(picker) {
+    if (!picker) {
+      return null;
+    }
+
+    if (picker._vcsPagePickerState) {
+      return picker._vcsPagePickerState;
+    }
+
+    const dataScript = picker.querySelector('[data-vcs-page-picker-data]');
+    const selectedRoot = picker.querySelector('[data-vcs-page-picker-selected]');
+    const resultsRoot = picker.querySelector('[data-vcs-page-picker-results]');
+    const selectedEmpty = picker.querySelector('[data-vcs-page-picker-empty-selected]');
+    const resultsEmpty = picker.querySelector('[data-vcs-page-picker-empty-results]');
+    const searchInput = picker.querySelector('[data-vcs-page-picker-search]');
+    const fieldName = picker.getAttribute('data-field-name') || 'ventraconnect_sl_settings[passkey][floating_panel_pages][]';
+    let pages = [];
+
+    if (dataScript) {
+      try {
+        pages = JSON.parse(dataScript.textContent || '[]');
+      } catch (e) {
+        pages = [];
+      }
+    }
+
+    const selectedIds = new Set();
+    if (selectedRoot) {
+      selectedRoot.querySelectorAll('[data-vcs-page-picker-hidden-input]').forEach(function (input) {
+        const id = parseInt(input.value, 10);
+        if (id > 0) {
+          selectedIds.add(id);
+        }
+      });
+    }
+
+    picker._vcsPagePickerState = {
+      pages: Array.isArray(pages) ? pages : [],
+      selectedIds: selectedIds,
+      selectedRoot: selectedRoot,
+      resultsRoot: resultsRoot,
+      selectedEmpty: selectedEmpty,
+      resultsEmpty: resultsEmpty,
+      searchInput: searchInput,
+      fieldName: fieldName
+    };
+
+    return picker._vcsPagePickerState;
+  }
+
+  function vcsBuildPageSearchText(page) {
+    return [
+      page && page.title ? page.title : '',
+      page && page.slug ? page.slug : '',
+      page && page.id ? String(page.id) : ''
+    ].join(' ').toLowerCase();
+  }
+
+  function vcsCreatePagePickerButton(label, attrName, pageId, disabled) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'button button-secondary button-small vcs-page-picker__action';
+    button.setAttribute(attrName, '1');
+    button.setAttribute('data-page-id', String(pageId));
+    button.textContent = label;
+    if (disabled) {
+      button.disabled = true;
+    }
+    return button;
+  }
+
+  function vcsRenderPagePickerSelected(picker) {
+    const state = vcsGetPagePickerState(picker);
+    if (!state || !state.selectedRoot) return;
+
+    const disabled = !!(state.searchInput && state.searchInput.disabled);
+    state.selectedRoot.innerHTML = '';
+
+    const selectedPages = state.pages.filter(function (page) {
+      return state.selectedIds.has(parseInt(page.id, 10));
+    }).sort(function (a, b) {
+      return String(a.title || '').localeCompare(String(b.title || ''));
+    });
+
+    selectedPages.forEach(function (page) {
+      const item = document.createElement('div');
+      item.className = 'vcs-page-picker__selected-item';
+      item.setAttribute('data-vcs-page-picker-selected-item', '1');
+      item.setAttribute('data-page-id', String(page.id));
+
+      const content = document.createElement('div');
+      content.className = 'vcs-page-picker__selected-content';
+
+      const title = document.createElement('span');
+      title.className = 'vcs-page-picker__title';
+      title.textContent = page.title || ('Page #' + page.id);
+
+      const meta = document.createElement('span');
+      meta.className = 'vcs-page-picker__meta';
+      meta.textContent = 'ID: ' + String(page.id);
+
+      const hidden = document.createElement('input');
+      hidden.type = 'hidden';
+      hidden.name = state.fieldName;
+      hidden.value = String(page.id);
+      hidden.setAttribute('data-vcs-page-picker-hidden-input', '1');
+
+      content.appendChild(title);
+      content.appendChild(meta);
+      item.appendChild(content);
+      item.appendChild(vcsCreatePagePickerButton('Remove', 'data-vcs-page-picker-remove', page.id, disabled));
+      item.appendChild(hidden);
+      state.selectedRoot.appendChild(item);
+    });
+
+    if (state.selectedEmpty) {
+      state.selectedEmpty.hidden = state.selectedIds.size > 0;
+    }
+  }
+
+  function vcsRenderPagePickerResults(picker, query) {
+    const state = vcsGetPagePickerState(picker);
+    if (!state || !state.resultsRoot) return;
+
+    const disabled = !!(state.searchInput && state.searchInput.disabled);
+    const normalizedQuery = String(query || '').trim().toLowerCase();
+    const showAll = normalizedQuery === '';
+    const results = state.pages.filter(function (page) {
+      const pageId = parseInt(page.id, 10);
+      if (state.selectedIds.has(pageId)) {
+        return false;
+      }
+      return showAll || vcsBuildPageSearchText(page).indexOf(normalizedQuery) !== -1;
+    }).sort(function (a, b) {
+      return String(a.title || '').localeCompare(String(b.title || ''));
+    });
+
+    state.resultsRoot.innerHTML = '';
+
+    results.forEach(function (page) {
+      const item = document.createElement('div');
+      item.className = 'vcs-page-picker__result';
+      item.setAttribute('data-vcs-page-picker-result', '1');
+      item.setAttribute('data-page-id', String(page.id));
+
+      const content = document.createElement('div');
+      content.className = 'vcs-page-picker__result-content';
+
+      const title = document.createElement('span');
+      title.className = 'vcs-page-picker__title';
+      title.textContent = page.title || ('Page #' + page.id);
+
+      const meta = document.createElement('span');
+      meta.className = 'vcs-page-picker__meta';
+      meta.textContent = page.slug
+        ? 'ID: ' + String(page.id) + ' · /' + page.slug
+        : 'ID: ' + String(page.id);
+
+      content.appendChild(title);
+      content.appendChild(meta);
+      item.appendChild(content);
+      item.appendChild(vcsCreatePagePickerButton('Add', 'data-vcs-page-picker-add', page.id, disabled));
+      state.resultsRoot.appendChild(item);
+    });
+
+    if (state.resultsEmpty) {
+      state.resultsEmpty.hidden = results.length > 0;
+    }
+  }
+
+  function vcsRenderPagePicker(picker) {
+    const state = vcsGetPagePickerState(picker);
+    if (!state) return;
+    const query = state.searchInput ? state.searchInput.value || '' : '';
+    vcsRenderPagePickerSelected(picker);
+    vcsRenderPagePickerResults(picker, query);
+  }
+
+  function vcsInitPagePickers(root) {
+    (root || document).querySelectorAll('[data-vcs-page-picker]').forEach(function (picker) {
+      vcsGetPagePickerState(picker);
+      vcsRenderPagePicker(picker);
+    });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function () {
+      vcsInitPagePickers(document);
+    });
+  } else {
+    vcsInitPagePickers(document);
+  }
+
+  document.addEventListener('input', function (event) {
+    if (!event.target || !event.target.matches || !event.target.matches('[data-vcs-page-picker-search]')) {
+      return;
+    }
+
+    const picker = vcsResolvePagePickerFromSearchInput(event.target);
+    if (!picker) return;
+
+    vcsRenderPagePickerResults(picker, event.target.value || '');
+  });
+
+  document.addEventListener('keydown', function (event) {
+    if (!event.target || !event.target.matches || !event.target.matches('[data-vcs-page-picker-search]')) {
+      return;
+    }
+
+    if (event.key !== 'Enter') {
+      return;
+    }
+
+    event.preventDefault();
+    event.stopPropagation();
+  });
+
+  document.addEventListener('search', function (event) {
+    if (!event.target || !event.target.matches || !event.target.matches('[data-vcs-page-picker-search]')) {
+      return;
+    }
+
+    const picker = vcsResolvePagePickerFromSearchInput(event.target);
+    if (!picker) return;
+
+    vcsRenderPagePickerResults(picker, event.target.value || '');
+  });
+
+  document.addEventListener('click', function (event) {
+    const addButton = event.target.closest('[data-vcs-page-picker-add]');
+    const removeButton = event.target.closest('[data-vcs-page-picker-remove]');
+    const actionButton = addButton || removeButton;
+    if (!actionButton) {
+      return;
+    }
+
+    const picker = actionButton.closest('[data-vcs-page-picker]');
+    const state = vcsGetPagePickerState(picker);
+    const pageId = parseInt(actionButton.getAttribute('data-page-id') || '0', 10);
+
+    if (!state || pageId <= 0) {
+      return;
+    }
+
+    event.preventDefault();
+
+    if (addButton) {
+      state.selectedIds.add(pageId);
+    } else {
+      state.selectedIds.delete(pageId);
+    }
+
+    vcsRenderPagePicker(picker);
+  });
+
+  if (window.MutationObserver) {
+    const pagePickerObserver = new MutationObserver(function (mutations) {
+      mutations.forEach(function (mutation) {
+        mutation.addedNodes.forEach(function (node) {
+          if (!node || node.nodeType !== 1) {
+            return;
+          }
+
+          if (node.matches && node.matches('[data-vcs-page-picker]')) {
+            vcsInitPagePickers(node.parentNode || document);
+            return;
+          }
+
+          if (node.querySelector && node.querySelector('[data-vcs-page-picker]')) {
+            vcsInitPagePickers(node);
+          }
+        });
+      });
+    });
+
+    if (document.body) {
+      pagePickerObserver.observe(document.body, { childList: true, subtree: true });
+    } else {
+      document.addEventListener('DOMContentLoaded', function () {
+        if (document.body) {
+          pagePickerObserver.observe(document.body, { childList: true, subtree: true });
+        }
+      });
+    }
+  }
   // Copy buttons (robust: prefer closest code in same row)
   // Robust copy handler: delegated + container-first lookup
 document.addEventListener('click', async function (e) {
@@ -178,7 +673,27 @@ document.addEventListener('click', async function (e) {
   }
 
   // New Providers dashboard: left list toggles right pane
+  function activateOverviewPane(){
+    document.querySelectorAll('.wsc-provider-overview-item').forEach(it => {
+      it.classList.add('is-active');
+    });
+    document.querySelectorAll('.wsc-provider-item').forEach(it => {
+      it.classList.remove('is-active');
+    });
+    document.querySelectorAll('.wsc-provider-pane').forEach(pane => {
+      const isOverview = pane.hasAttribute('data-overview-panel');
+      pane.classList.toggle('is-active', isOverview);
+    });
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.delete('provider');
+      window.history.replaceState({}, '', url.toString());
+    } catch (e) {}
+  }
   function activateProvider(slug){
+    document.querySelectorAll('.wsc-provider-overview-item').forEach(it => {
+      it.classList.remove('is-active');
+    });
     // Sidebar active state
     document.querySelectorAll('.wsc-provider-item').forEach(it => {
       it.classList.toggle('is-active', it.getAttribute('data-provider') === slug);
@@ -197,6 +712,22 @@ document.addEventListener('click', async function (e) {
   document.querySelectorAll('.wsc-provider-item').forEach(btn => {
     btn.addEventListener('click', function(){ activateProvider(this.getAttribute('data-provider')); });
   });
+  document.querySelectorAll('.wsc-provider-overview-item').forEach(btn => {
+    btn.addEventListener('click', function(){
+      activateOverviewPane();
+      if (window.vcslRefreshOverviewStatus) {
+        window.vcslRefreshOverviewStatus();
+      }
+    });
+  });
+  document.querySelectorAll('.wsc-overview-switch').forEach(link => {
+    link.addEventListener('click', function(e){
+      const target = this.getAttribute('data-provider-target');
+      if (!target) return;
+      e.preventDefault();
+      activateProvider(target);
+    });
+  });
 
   // Reflect Active toggle into left status dot in real time
   document.querySelectorAll('.wsc-provider-pane .wsc-switch-input').forEach(input => {
@@ -206,6 +737,9 @@ document.addEventListener('click', async function (e) {
       if (!dot) return;
       dot.classList.toggle('active', this.checked);
       dot.classList.toggle('inactive', !this.checked);
+      if (window.vcslRefreshOverviewStatus) {
+        window.vcslRefreshOverviewStatus();
+      }
     });
   });
 
@@ -359,7 +893,14 @@ document.addEventListener('click', async function (e) {
             nonce: (window.VCS_ADMIN && (VCS_ADMIN.provider_order_nonce || VCS_ADMIN.nonce)) || '',
             order: order
           };
-          $.post((window.VCS_ADMIN && VCS_ADMIN.ajax_url) || (window.ajaxurl || ''), data);
+          if (window.vcslRefreshOverviewStatus) {
+            window.vcslRefreshOverviewStatus();
+          }
+          $.post((window.VCS_ADMIN && VCS_ADMIN.ajax_url) || (window.ajaxurl || ''), data).done(function(){
+            if (window.vcslRefreshOverviewStatus) {
+              window.vcslRefreshOverviewStatus();
+            }
+          });
         }
       });
       $list.data('sortable-inited', true);
@@ -1153,7 +1694,18 @@ document.addEventListener('click', function (e) {
   // Collect only inputs within this provider pane
   pane.querySelectorAll('input, select, textarea').forEach(el => {
     if (!el.name || ['button','submit'].includes(el.type)) return;
-    if ((el.type === 'checkbox' || el.type === 'radio') && !el.checked) return;
+
+    if (el.tagName === 'SELECT' && el.multiple) {
+      Array.from(el.selectedOptions || []).forEach(option => {
+        formData.append(el.name, option.value);
+      });
+      return;
+    }
+
+    if (el.type === 'checkbox' || el.type === 'radio') {
+      if (!el.checked) return;
+    }
+
     formData.append(el.name, el.value);
   });
 
@@ -1177,7 +1729,7 @@ fetch(ajaxUrl, {
     ajaxCompleted = true;
     clearTimeout(fallbackTimeout);
 
-    if (json && json.success) {
+      if (json && json.success) {
       // Status message
       if (statusEl) {
         statusEl.textContent =
@@ -1185,9 +1737,13 @@ fetch(ajaxUrl, {
       }
 
       // Toast
-      try {
-        wscShowToast('Provider settings saved', 'success');
-      } catch (err) {}
+        try {
+          wscShowToast('Provider settings saved', 'success');
+        } catch (err) {}
+
+  if (window.vcslRefreshOverviewStatus) {
+    window.vcslRefreshOverviewStatus();
+  }
 
       // Refresh the Verify Settings link with the latest verify_url
       try {

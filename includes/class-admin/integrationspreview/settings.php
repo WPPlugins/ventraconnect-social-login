@@ -72,6 +72,16 @@ class Settings {
 				'post_login' => 'stay',
 				'custom_url' => '',
 			],
+			'tutor_lms' => [
+				'enabled'    => false,
+				'places'     => [
+					'login'               => true,
+					'student_register'    => true,
+					'instructor_register' => true,
+				],
+				'post_login' => 'stay',
+				'custom_url' => '',
+			],
 			'lifterlms' => [
 				'enabled'    => false,
 				'places'     => [

@@ -1,11 +1,10 @@
 <?php
-
 /**
- * Plugin Name: VentraConnect - Social Login, Magic Link & Email OTP (Passwordless)
- * Description: Social login + Magic Link & Email OTP for WordPress. Clean UI, secure redirects. Pro add-on adds WooCommerce/LMS/membership integrations & analytics.
+ * Plugin Name: Social Login, Passkeys, Magic Link & Email OTP – Passwordless Login by VentraConnect
+ * Description:  Social login & passwordless login with Passkeys, Magic Link and Email OTP, plus Guardrails to control spam registrations.
  * Author: Fahad Aslam
  * Author URI: https://wpventra.com
- * Version: 1.3.1
+ * Version: 1.4.0
  * Requires at least: 6.2
  * Tested up to: 7.0
  * Requires PHP: 7.4
@@ -31,7 +30,7 @@ add_filter(
 
 // Core constants.
 if ( ! defined( 'VENTRACONNECT_SL_VERSION' ) ) {
-    define( 'VENTRACONNECT_SL_VERSION', '1.3.1' );
+    define( 'VENTRACONNECT_SL_VERSION', '1.4.0' );
 }
 if ( ! defined( 'VENTRACONNECT_SL_PLUGIN_FILE' ) ) {
     define( 'VENTRACONNECT_SL_PLUGIN_FILE', __FILE__ );
@@ -42,9 +41,219 @@ if ( ! defined( 'VENTRACONNECT_SL_PLUGIN_DIR' ) ) {
 if ( ! defined( 'VENTRACONNECT_SL_PLUGIN_URL' ) ) {
     define( 'VENTRACONNECT_SL_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
 }
+if ( ! defined( 'VENTRACONNECT_PASSKEYS_CORE_SUPPORTED' ) ) {
+    /**
+     * Whether the native Free passkey core can be considered supported.
+     *
+     * Important:
+     * - This is a PHP capability gate only.
+     * - WebAuthn runtime and vendor files must never be loaded below PHP 8.2.
+     * - Support here does not mean the Free runtime is active yet.
+     */
+    define( 'VENTRACONNECT_PASSKEYS_CORE_SUPPORTED', PHP_VERSION_ID >= 80200 );
+}
+
+// Passkeys core foundation bootstrap.
+if ( file_exists( VENTRACONNECT_SL_PLUGIN_DIR . 'includes/passkeys/core/bootstrap.php' ) ) {
+    require_once VENTRACONNECT_SL_PLUGIN_DIR . 'includes/passkeys/core/bootstrap.php';
+}
+
+if ( ! function_exists( 'ventraconnect_sl_maybe_upgrade_passkeys_core' ) ) {
+    /**
+     * Run the Free passkeys DB installer only when the PHP support gate is open.
+     *
+     * Important:
+     * - This prepares DB ownership only.
+     * - Native passkey runtime is still inactive in this phase.
+     * - This must never load vendor/WebAuthn runtime on unsupported PHP.
+     *
+     * @return void
+     */
+    function ventraconnect_sl_maybe_upgrade_passkeys_core() {
+        if ( ! defined( 'VENTRACONNECT_PASSKEYS_CORE_SUPPORTED' ) || ! VENTRACONNECT_PASSKEYS_CORE_SUPPORTED ) {
+            return;
+        }
+
+        if ( ! class_exists( 'VentraConnect_SL_Passkeys_Core_Installer', false ) ) {
+            return;
+        }
+
+        VentraConnect_SL_Passkeys_Core_Installer::maybe_upgrade();
+    }
+}
+
+if ( ! function_exists( 'ventraconnect_sl_boot_passkeys_management_foundation' ) ) {
+    /**
+     * Boot Free-owned passkeys admin/profile management foundation on supported PHP only.
+     *
+     * Important:
+     * - This phase is limited to native logged-in/admin surfaces.
+     * - Public login/register buttons and auth AJAX remain inactive.
+     *
+     * @return void
+     */
+    function ventraconnect_sl_boot_passkeys_management_foundation() {
+        if ( ! defined( 'VENTRACONNECT_PASSKEYS_CORE_SUPPORTED' ) || ! VENTRACONNECT_PASSKEYS_CORE_SUPPORTED ) {
+            return;
+        }
+
+        if ( ! is_admin() ) {
+            return;
+        }
+
+        if ( ! class_exists( 'VentraConnect_SL_Passkeys_Admin', false ) ) {
+            return;
+        }
+
+        static $booted = false;
+
+        if ( $booted ) {
+            return;
+        }
+
+        $booted = true;
+
+        $admin = new VentraConnect_SL_Passkeys_Admin();
+        $admin->init();
+    }
+}
+
+if ( ! function_exists( 'ventraconnect_sl_register_passkeys_management_ajax' ) ) {
+    /**
+     * Register Free native logged-in passkeys management AJAX routes.
+     *
+     * Important:
+     * - Logged-in profile management only.
+     * - No public login/register/discoverable AJAX is registered here.
+     *
+     * @return void
+     */
+    function ventraconnect_sl_register_passkeys_management_ajax() {
+        if ( ! defined( 'VENTRACONNECT_PASSKEYS_CORE_SUPPORTED' ) || ! VENTRACONNECT_PASSKEYS_CORE_SUPPORTED ) {
+            return;
+        }
+
+        if ( ! class_exists( 'VentraConnect_SL_Passkeys_Management_Ajax', false ) ) {
+            return;
+        }
+
+        static $registered = false;
+
+        if ( $registered ) {
+            return;
+        }
+
+        $registered = true;
+
+        $ajax = new VentraConnect_SL_Passkeys_Management_Ajax();
+        $ajax->register_hooks();
+    }
+}
 
 // Autoloader.
 require_once VENTRACONNECT_SL_PLUGIN_DIR . 'includes/class-loader.php';
+
+if ( ! function_exists( 'ventraconnect_sl_generate_internal_account_password' ) ) {
+    /**
+     * Generate a secure internal password for passwordless-created accounts.
+     *
+     * @return string
+     */
+    function ventraconnect_sl_generate_internal_account_password() {
+        return wp_generate_password( 32, true, true );
+    }
+}
+
+if ( ! function_exists( 'ventraconnect_sl_normalize_created_with_method' ) ) {
+    /**
+     * Normalize a creation method slug for account metadata.
+     *
+     * @param string $method Raw method/provider slug.
+     * @return string
+     */
+    function ventraconnect_sl_normalize_created_with_method( $method ) {
+        $method = sanitize_key( (string) $method );
+
+        if ( 'otp_email' === $method ) {
+            return 'email_otp';
+        }
+
+        return $method;
+    }
+}
+
+if ( ! function_exists( 'ventraconnect_sl_mark_passwordless_account_created' ) ) {
+    /**
+     * Mark a newly created VentraConnect passwordless account with core metadata.
+     *
+     * @param int    $user_id  User ID.
+     * @param string $method   Creation method/provider slug.
+     * @param string $context  Optional creation context.
+     * @return void
+     */
+    function ventraconnect_sl_mark_passwordless_account_created( $user_id, $method, $context = '' ) {
+        $user_id = absint( $user_id );
+
+        if ( $user_id <= 0 ) {
+            return;
+        }
+
+        $method  = ventraconnect_sl_normalize_created_with_method( $method );
+        $context = sanitize_key( (string) $context );
+
+        update_user_meta( $user_id, '_ventraconnect_created_with', $method );
+        update_user_meta( $user_id, '_ventraconnect_passwordless_account', 'yes' );
+        if ( 'yes' !== (string) get_user_meta( $user_id, '_ventraconnect_password_set_by_user', true ) ) {
+            update_user_meta( $user_id, '_ventraconnect_password_set_by_user', 'no' );
+        }
+
+        /**
+         * Fires after VentraConnect creates a new passwordless account.
+         *
+         * @param int    $user_id User ID.
+         * @param string $method  Creation method/provider slug.
+         * @param string $context Optional creation context slug.
+         */
+        do_action( 'ventraconnect_sl_passwordless_user_created', $user_id, $method, $context );
+    }
+}
+
+if ( ! function_exists( 'ventraconnect_sl_mark_password_set_by_user' ) ) {
+    /**
+     * Mark that a user has set a password through a native WordPress reset flow.
+     *
+     * @param int $user_id User ID.
+     * @return void
+     */
+    function ventraconnect_sl_mark_password_set_by_user( $user_id ) {
+        $user_id = absint( $user_id );
+
+        if ( $user_id <= 0 ) {
+            return;
+        }
+
+        update_user_meta( $user_id, '_ventraconnect_password_set_by_user', 'yes' );
+    }
+}
+
+if ( ! function_exists( 'ventraconnect_sl_after_password_reset' ) ) {
+    /**
+     * Track when a user sets a password through WordPress' password reset flow.
+     *
+     * @param WP_User $user     User object.
+     * @param string  $new_pass New password provided by WordPress.
+     * @return void
+     */
+    function ventraconnect_sl_after_password_reset( $user, $new_pass ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter
+        if ( ! $user instanceof WP_User ) {
+            return;
+        }
+
+        ventraconnect_sl_mark_password_set_by_user( $user->ID );
+    }
+}
+
+add_action( 'after_password_reset', 'ventraconnect_sl_after_password_reset', 10, 2 );
 
 if ( ! function_exists( 'ventraconnect_sl_is_pro_active' ) ) {
     /**
@@ -87,6 +296,145 @@ if ( ! function_exists( 'vcsl_is_pro_active' ) ) {
         }
 
         return false;
+    }
+}
+
+if ( ! function_exists( 'ventraconnect_sl_is_passkey_supported' ) ) {
+    /**
+     * Whether Free can safely support native passkey core on this PHP version.
+     *
+     * This must remain a pure capability check. It must not load vendor files,
+     * initialize WebAuthn runtime, or imply frontend availability.
+     *
+     * @return bool
+     */
+    function ventraconnect_sl_is_passkey_supported() {
+        return defined( 'VENTRACONNECT_PASSKEYS_CORE_SUPPORTED' ) && VENTRACONNECT_PASSKEYS_CORE_SUPPORTED;
+    }
+}
+
+if ( ! function_exists( 'ventraconnect_sl_get_current_php_version_label' ) ) {
+    /**
+     * Get the current PHP version as a safe display string.
+     *
+     * @return string
+     */
+    function ventraconnect_sl_get_current_php_version_label() {
+        return is_string( PHP_VERSION ) ? PHP_VERSION : '';
+    }
+}
+
+if ( ! function_exists( 'ventraconnect_sl_get_passkey_php_requirement_message' ) ) {
+    /**
+     * Get the centralized Free passkey PHP requirement notice.
+     *
+     * @return string
+     */
+    function ventraconnect_sl_get_passkey_php_requirement_message() {
+        return sprintf(
+            /* translators: %s: current PHP version. */
+            __( 'Passkeys require PHP 8.2 or higher. Your site is currently running PHP %s. Please update PHP to use passkeys.', 'ventraconnect-social-login' ),
+            ventraconnect_sl_get_current_php_version_label()
+        );
+    }
+}
+
+if ( ! function_exists( 'ventraconnect_sl_is_passkey_method_enabled' ) ) {
+    /**
+     * Whether the Free Passkey method is enabled in settings.
+     *
+     * Important:
+     * - This remains a pure settings check.
+     * - It must not imply runtime activation outside the native PHP support gate.
+     *
+     * @return bool
+     */
+    function ventraconnect_sl_is_passkey_method_enabled() {
+        if ( ! function_exists( 'ventraconnect_sl_is_passkey_supported' ) || ! ventraconnect_sl_is_passkey_supported() ) {
+            return false;
+        }
+
+        if ( ! class_exists( '\VentraConnect\SocialLogin\Admin\Settings\Persistence' ) ) {
+            return false;
+        }
+
+        $settings  = \VentraConnect\SocialLogin\Admin\Settings\Persistence::getSettings();
+        $providers = isset( $settings['providers'] ) && is_array( $settings['providers'] ) ? array_map( 'sanitize_key', $settings['providers'] ) : array();
+
+        return in_array( 'passkey', $providers, true );
+    }
+}
+
+if ( ! function_exists( 'ventraconnect_sl_boot_passkeys_public_foundation' ) ) {
+    /**
+     * Boot native WordPress public passkeys foundation on supported PHP only.
+     *
+     * Important:
+     * - Native wp-login/wp-register only.
+     * - No Woo/LMS/membership contexts belong here.
+     * - Runtime stays disabled unless the Passkey method is enabled in Free settings.
+     *
+     * @return void
+     */
+    function ventraconnect_sl_boot_passkeys_public_foundation() {
+        if ( ! defined( 'VENTRACONNECT_PASSKEYS_CORE_SUPPORTED' ) || ! VENTRACONNECT_PASSKEYS_CORE_SUPPORTED ) {
+            return;
+        }
+
+        if ( ! ventraconnect_sl_is_passkey_method_enabled() ) {
+            return;
+        }
+
+        if ( ! class_exists( 'VentraConnect_SL_Passkeys_Public_Frontend', false ) ) {
+            return;
+        }
+
+        static $booted = false;
+
+        if ( $booted ) {
+            return;
+        }
+
+        $booted = true;
+
+        $frontend = new VentraConnect_SL_Passkeys_Public_Frontend();
+        $frontend->register_hooks();
+    }
+}
+
+if ( ! function_exists( 'ventraconnect_sl_register_passkeys_public_ajax' ) ) {
+    /**
+     * Register native WordPress public passkeys AJAX routes on supported PHP only.
+     *
+     * Important:
+     * - Native wp-login/wp-register only.
+     * - No integration or checkout routes are registered here.
+     *
+     * @return void
+     */
+    function ventraconnect_sl_register_passkeys_public_ajax() {
+        if ( ! defined( 'VENTRACONNECT_PASSKEYS_CORE_SUPPORTED' ) || ! VENTRACONNECT_PASSKEYS_CORE_SUPPORTED ) {
+            return;
+        }
+
+        if ( ! ventraconnect_sl_is_passkey_method_enabled() ) {
+            return;
+        }
+
+        if ( ! class_exists( 'VentraConnect_SL_Passkeys_Public_Ajax', false ) ) {
+            return;
+        }
+
+        static $registered = false;
+
+        if ( $registered ) {
+            return;
+        }
+
+        $registered = true;
+
+        $ajax = new VentraConnect_SL_Passkeys_Public_Ajax();
+        $ajax->register_hooks();
     }
 }
 
@@ -164,6 +512,9 @@ add_filter(
 register_activation_hook(
     __FILE__,
     function() {
+        // Prepare Free-owned passkeys DB tables only when the PHP support gate is open.
+        ventraconnect_sl_maybe_upgrade_passkeys_core();
+
         // Settings that may autoload.
         $default_settings = [
             'wp_login_enabled'    => true,
@@ -226,6 +577,47 @@ register_activation_hook(
          */
         do_action( 'ventraconnect_sl_pro_on_activate' );
     }
+);
+
+// Keep the Free-owned passkeys schema up to date on supported PHP after plugin updates.
+add_action(
+    'plugins_loaded',
+    function() {
+        ventraconnect_sl_maybe_upgrade_passkeys_core();
+    },
+    1
+);
+
+add_action(
+    'plugins_loaded',
+    function() {
+        ventraconnect_sl_boot_passkeys_management_foundation();
+    },
+    20
+);
+
+add_action(
+    'plugins_loaded',
+    function() {
+        ventraconnect_sl_register_passkeys_management_ajax();
+    },
+    20
+);
+
+add_action(
+    'plugins_loaded',
+    function() {
+        ventraconnect_sl_boot_passkeys_public_foundation();
+    },
+    20
+);
+
+add_action(
+    'plugins_loaded',
+    function() {
+        ventraconnect_sl_register_passkeys_public_ajax();
+    },
+    20
 );
 
 // Register AJAX routes early.
@@ -300,4 +692,3 @@ add_action(
         do_action( 'ventraconnect_sl_pro_purge_tokens' );
     }
 );
-

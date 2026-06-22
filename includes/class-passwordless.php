@@ -104,6 +104,17 @@ class Passwordless {
     }
 
     /**
+     * Check if Passkey is safely available as a passwordless method.
+     */
+    public static function is_passkey_enabled(): bool {
+        return function_exists( 'ventraconnect_sl_is_passkey_supported' )
+            && ventraconnect_sl_is_passkey_supported()
+            && function_exists( 'ventraconnect_sl_is_passkey_method_enabled' )
+            && ventraconnect_sl_is_passkey_method_enabled()
+            && class_exists( 'VentraConnect_SL_Passkeys_Core_Passkey_Repository', false );
+    }
+
+    /**
      * Count active social providers (excluding Magic Link and OTP).
      */
     public static function get_social_active_providers_count(): int {
@@ -112,7 +123,7 @@ class Passwordless {
             return 0;
         }
 
-        $social = array_diff( $providers, array( 'magic_link', 'otp_email' ) );
+        $social = array_diff( $providers, array( 'magic_link', 'otp_email', 'passkey' ) );
         return count( $social );
     }
 
@@ -135,11 +146,12 @@ class Passwordless {
             'social'        => $social_count > 0,
             'magic_link'    => self::is_magic_link_enabled(),
             'otp'           => self::is_otp_enabled(),
+            'passkey'       => self::is_passkey_enabled(),
             'social_count'  => $social_count,
             'enabled_count' => 0,
         );
 
-        $enabled_flags              = array( $methods['social'], $methods['magic_link'], $methods['otp'] );
+        $enabled_flags            = array( $methods['social'], $methods['magic_link'], $methods['otp'], $methods['passkey'] );
         $methods['enabled_count'] = count( array_filter( $enabled_flags ) );
 
         return $methods;
@@ -167,6 +179,9 @@ class Passwordless {
         if ( $methods['otp'] ) {
             $labels[] = esc_html__( 'a one-time code sent by email', 'ventraconnect-social-login' );
         }
+        if ( $methods['passkey'] ) {
+            $labels[] = esc_html__( 'a passkey', 'ventraconnect-social-login' );
+        }
 
         return self::human_join_or( $labels );
     }
@@ -192,6 +207,9 @@ class Passwordless {
         }
         if ( $methods['otp'] ) {
             $labels[] = esc_html__( 'a one-time code sent by email', 'ventraconnect-social-login' );
+        }
+        if ( $methods['passkey'] ) {
+            $labels[] = esc_html__( 'a passkey', 'ventraconnect-social-login' );
         }
 
         return self::human_join_or( $labels );
@@ -307,6 +325,19 @@ class Passwordless {
             return $cfg;
         };
 
+        // Tutor LMS.
+        $tutor_available = defined( 'TUTOR_VERSION' );
+        $tutor_cfg       = $get_integration( $integrations, 'tutor_lms' );
+        $tutor_enabled   = ! empty( $tutor_cfg['enabled'] )
+            && ! empty( $tutor_cfg['places'] )
+            && ! empty( $tutor_cfg['places']['login'] );
+
+        $statuses['tutor_lms_login'] = array(
+            'label'     => esc_html__( 'Tutor LMS login', 'ventraconnect-social-login' ),
+            'available' => $tutor_available,
+            'enabled'   => $tutor_enabled,
+        );
+
         // LearnPress.
         $lp_available = defined( 'LEARNPRESS_VERSION' ) || class_exists( 'LearnPress', false );
         $lp_cfg       = $get_integration( $integrations, 'learnpress' );
@@ -385,6 +416,19 @@ class Passwordless {
             'label'     => esc_html__( 'Paid Memberships Pro login', 'ventraconnect-social-login' ),
             'available' => $pmpro_available,
             'enabled'   => $pmpro_enabled,
+        );
+
+        // Paid Membership Subscriptions.
+        $pms_available = defined( 'PMS_VERSION' );
+        $pms_cfg       = $get_integration( $integrations, 'pms' );
+        $pms_enabled   = ! empty( $pms_cfg['enabled'] )
+            && ! empty( $pms_cfg['places'] )
+            && ! empty( $pms_cfg['places']['login'] );
+
+        $statuses['pms_login'] = array(
+            'label'     => esc_html__( 'Paid Membership Subscriptions login', 'ventraconnect-social-login' ),
+            'available' => $pms_available,
+            'enabled'   => $pms_enabled,
         );
 
         // BuddyPress.
@@ -913,6 +957,105 @@ public static function on_learnpress_head(): void {
 }
 
     /**
+     * Output CSS to adjust Tutor LMS login forms when strict passwordless mode is active.
+     *
+     * Only the Tutor login form is affected. Tutor registration and profile screens remain untouched.
+     */
+    public static function on_tutor_head(): void {
+        if ( ! self::is_strict() ) {
+            return;
+        }
+
+        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+        echo '<style id="ventraconnect-passwordless-tutor">
+    /* Tutor LMS login (strict passwordless): hide classic username/password UI only on the login form. */
+
+    [data-vcs-tutor-context="tutor_login"] .vcs-lifterlms-separator {
+        display: none !important;
+    }
+
+    #tutor-login-form input[type="text"],
+    #tutor-login-form input[type="email"],
+    #tutor-login-form input[type="password"],
+    #tutor-login-form input[name="log"],
+    #tutor-login-form input[name="pwd"],
+    #tutor-login-form input[name="rememberme"],
+    #tutor-login-form button[type="submit"],
+    #tutor-login-form input[type="submit"],
+    #tutor-login-form .tutor-btn[type="submit"],
+    #tutor-login-form .login-username,
+    #tutor-login-form .login-password,
+    #tutor-login-form .login-remember,
+    #tutor-login-form .login-submit,
+    #tutor-login-form label[for*="remember"],
+    #tutor-login-form .tutor-form-check,
+    .tutor-login-form-wrapper form input[type="text"],
+    .tutor-login-form-wrapper form input[type="email"],
+    .tutor-login-form-wrapper form input[type="password"],
+    .tutor-login-form-wrapper form input[name="log"],
+    .tutor-login-form-wrapper form input[name="pwd"],
+    .tutor-login-form-wrapper form input[name="rememberme"],
+    .tutor-login-form-wrapper form button[type="submit"],
+    .tutor-login-form-wrapper form input[type="submit"],
+    .tutor-login-form-wrapper form .tutor-btn[type="submit"],
+    .tutor-login-form-wrapper form .login-username,
+    .tutor-login-form-wrapper form .login-password,
+    .tutor-login-form-wrapper form .login-remember,
+    .tutor-login-form-wrapper form .login-submit,
+    .tutor-login-form-wrapper form label[for*="remember"],
+    .tutor-login-form-wrapper form .tutor-form-check {
+        display: none !important;
+    }
+
+    #tutor-login-form a[href*="lost-password"],
+    #tutor-login-form a[href*="lostpassword"],
+    #tutor-login-form a[href*="forgot"],
+    .tutor-login-form-wrapper a[href*="lost-password"],
+    .tutor-login-form-wrapper a[href*="lostpassword"],
+    .tutor-login-form-wrapper a[href*="forgot"],
+    #tutor-login-form .tutor-lost-password,
+    .tutor-login-form-wrapper .tutor-lost-password {
+        display: none !important;
+    }
+
+    #tutor-login-form .tutor-form-group:has(input[type="text"]),
+    #tutor-login-form .tutor-form-group:has(input[type="email"]),
+    #tutor-login-form .tutor-form-group:has(input[type="password"]),
+    #tutor-login-form .tutor-form-group:has(input[name="log"]),
+    #tutor-login-form .tutor-form-group:has(input[name="pwd"]),
+    #tutor-login-form .tutor-form-group:has(input[name="rememberme"]),
+    #tutor-login-form .tutor-form-group:has(button[type="submit"]),
+    #tutor-login-form .tutor-form-group:has(input[type="submit"]),
+    #tutor-login-form .tutor-form-row:has(input[type="text"]),
+    #tutor-login-form .tutor-form-row:has(input[type="email"]),
+    #tutor-login-form .tutor-form-row:has(input[type="password"]),
+    #tutor-login-form .tutor-form-row:has(input[name="log"]),
+    #tutor-login-form .tutor-form-row:has(input[name="pwd"]),
+    #tutor-login-form .tutor-form-row:has(input[name="rememberme"]),
+    #tutor-login-form .tutor-form-row:has(button[type="submit"]),
+    #tutor-login-form .tutor-form-row:has(input[type="submit"]),
+    .tutor-login-form-wrapper form .tutor-form-group:has(input[type="text"]),
+    .tutor-login-form-wrapper form .tutor-form-group:has(input[type="email"]),
+    .tutor-login-form-wrapper form .tutor-form-group:has(input[type="password"]),
+    .tutor-login-form-wrapper form .tutor-form-group:has(input[name="log"]),
+    .tutor-login-form-wrapper form .tutor-form-group:has(input[name="pwd"]),
+    .tutor-login-form-wrapper form .tutor-form-group:has(input[name="rememberme"]),
+    .tutor-login-form-wrapper form .tutor-form-group:has(button[type="submit"]),
+    .tutor-login-form-wrapper form .tutor-form-group:has(input[type="submit"]),
+    .tutor-login-form-wrapper form .tutor-form-row:has(input[type="text"]),
+    .tutor-login-form-wrapper form .tutor-form-row:has(input[type="email"]),
+    .tutor-login-form-wrapper form .tutor-form-row:has(input[type="password"]),
+    .tutor-login-form-wrapper form .tutor-form-row:has(input[name="log"]),
+    .tutor-login-form-wrapper form .tutor-form-row:has(input[name="pwd"]),
+    .tutor-login-form-wrapper form .tutor-form-row:has(input[name="rememberme"]),
+    .tutor-login-form-wrapper form .tutor-form-row:has(button[type="submit"]),
+    .tutor-login-form-wrapper form .tutor-form-row:has(input[type="submit"]) {
+        display: none !important;
+    }
+    </style>';
+    }
+
+    /**
      * Adjust WooCommerce "set a new password" helper text for passwordless mode.
      *
      * @param string $translated Translated text.
@@ -1100,6 +1243,48 @@ public static function on_learnpress_head(): void {
 
     /* Optional: hide the default "Register" / "Lost Password?" nav links under the card. */
     #pmpro_login .pmpro_actions_nav {
+        display: none !important;
+    }
+    </style>';
+    }
+
+    /**
+     * Output CSS to adjust Paid Membership Subscriptions login forms when strict passwordless mode is active.
+     *
+     * This targets only the PMS login form instance rendered via wp_login_form() with form_id="pms_login".
+     * PMS registration, plan selection, subscription, and payment forms are intentionally untouched.
+     */
+    public static function on_pms_head(): void {
+        if ( ! self::is_strict() ) {
+            return;
+        }
+
+        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+        echo '<style id="ventraconnect-passwordless-pms-login">
+    /* PMS login (strict passwordless): hide classic username/password UI only inside form#pms_login. */
+
+    form#pms_login .login-username,
+    form#pms_login .login-password,
+    form#pms_login .login-remember,
+    form#pms_login .login-submit,
+    form#pms_login p.login-username,
+    form#pms_login p.login-password,
+    form#pms_login p.login-remember,
+    form#pms_login p.login-submit,
+    form#pms_login label[for="user_login"],
+    form#pms_login label[for="user_pass"],
+    form#pms_login input[name="log"],
+    form#pms_login input[name="pwd"],
+    form#pms_login input[name="rememberme"],
+    form#pms_login input[type="password"],
+    form#pms_login input[type="submit"],
+    form#pms_login button[type="submit"] {
+        display: none !important;
+    }
+
+    form#pms_login a[href*="lostpassword"],
+    form#pms_login a[href*="lost-password"],
+    form#pms_login a[href*="forgot"] {
         display: none !important;
     }
     </style>';
