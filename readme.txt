@@ -4,7 +4,7 @@ Tags: social login, passwordless login, magic link, email otp, passkeys
 Requires at least: 6.2
 Tested up to: 7.0
 Requires PHP: 7.4
-Stable tag: 1.4.0
+Stable tag: 1.4.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -20,6 +20,14 @@ Built around the native WordPress user system, it gives your site modern sign-in
 - **Passwordless Login** with **Magic Link** and **Email OTP**
   - Can run in **Login only** mode (existing users) or **Login & Register** mode (allow new accounts)
 - **Guardrails (optional)**: Unlike standard plugins that automatically create a new account whenever an unknown visitor uses a social button on your login screen, VentraConnect gives you full control over registration. Guardrails allow **Social Login, Magic Link and Email OTP** to securely authenticate your existing users while blocking the creation of new accounts from the login form when you choose. This prevents random visitors from turning your login screen into an accidental open registration form, while your official registration screen and custom onboarding flows continue to work exactly as intended.
+
+= Use the login methods your site needs =
+
+VentraConnect is modular. Enable Social Login, Passkeys, Magic Link and Email OTP individually, or combine the available methods into one sign-in experience.
+
+For example, a site can offer one or more social providers only, Email OTP only, Magic Link only, Passkeys only, or several sign-in methods together alongside normal WordPress passwords.
+
+There is no required login-method bundle. Social Login, Magic Link and Email OTP can also use Guardrails to control whether unknown visitors are allowed to create new accounts, while still allowing existing users to sign in.
 
 Works out-of-the-box on the default WordPress login/registration screens (`wp-login.php`) and also supports shortcodes for custom pages and page builders.
 
@@ -163,6 +171,14 @@ In **VentraConnect Pro**, Password Phaseout controls let you decide how password
 * **Off:** Keeps normal password login unchanged.
 * **Recommended:** Promotes modern sign-in methods while keeping passwords available.
 * **Strict:** Can hide password fields for normal users on supported forms while retaining an administrator fallback path.
+
+= Can I use only one login method? =
+
+Yes. VentraConnect does not require you to enable every available method.
+
+You can use one or more Social Login providers only, Email OTP only, Magic Link only, Passkeys only, or combine methods based on the login experience you want to offer.
+
+Standard WordPress username/password login can remain available. In VentraConnect Pro, Password Phaseout controls can also change how password login is presented on supported forms.
 
 = Does it work with existing WordPress users? =
 
@@ -360,6 +376,12 @@ Each provider has its own Terms of Service and Privacy Policy. You are responsib
 7. Magic Link and Email OTP modal popup flows for passwordless WordPress login.
 
 == Changelog ==
+
+= 1.4.1 =
+
+* Security: Hardened Email OTP verification with improved failed-attempt handling, verification throttling, secure OTP storage, and invalidation of previous codes when a new code is issued.
+* Security: Revoked legacy active Email OTP codes on update.
+* Props to Pedro Pinho for responsibly reporting this issue through WPScan.
 
 = 1.4.0 =
 

@@ -18,6 +18,11 @@ if ( ! defined( 'ABSPATH' ) ) { exit; }
  */
 class Token_Auth {
     const TABLE = 'ventraconnect_sl_auth_tokens';
+    const OTP_SECRET_PREFIX = 'otp_hmac_sha256:';
+    const OTP_VERIFY_RATE_WINDOW = 600;
+    const OTP_VERIFY_EMAIL_LIMIT = 10;
+    const OTP_VERIFY_IP_LIMIT = 30;
+    const OTP_VERIFY_EMAIL_IP_LIMIT = 10;
 
     /** @var bool */
     private static $routes_registered = false;
@@ -130,8 +135,39 @@ class Token_Auth {
         return '';
     }
 
+    private static function normalize_otp_email( string $email ): string {
+        return strtolower( sanitize_email( trim( $email ) ) );
+    }
+
+    public static function revoke_legacy_otp_tokens(): bool {
+        if ( ! self::ensure_table_ready() ) {
+            return false;
+        }
+
+        global $wpdb;
+        $table      = self::table_name();
+        $table_safe = esc_sql( $table );
+
+        // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+        $result = $wpdb->query(
+            $wpdb->prepare(
+                "UPDATE `{$table_safe}` SET `used_at` = %s WHERE `mode` = %s AND `used_at` IS NULL AND ( `secret` IS NULL OR `secret` NOT LIKE %s )",
+                current_time( 'mysql' ),
+                'otp_email',
+                $wpdb->esc_like( self::OTP_SECRET_PREFIX ) . '%'
+            )
+        );
+        // phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+
+        return false !== $result;
+    }
+
     private static function throttle_key( string $mode, string $email_or_ip ): string {
         return 'ventraconnect_sl_throttle_' . md5( strtolower( $mode . '|' . $email_or_ip ) );
+    }
+
+    private static function otp_verify_rate_key( string $scope, string $value ): string {
+        return 'ventraconnect_sl_otp_verify_' . md5( strtolower( $scope . '|' . $value ) );
     }
 
     private static function is_pro_enabled(): bool {
@@ -161,6 +197,48 @@ class Token_Auth {
         return [ true, 0 ];
     }
 
+    private static function otp_secret_hash( string $code ): string {
+        return self::OTP_SECRET_PREFIX . hash_hmac( 'sha256', trim( $code ), wp_salt( 'auth' ) );
+    }
+
+    private static function is_otp_secret_hash( string $secret ): bool {
+        return 0 === strpos( $secret, self::OTP_SECRET_PREFIX );
+    }
+
+    private static function otp_verify_rate_keys( string $email, bool $include_email = true ): array {
+        $ip    = self::get_client_ip();
+        $email = self::normalize_otp_email( $email );
+
+        $keys = array(
+            array( self::otp_verify_rate_key( 'ip', $ip ), self::OTP_VERIFY_IP_LIMIT ),
+        );
+
+        if ( $include_email ) {
+            $keys[] = array( self::otp_verify_rate_key( 'email', $email ), self::OTP_VERIFY_EMAIL_LIMIT );
+            $keys[] = array( self::otp_verify_rate_key( 'email_ip', $email . '|' . $ip ), self::OTP_VERIFY_EMAIL_IP_LIMIT );
+        }
+
+        return $keys;
+    }
+
+    private static function is_otp_verify_rate_limited( string $email ): bool {
+        foreach ( self::otp_verify_rate_keys( $email ) as $entry ) {
+            if ( (int) get_transient( $entry[0] ) >= (int) $entry[1] ) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static function record_otp_verify_failure( string $email, bool $include_email = true ): void {
+        foreach ( self::otp_verify_rate_keys( $email, $include_email ) as $entry ) {
+            $key   = $entry[0];
+            $count = (int) get_transient( $key );
+            set_transient( $key, $count + 1, self::OTP_VERIFY_RATE_WINDOW );
+        }
+    }
+
     private static function insert_token( string $mode, string $email, string $secret, array $opts ) {
         if ( ! self::ensure_table_ready() ) {
             return false;
@@ -168,7 +246,7 @@ class Token_Auth {
         global $wpdb; $table = self::table_name();
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- intentional write; token inserts cannot use a cache layer.
         $inserted = $wpdb->insert( $table, [
-            'email'        => strtolower( $email ),
+            'email'        => 'otp_email' === $mode ? self::normalize_otp_email( $email ) : strtolower( $email ),
             'mode'         => $mode,
             'secret'       => $secret,
             'context'      => (string) ( $opts['context'] ?? '' ),
@@ -183,6 +261,53 @@ class Token_Auth {
             return false;
         }
         return (int) $wpdb->insert_id;
+    }
+
+    private static function revoke_active_otp_tokens( string $email ): bool {
+        if ( ! self::ensure_table_ready() ) {
+            return false;
+        }
+
+        global $wpdb;
+        $table      = self::table_name();
+        $table_safe = esc_sql( $table );
+
+        // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+        $result = $wpdb->query(
+            $wpdb->prepare(
+                "UPDATE `{$table_safe}` SET `used_at` = %s WHERE `mode` = %s AND `email` = %s AND `used_at` IS NULL",
+                current_time( 'mysql' ),
+                'otp_email',
+                self::normalize_otp_email( $email )
+            )
+        );
+        // phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+
+        return false !== $result;
+    }
+
+    private static function find_active_otp_token( string $email ) {
+        if ( ! self::ensure_table_ready() ) {
+            return null;
+        }
+
+        global $wpdb;
+        $table      = self::table_name();
+        $table_safe = esc_sql( $table );
+
+        // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+        $row = $wpdb->get_row(
+            $wpdb->prepare(
+                "SELECT * FROM `{$table_safe}` WHERE `mode` = %s AND `email` = %s AND `used_at` IS NULL AND `expires_at` >= %s ORDER BY `created_at` DESC, `id` DESC LIMIT 1",
+                'otp_email',
+                self::normalize_otp_email( $email ),
+                gmdate( 'Y-m-d H:i:s' )
+            ),
+            ARRAY_A
+        );
+        // phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+
+        return $row ?: null;
     }
 
         private static function find_token( string $mode, string $secret, ?string $email = null ) {
@@ -249,7 +374,15 @@ class Token_Auth {
                 $id
             )
         );
+        $attempts = $wpdb->get_var(
+            $wpdb->prepare(
+                "SELECT `attempts` FROM `{$table_safe}` WHERE `id` = %d LIMIT 1",
+                $id
+            )
+        );
         // phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+
+        return (int) $attempts;
     }
 
     private static function email_send( string $to, string $subject, string $body, string $from_name = '', bool $is_prepared_html = false ) {
@@ -439,7 +572,7 @@ class Token_Auth {
         if ( isset( $_POST['email'] ) ) {
             // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- sanitized via sanitize_email() below.
             $email_raw = wp_unslash( (string) $_POST['email'] );
-            $email     = sanitize_email( $email_raw );
+            $email     = self::normalize_otp_email( $email_raw );
         }
         $context = 'login';
         if ( isset( $_POST['context'] ) ) {
@@ -466,7 +599,6 @@ class Token_Auth {
                 400
             );
         }
-        $email = strtolower( trim( $email ) );
         $s = self::settings_for( 'otp_email' );
         $mode = isset( $s['registration_mode'] ) ? (string) $s['registration_mode'] : 'login_and_register';
         if ( ! in_array( $mode, [ 'login_and_register', 'login_only' ], true ) ) {
@@ -509,7 +641,7 @@ class Token_Auth {
                 );
             }
         }
-        $len      = min( 8, max( 4, (int) ( $s['code_length'] ?? 6 ) ) );
+        $len      = min( 8, max( 6, (int) ( $s['code_length'] ?? 6 ) ) );
         $expiry_minutes = max( 1, (int) ( $s['expiry'] ?? 10 ) );
         $expiry   = max( 60, $expiry_minutes * 60 );
         $throttle = max( 0, (int) ( $s['resend_throttle'] ?? 60 ) );
@@ -525,11 +657,14 @@ class Token_Auth {
                 429
            );
        }
+        if ( ! self::revoke_active_otp_tokens( $email ) ) {
+            wp_send_json_error( [ 'code' => 'token_error', 'message' => __( 'Unable to generate verification code. Please try again.', 'ventraconnect-social-login' ) ], 500 );
+        }
         $code = '';
         for ( $i = 0; $i < $len; $i++ ) {
             $code .= (string) random_int( 0, 9 );
         }
-        $token_id = self::insert_token( 'otp_email', $email, $code, [ 'expiry' => $expiry, 'max_attempts' => $max_attempts, 'context' => $context ] );
+        $token_id = self::insert_token( 'otp_email', $email, self::otp_secret_hash( $code ), [ 'expiry' => $expiry, 'max_attempts' => $max_attempts, 'context' => $context ] );
         if ( ! $token_id ) {
             wp_send_json_error( [ 'code' => 'token_error', 'message' => __( 'Unable to generate verification code. Please try again.', 'ventraconnect-social-login' ) ], 500 );
         }
@@ -573,7 +708,7 @@ class Token_Auth {
         if ( isset( $_POST['email'] ) ) {
             // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- sanitized via sanitize_email() below.
             $email_raw = wp_unslash( (string) $_POST['email'] );
-            $email     = sanitize_email( $email_raw );
+            $email     = self::normalize_otp_email( $email_raw );
         }
         // phpcs:ignore WordPress.Security.NonceVerification.Missing -- public login endpoint, validated via token logic.
         $code = '';
@@ -606,8 +741,19 @@ class Token_Auth {
                 400
             );
         }
-        $row = self::find_token( 'otp_email', $code, $email );
+        if ( self::is_otp_verify_rate_limited( $email ) ) {
+            wp_send_json_error(
+                [
+                    'code'    => 'rate_limited',
+                    'message' => __( 'Invalid code.', 'ventraconnect-social-login' ),
+                ],
+                429
+            );
+        }
+
+        $row = self::find_active_otp_token( $email );
         if ( ! $row ) {
+            self::record_otp_verify_failure( $email, false );
             wp_send_json_error(
                 [
                     'code'    => 'invalid_code',
@@ -623,6 +769,19 @@ class Token_Auth {
             $flow_ctx = (string) $row['context'];
         }
 
+        if ( (int) $row['max_attempts'] > 0 && (int) $row['attempts'] >= (int) $row['max_attempts'] ) {
+            self::mark_used( $row_id );
+            wp_send_json_error( [ 'code' => 'invalid_code', 'message' => __( 'Invalid code.', 'ventraconnect-social-login' ) ], 400 );
+        }
+        if ( ! self::is_otp_secret_hash( (string) $row['secret'] ) || ! hash_equals( (string) $row['secret'], self::otp_secret_hash( $code ) ) ) {
+            self::record_otp_verify_failure( $email );
+            $attempts = self::bump_attempts( $row_id );
+            if ( (int) $row['max_attempts'] > 0 && $attempts >= (int) $row['max_attempts'] ) {
+                self::mark_used( $row_id );
+            }
+            wp_send_json_error( [ 'code' => 'invalid_code', 'message' => __( 'Invalid code.', 'ventraconnect-social-login' ) ], 400 );
+        }
+
         if ( ! self::is_pro_enabled() && \VentraConnect\SocialLogin\Helpers\is_pro_integration_context( $flow_ctx ) ) {
             wp_send_json_error(
                 [
@@ -631,20 +790,6 @@ class Token_Auth {
                 ],
                 403
             );
-        }
-        if ( strtolower( $row['email'] ) !== strtolower( $email ) ) {
-            self::bump_attempts( $row_id );
-            wp_send_json_error( [ 'code' => 'invalid_code', 'message' => __( 'Invalid code.', 'ventraconnect-social-login' ) ], 400 );
-        }
-        if ( $row['used_at'] ) {
-            wp_send_json_error( [ 'code' => 'used', 'message' => __( 'Code already used.', 'ventraconnect-social-login' ) ], 400 );
-        }
-        if ( strtotime( $row['expires_at'] ) < time() ) {
-            self::mark_used( $row_id );
-            wp_send_json_error( [ 'code' => 'expired', 'message' => __( 'Code expired.', 'ventraconnect-social-login' ) ], 400 );
-        }
-        if ( (int) $row['max_attempts'] > 0 && (int) $row['attempts'] >= (int) $row['max_attempts'] ) {
-            wp_send_json_error( [ 'code' => 'max_attempts', 'message' => __( 'Too many attempts.', 'ventraconnect-social-login' ) ], 429 );
         }
 
         // Map stored token context to unified ventraconnect_sl_ctx for downstream logic (Woo detection, emails)

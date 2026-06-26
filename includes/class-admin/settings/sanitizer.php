@@ -165,7 +165,7 @@ if ( $raw_mode !== '' ) {
                 $otp_or = 'none';
             }
             $out['otp_email'] = [
-                'code_length' => min(8, max(4, (int) ($input['otp_email']['code_length'] ?? 6))),
+                'code_length' => min(8, max(6, (int) ($input['otp_email']['code_length'] ?? 6))),
                 'expiry' => max(1, (int) ($input['otp_email']['expiry'] ?? 10)),
                 'resend_throttle' => max(0, (int) ($input['otp_email']['resend_throttle'] ?? 60)),
                 'max_attempts' => max(1, (int) ($input['otp_email']['max_attempts'] ?? 5)),

@@ -5216,7 +5216,7 @@ class FieldsRenderer {
             $otp_mode     = $conf['redirect_mode'] ?? 'same_page';
             $otp_url      = (string) ( $conf['redirect_url'] ?? '' );
 
-            echo '<tr><th scope="row">' . esc_html__( 'Code length (4-8)', 'ventraconnect-social-login' ) . '</th><td><input type="number" min="4" max="8" class="wsc-admin wsc-number-text" name="ventraconnect_sl_settings[otp_email][code_length]" value="' . esc_attr( (int) ( $conf['code_length'] ?? 6 ) ) . '"';
+            echo '<tr><th scope="row">' . esc_html__( 'Code length (6-8)', 'ventraconnect-social-login' ) . '</th><td><input type="number" min="6" max="8" class="wsc-admin wsc-number-text" name="ventraconnect_sl_settings[otp_email][code_length]" value="' . esc_attr( min( 8, max( 6, (int) ( $conf['code_length'] ?? 6 ) ) ) ) . '"';
             if ( ! empty( $disabled ) ) { echo ' ' . esc_attr( 'disabled' ); }
             echo '></td></tr>';
 

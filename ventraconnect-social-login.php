@@ -4,7 +4,7 @@
  * Description:  Social login & passwordless login with Passkeys, Magic Link and Email OTP, plus Guardrails to control spam registrations.
  * Author: Fahad Aslam
  * Author URI: https://wpventra.com
- * Version: 1.4.0
+ * Version: 1.4.1
  * Requires at least: 6.2
  * Tested up to: 7.0
  * Requires PHP: 7.4
@@ -30,7 +30,10 @@ add_filter(
 
 // Core constants.
 if ( ! defined( 'VENTRACONNECT_SL_VERSION' ) ) {
-    define( 'VENTRACONNECT_SL_VERSION', '1.4.0' );
+    define( 'VENTRACONNECT_SL_VERSION', '1.4.1' );
+}
+if ( ! defined( 'VENTRACONNECT_SL_OTP_SECURITY_MIGRATION' ) ) {
+    define( 'VENTRACONNECT_SL_OTP_SECURITY_MIGRATION', '2026_06_24_otp_hmac_v1' );
 }
 if ( ! defined( 'VENTRACONNECT_SL_PLUGIN_FILE' ) ) {
     define( 'VENTRACONNECT_SL_PLUGIN_FILE', __FILE__ );
@@ -233,6 +236,26 @@ if ( ! function_exists( 'ventraconnect_sl_mark_password_set_by_user' ) ) {
         }
 
         update_user_meta( $user_id, '_ventraconnect_password_set_by_user', 'yes' );
+    }
+}
+
+if ( ! function_exists( 'ventraconnect_sl_maybe_run_otp_security_migration' ) ) {
+    /**
+     * Revoke legacy plaintext Email OTP rows once after the security update.
+     *
+     * @return void
+     */
+    function ventraconnect_sl_maybe_run_otp_security_migration() {
+        $stored = (string) get_option( 'ventraconnect_sl_otp_security_migration', '' );
+        if ( VENTRACONNECT_SL_OTP_SECURITY_MIGRATION === $stored ) {
+            return;
+        }
+
+        \VentraConnect\SocialLogin\Services\Token_Auth::maybe_create_table();
+        \VentraConnect\SocialLogin\Services\Token_Auth::maybe_schedule_cron();
+        if ( \VentraConnect\SocialLogin\Services\Token_Auth::revoke_legacy_otp_tokens() ) {
+            update_option( 'ventraconnect_sl_otp_security_migration', VENTRACONNECT_SL_OTP_SECURITY_MIGRATION, false );
+        }
     }
 }
 
@@ -514,6 +537,7 @@ register_activation_hook(
     function() {
         // Prepare Free-owned passkeys DB tables only when the PHP support gate is open.
         ventraconnect_sl_maybe_upgrade_passkeys_core();
+        ventraconnect_sl_maybe_run_otp_security_migration();
 
         // Settings that may autoload.
         $default_settings = [
@@ -554,6 +578,7 @@ register_activation_hook(
             } else {
                 update_option( 'ventraconnect_sl_provider_creds', $migrated_creds );
             }
+            ventraconnect_sl_maybe_run_otp_security_migration();
             return;
         }
 
@@ -584,6 +609,7 @@ add_action(
     'plugins_loaded',
     function() {
         ventraconnect_sl_maybe_upgrade_passkeys_core();
+        ventraconnect_sl_maybe_run_otp_security_migration();
     },
     1
 );
@@ -689,6 +715,7 @@ add_action(
 add_action(
     'ventraconnect_sl_purge_tokens_daily',
     function() {
+        \VentraConnect\SocialLogin\Services\Token_Auth::purge_expired();
         do_action( 'ventraconnect_sl_pro_purge_tokens' );
     }
 );
