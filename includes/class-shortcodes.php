@@ -117,7 +117,7 @@ class Shortcodes
         $advanced_passkeys_available = self::advanced_passkeys_available();
         $integration_surface_reason = self::get_integration_owned_shortcode_surface_reason();
         $is_integration_surface = ('none' !== $integration_surface_reason);
-        if ($is_integration_surface && !$pro_active) {
+        if ($is_integration_surface && !$pro_active && 'pmpro_page_login' !== $integration_surface_reason) {
             $enabled = array();
         } elseif ($is_integration_surface && $pro_active && !$advanced_passkeys_available) {
             $enabled = self::remove_passkey_from_providers($enabled);

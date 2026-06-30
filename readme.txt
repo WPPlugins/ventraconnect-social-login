@@ -4,7 +4,7 @@ Tags: social login, passwordless login, magic link, email otp, passkeys
 Requires at least: 6.2
 Tested up to: 7.0
 Requires PHP: 7.4
-Stable tag: 1.4.1
+Stable tag: 1.4.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -367,15 +367,19 @@ Each provider has its own Terms of Service and Privacy Policy. You are responsib
 
 == Screenshots ==
 
-1. WordPress login form with multiple social login button themes: Light, Dark and Minimal.
-2. Compact icon-only social login layout showing 15+ supported providers.
-3. VentraConnect general settings for login, registration and redirect options.
-4. Social provider settings screen to enable and configure login providers.
-5. Magic Link and Email OTP email previews for WordPress passwordless login.
-6. Magic Link and Email OTP settings for expiry, resend rules, registration mode and redirects.
-7. Magic Link and Email OTP modal popup flows for passwordless WordPress login.
+1. Choose the login experience that fits your site: enable Passkeys, Social Login, Magic Link and Email OTP individually or combine them in one WordPress login form.
+2. VentraConnect dashboard overview with controls for Social Login, Passkeys, Magic Link, Email OTP, login button order and WordPress authentication settings.
+3. Profile-based account management for Passkeys and linked social accounts, allowing users to add or remove Passkeys and connect or disconnect social providers.
+4. Guardrails let Social Login, Magic Link and Email OTP sign in existing users while controlling whether new WordPress accounts can be created from default login forms.
+5. Enable and configure Social Login providers including Google, Facebook, X/Twitter, Microsoft and more.
+6. Magic Link and Email OTP email previews for WordPress passwordless login.
+7. Magic Link and Email OTP settings for expiry, resend rules, registration mode and redirects.
+8. Magic Link and Email OTP modal popup flows for passwordless WordPress login.
 
 == Changelog ==
+
+= 1.4.2 =
+* Fix: Improved shortcode compatibility in supported login page configurations.
 
 = 1.4.1 =
 
