@@ -185,7 +185,7 @@ class VentraConnect_SL_Passkeys_Public_Ajax {
 		$this->verify_nonce_or_error( self::START_EMAIL_VERIFICATION_NONCE_ACTION );
 		$this->require_public_registration_enabled();
 
-		$email        = isset( $_POST['email'] ) ? sanitize_email( wp_unslash( $_POST['email'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce is verified immediately above.
+		$email        = isset( $_POST['email'] ) ? strtolower( sanitize_email( trim( wp_unslash( (string) $_POST['email'] ) ) ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce is verified immediately above.
 		$display_name = isset( $_POST['display_name'] ) ? sanitize_text_field( wp_unslash( $_POST['display_name'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce is verified immediately above.
 		$username     = isset( $_POST['username'] ) ? sanitize_user( wp_unslash( $_POST['username'] ), true ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce is verified immediately above.
 		$redirect_url = isset( $_POST['redirect_url'] ) ? esc_url_raw( wp_unslash( $_POST['redirect_url'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Nonce is verified immediately above; redirect is sanitized here and validated by the redirect resolver.
@@ -195,31 +195,6 @@ class VentraConnect_SL_Passkeys_Public_Ajax {
 				array(
 					'code'    => 'invalid_email',
 					'message' => VentraConnect_SL_Passkeys_Messages::get( 'public_passkey_email_required' ),
-				),
-				400
-			);
-		}
-
-		$existing_user_id = email_exists( $email );
-		$existing_user_id = $existing_user_id ? absint( $existing_user_id ) : 0;
-
-		if ( $existing_user_id > 0 ) {
-			$active_passkeys = $this->passkey_repository->get_user_passkeys( $existing_user_id, true );
-
-			if ( ! empty( $active_passkeys ) ) {
-				wp_send_json_error(
-					array(
-						'code'    => 'existing_user_has_passkey',
-						'message' => VentraConnect_SL_Passkeys_Messages::get( 'public_passkey_existing_user_has_passkey' ),
-					),
-					400
-				);
-			}
-
-			wp_send_json_error(
-				array(
-					'code'    => 'existing_account_requires_login',
-					'message' => VentraConnect_SL_Passkeys_Messages::get( 'public_passkey_existing_account_requires_login' ),
 				),
 				400
 			);
@@ -235,14 +210,15 @@ class VentraConnect_SL_Passkeys_Public_Ajax {
 			);
 		}
 
+		$existing_user_id = email_exists( $email );
+		$existing_user_id = $existing_user_id ? absint( $existing_user_id ) : 0;
+
+		if ( $existing_user_id > 0 ) {
+			$this->send_start_email_verification_generic_success( $email );
+		}
+
 		if ( $this->has_start_email_verification_send_lock( $email ) ) {
-			wp_send_json_success(
-				array(
-					'message'                   => VentraConnect_SL_Passkeys_Messages::get( 'public_passkey_verify_email_to_continue' ),
-					'email_hint'                => $this->mask_email_hint( $email ),
-					'existing_user_has_passkey' => false,
-				)
-			);
+			$this->send_start_email_verification_generic_success( $email );
 		}
 
 		$this->set_start_email_verification_send_lock( $email );
@@ -270,13 +246,7 @@ class VentraConnect_SL_Passkeys_Public_Ajax {
 			);
 		}
 
-		wp_send_json_success(
-			array(
-				'message'                   => VentraConnect_SL_Passkeys_Messages::get( 'public_passkey_verify_email_to_continue' ),
-				'email_hint'                => $this->mask_email_hint( $email ),
-				'existing_user_has_passkey' => false,
-			)
-		);
+		$this->send_start_email_verification_generic_success( $email );
 	}
 
 	public function handle_verified_registration_options() {
@@ -741,6 +711,15 @@ class VentraConnect_SL_Passkeys_Public_Ajax {
 		}
 
 		return $masked_local . '@' . $domain;
+	}
+
+	protected function send_start_email_verification_generic_success( $email ) {
+		wp_send_json_success(
+			array(
+				'message'    => __( 'If this email can create a passkey, we will send instructions to continue.', 'ventraconnect-social-login' ),
+				'email_hint' => $this->mask_email_hint( $email ),
+			)
+		);
 	}
 
 	protected function is_discoverable_authentication_options_rate_limited() {
