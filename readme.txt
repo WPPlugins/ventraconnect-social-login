@@ -2,9 +2,9 @@
 Contributors: fahdaslam, wpventra
 Tags: social login, passwordless login, magic link, email otp, passkeys
 Requires at least: 6.2
-Tested up to: 7.0
+Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.4.3
+Stable tag: 1.4.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -377,6 +377,9 @@ Each provider has its own Terms of Service and Privacy Policy. You are responsib
 8. Magic Link and Email OTP modal popup flows for passwordless WordPress login.
 
 == Changelog ==
+
+= 1.4.4 =
+* Security: Require an explicit trusted verified-email signal before matching a new social provider subject to an existing WordPress user by email.
 
 = 1.4.3 =
 * Security: Hardened public Passkey registration responses to reduce account-status disclosure.

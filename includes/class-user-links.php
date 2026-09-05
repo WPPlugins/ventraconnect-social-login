@@ -69,6 +69,39 @@ class User_Links {
         return ! in_array( $provider, self::EPHEMERAL_PROVIDERS, true );
     }
 
+    private static function is_explicit_true( $value ): bool {
+        return true === $value || 1 === $value || '1' === $value || 'true' === strtolower( (string) $value );
+    }
+
+    private static function is_email_trusted_for_account_matching( string $provider, array $profile ): bool {
+        $provider = self::normalize_provider_slug( $provider );
+        $raw      = is_array( $profile['raw'] ?? null ) ? (array) $profile['raw'] : [];
+
+        switch ( $provider ) {
+            case 'google':
+            case 'microsoft':
+            case 'linkedin':
+            case 'slack':
+            case 'yahoo':
+            case 'line':
+                return (
+                    ( array_key_exists( 'email_verified', $profile ) && self::is_explicit_true( $profile['email_verified'] ) )
+                    || ( array_key_exists( 'email_verified', $raw ) && self::is_explicit_true( $raw['email_verified'] ) )
+                );
+
+            case 'discord':
+                return (
+                    ( array_key_exists( 'email_verified', $profile ) && self::is_explicit_true( $profile['email_verified'] ) )
+                    || ( array_key_exists( 'verified', $raw ) && self::is_explicit_true( $raw['verified'] ) )
+                );
+
+            case 'github':
+                return array_key_exists( 'email_verified', $profile ) && self::is_explicit_true( $profile['email_verified'] );
+        }
+
+        return false;
+    }
+
     /**
      * Link profile to user or create a new user; log them in.
      * Profile keys: provider,id,email,name,avatar,raw
@@ -110,8 +143,9 @@ class User_Links {
         // phpcs:enable WordPress.Security.NonceVerification.Recommended
         $ctx = $sl_ctx;
 
+        $current_user_id = get_current_user_id();
         $user_id = $this->find_user_by_connection( $provider, $pid );
-        if ( ! $user_id && $email ) {
+        if ( ! $user_id && 0 === $current_user_id && $email && self::is_email_trusted_for_account_matching( $provider, $profile ) ) {
             $user = get_user_by( 'email', $email );
             if ( $user ) {
                 $user_id = (int) $user->ID;
@@ -121,7 +155,6 @@ class User_Links {
         // Profile-linking contexts: if no user found yet but a user is logged in,
         // link this provider to the current user instead of creating a new account.
         if ( ! $user_id ) {
-            $current_user_id = get_current_user_id();
             if ( $current_user_id > 0 ) {
                 $is_profile_link = false;
                 $ctx_str        = (string) $ctx;

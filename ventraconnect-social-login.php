@@ -4,9 +4,9 @@
  * Description:  Social login & passwordless login with Passkeys, Magic Link and Email OTP, plus Guardrails to control spam registrations.
  * Author: Fahad Aslam
  * Author URI: https://wpventra.com
- * Version: 1.4.3
+ * Version: 1.4.4
  * Requires at least: 6.2
- * Tested up to: 7.0
+ * Tested up to: 7.1
  * Requires PHP: 7.4
  * Text Domain: ventraconnect-social-login
  * License: GPLv2 or later
@@ -30,7 +30,7 @@ add_filter(
 
 // Core constants.
 if ( ! defined( 'VENTRACONNECT_SL_VERSION' ) ) {
-    define( 'VENTRACONNECT_SL_VERSION', '1.4.3' );
+    define( 'VENTRACONNECT_SL_VERSION', '1.4.4' );
 }
 if ( ! defined( 'VENTRACONNECT_SL_OTP_SECURITY_MIGRATION' ) ) {
     define( 'VENTRACONNECT_SL_OTP_SECURITY_MIGRATION', '2026_06_24_otp_hmac_v1' );
