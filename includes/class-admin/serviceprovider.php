@@ -24,6 +24,9 @@ class ServiceProvider {
         // Admin assets
         add_action( 'admin_enqueue_scripts', [ $this, 'on_admin_enqueue' ] );
 
+        // Admin notices
+        ( new Notices\AdminNotices() )->register();
+
         // AJAX: provider order save
         add_action( 'wp_ajax_vc_save_provider_order', [ $this, 'on_ajax_save_provider_order' ] );
         // Canonical AJAX action (new): also register canonical action name for forwards-compat

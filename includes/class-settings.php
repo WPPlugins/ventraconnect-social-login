@@ -475,7 +475,18 @@ public function render_page() {
                        target="_blank"
                        rel="noopener noreferrer"
                        class="button button-primary vcsl-upgrade-btn">
-                        <?php esc_html_e( 'Upgrade to Pro', 'ventraconnect-social-login' ); ?>
+                        <?php
+                        $tz       = wp_timezone();
+                        $now      = current_datetime();
+                        $start_dt = new \DateTime( '2026-10-05 00:00:00', $tz );
+                        $end_dt   = new \DateTime( '2026-11-02 23:59:59', $tz );
+
+                        if ( $now >= $start_dt && $now <= $end_dt ) {
+                            echo esc_html__( '🎃 Get Pro — 50% Off', 'ventraconnect-social-login' );
+                        } else {
+                            esc_html_e( 'Upgrade to Pro', 'ventraconnect-social-login' );
+                        }
+                        ?>
                     </a>
                 <?php else : ?>
                     <span class="vcsl-badge vcsl-badge--pro">
