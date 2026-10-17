@@ -4,7 +4,7 @@ Tags: social login, passwordless login, magic link, email otp, passkeys
 Requires at least: 6.2
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.4.5
+Stable tag: 1.4.6
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -377,6 +377,11 @@ Each provider has its own Terms of Service and Privacy Policy. You are responsib
 8. Magic Link and Email OTP modal popup flows for passwordless WordPress login.
 
 == Changelog ==
+
+= 1.4.6 =
+* Security: Strengthened OAuth state validation and account-linking authorization.
+* Security: Prevented unauthorized social account linking and identity reassignment.
+* Fixed: Improved OAuth callback session handling for Microsoft and TikTok.
 
 = 1.4.5 =
 * Minor improvements and maintenance.

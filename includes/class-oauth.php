@@ -132,26 +132,22 @@ class OAuth
     public static function generate_state($provider, $extra = array())
     {
         $provider = sanitize_key((string) $provider);
-        $payload = array(
-            'provider' => $provider,
-            'user' => get_current_user_id(),
-            'issued' => time(),
-        );
-        if (is_array($extra) && !empty($extra)) {
-            $payload = array_merge($payload, $extra);
-        }
-        if (defined('VENTRACONNECT_PRO') && VENTRACONNECT_PRO && function_exists('\VentraConnect\SocialLogin\Auth\ventraconnect_sl_build_signed_state')) {
-            return \VentraConnect\SocialLogin\Auth\ventraconnect_sl_build_signed_state($payload);
-        }
-        $nonce = wp_generate_uuid4();
+        // Unpredictable (CSPRNG-backed) identifier; the stored key is an HMAC of it.
+        $nonce = wp_generate_password(64, false, false);
         $hash = wp_hash($nonce . '|' . $provider . '|' . (int) is_user_logged_in());
+        // The initiating WordPress user and session are recorded after the caller-supplied
+        // extras so that neither callers nor filters can override them.
         $data = array_merge(
             array(
                 'nonce' => $nonce,
                 'provider' => $provider,
                 'time' => time(),
             ),
-            is_array($extra) ? $extra : []
+            is_array($extra) ? $extra : [],
+            array(
+                'uid' => (int) get_current_user_id(),
+                'sid' => self::session_binding(),
+            )
         );
         \VentraConnect\SocialLogin\Admin\Settings\Persistence::setTransient('ventraconnect_sl_state_' . $hash, $data, MINUTE_IN_SECONDS * 10);
         if ('microsoft' === $provider) {
@@ -192,18 +188,11 @@ class OAuth
             if (!empty($provider) && isset($data['provider']) && $data['provider'] !== $provider) {
                 return false;
             }
+            // Single use is decided by an atomic database claim, not by read-then-delete.
+            if (!is_array($data) || !self::claim_state((string) $nonce)) {
+                return false;
+            }
             \VentraConnect\SocialLogin\Admin\Settings\Persistence::deleteTransient('ventraconnect_sl_state_' . $nonce);
-            return $data;
-        }
-
-        if (defined('VENTRACONNECT_PRO') && VENTRACONNECT_PRO && function_exists('\VentraConnect\SocialLogin\Auth\ventraconnect_sl_parse_and_verify_state')) {
-            $data = \VentraConnect\SocialLogin\Auth\ventraconnect_sl_parse_and_verify_state((string) $state);
-            if (empty($data)) {
-                return false;
-            }
-            if (isset($data['provider']) && $provider && $data['provider'] !== $provider) {
-                return false;
-            }
             return $data;
         }
 
@@ -213,10 +202,106 @@ class OAuth
         }
         $valid = (isset($data['provider']) && (!$provider || $data['provider'] === $provider));
         if ($valid) {
+            if (!is_array($data) || !self::claim_state((string) $state)) {
+                return false;
+            }
             \VentraConnect\SocialLogin\Admin\Settings\Persistence::deleteTransient('ventraconnect_sl_state_' . $state);
             return $data;
         }
         return false;
+    }
+
+    /**
+     * Claim rows outlive the 10 minute state transient so a state cannot be re-claimed
+     * while it could still be presented. The name sits under the existing
+     * `_transient_ventraconnect_sl_state_` uninstall pattern; the row is never read as a transient.
+     */
+    const STATE_CLAIM_TTL = 3600;
+    const STATE_CLAIM_PREFIX = '_transient_ventraconnect_sl_state_claim_';
+
+    /**
+     * Atomically claim a state identifier for single use.
+     *
+     * One INSERT IGNORE into wp_options: option_name carries a UNIQUE key in the core schema, so
+     * under concurrency exactly one insert of a given name affects a row. The query bypasses the
+     * options API and any object cache. Anything other than exactly one inserted row (including a
+     * database error) is treated as "not claimed".
+     */
+    private static function claim_state(string $state_id): bool
+    {
+        global $wpdb;
+        if ('' === $state_id || !isset($wpdb) || !is_object($wpdb) || empty($wpdb->options)) {
+            return false;
+        }
+        $name = self::STATE_CLAIM_PREFIX . hash('sha256', $state_id);
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Atomic claim must bypass caches.
+        $rows = $wpdb->query(
+            $wpdb->prepare(
+                "INSERT IGNORE INTO {$wpdb->options} (option_name, option_value, autoload) VALUES (%s, %s, 'no')",
+                $name,
+                (string) (time() + self::STATE_CLAIM_TTL)
+            )
+        );
+        if (1 !== $rows) {
+            return false;
+        }
+        // Bounded, opportunistic cleanup of expired claim rows.
+        if (1 === wp_rand(1, 50)) {
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Housekeeping of our own rows.
+            $wpdb->query(
+                $wpdb->prepare(
+                    "DELETE FROM {$wpdb->options} WHERE option_name LIKE %s AND CAST(option_value AS UNSIGNED) < %d LIMIT 500",
+                    $wpdb->esc_like(self::STATE_CLAIM_PREFIX) . '%',
+                    time()
+                )
+            );
+        }
+        return true;
+    }
+
+    /**
+     * Hash of the current WordPress session token (the raw token is never stored).
+     */
+    private static function session_binding(): string
+    {
+        if (!is_user_logged_in()) {
+            return '';
+        }
+        $token = (string) wp_get_session_token();
+        return '' === $token ? '' : hash_hmac('sha256', $token, wp_salt('auth'));
+    }
+
+    /**
+     * Account/profile contexts are "link" contexts (same rule User_Links used inline before).
+     */
+    public static function is_link_context($context): bool
+    {
+        $context = (string) $context;
+        return 'wp_profile' === $context || false !== strpos($context, 'profile') || false !== strpos($context, 'account');
+    }
+
+    /**
+     * True only when this callback is the continuation of a link flow started by the WordPress
+     * user AND session now presenting it. Decided purely from the validated state data and the
+     * current session; no request parameter participates.
+     */
+    public static function state_authorizes_link($state_data): bool
+    {
+        if (!is_array($state_data)) {
+            return false;
+        }
+        $context = isset($state_data['context']) ? sanitize_key((string) $state_data['context']) : '';
+        if ('' === $context) {
+            $context = isset($state_data['ventraconnect_sl_ctx']) ? sanitize_key((string) $state_data['ventraconnect_sl_ctx']) : '';
+        }
+        $uid = isset($state_data['uid']) ? (int) $state_data['uid'] : 0;
+        $sid = isset($state_data['sid']) ? (string) $state_data['sid'] : '';
+        $current = (int) get_current_user_id();
+        if (!self::is_link_context($context) || $uid <= 0 || '' === $sid || $current !== $uid) {
+            return false;
+        }
+        $now = self::session_binding();
+        return '' !== $now && hash_equals($sid, $now);
     }
 
     private static function build_state_envelope(string $provider, string $nonce): string
@@ -424,6 +509,16 @@ class OAuth
             }
         }
 
+        // REST drops cookie authentication when no REST nonce is sent (provider redirects carry none),
+        // while the admin-ajax callback sees the signed-in user. Resolve the session the same way so
+        // both entry points make identical link/session decisions.
+        if ( 0 === get_current_user_id() ) {
+            $cookie_user_id = wp_validate_auth_cookie( '', 'logged_in' );
+            if ( $cookie_user_id ) {
+                wp_set_current_user( (int) $cookie_user_id );
+            }
+        }
+
         self::handle_callback();
 
         return rest_ensure_response( array( 'handled' => true ) );
@@ -500,6 +595,15 @@ class OAuth
         $popup_mode = !empty($state_data['ventraconnect_sl_popup'] ?? null);
         if ('' === $flow_context) {
             $flow_context = sanitize_key($state_data['ventraconnect_sl_ctx'] ?? '');
+        }
+        // Link flows were started by one WordPress user in one session. Only that same user and
+        // session may complete them; stop before the authorization code is exchanged.
+        if (!$is_verify && (int) ($state_data['uid'] ?? 0) > 0 && self::is_link_context($flow_context) && !self::state_authorizes_link($state_data)) {
+            wp_die(
+                esc_html__('This account-linking request does not belong to your current session. Please start again from your own profile page.', 'ventraconnect-social-login'),
+                esc_html__('Social Login Error', 'ventraconnect-social-login'),
+                array('response' => 403)
+            );
         }
         // Derive redirect from state (first from 'redirect', then 'redirect_to').
         $state_redirect = '';
@@ -619,8 +723,21 @@ class OAuth
                 $links = new User_Links();
                 $linked_user_id = $links->find_user_by_connection($provider, $pid_existing);
                 if ($linked_user_id) {
-                    if (is_array($token)) {
-                        $links->link_provider((int) $linked_user_id, $provider, $pid_existing, (array) $profile, (array) $token);
+                    // Never move a signed-in session into a different account.
+                    $session_user_id = (int) get_current_user_id();
+                    if ($session_user_id > 0 && $session_user_id !== (int) $linked_user_id) {
+                        wp_die(
+                            esc_html__('This social account is already linked to a different user. Sign out first, or use a different social account.', 'ventraconnect-social-login'),
+                            esc_html__('Social Login Error', 'ventraconnect-social-login'),
+                            array('response' => 403)
+                        );
+                    }
+                    if (is_array($token) && !$links->link_provider((int) $linked_user_id, $provider, $pid_existing, (array) $profile, (array) $token)) {
+                        wp_die(
+                            esc_html__('This social account could not be verified for sign-in.', 'ventraconnect-social-login'),
+                            esc_html__('Social Login Error', 'ventraconnect-social-login'),
+                            array('response' => 403)
+                        );
                     }
 
                     do_action('ventraconnect_sl_login_success', (int) $linked_user_id, $provider, $profile, false);
@@ -702,6 +819,13 @@ class OAuth
                 // Added: distinguish login vs link flows and capture user_id for link flows.
                 $mode = 'login';
                 if (is_user_logged_in()) {
+                    if (!self::state_authorizes_link($state_data)) {
+                        wp_die(
+                            esc_html__('You are already signed in. Sign out before signing in with a social account.', 'ventraconnect-social-login'),
+                            esc_html__('Social Login Error', 'ventraconnect-social-login'),
+                            array('response' => 403)
+                        );
+                    }
                     $mode = 'link';
                     $payload['user_id'] = (int) get_current_user_id(); // Added key user_id for link flows.
                 }
@@ -724,7 +848,8 @@ class OAuth
         }
 
         // Link or create user (do not output here). Note: User_Links also sets cookies; we'll set them explicitly below too.
-        $link_result = (new User_Links())->link_or_login_user($profile, is_array($token) ? $token : []);
+        $session_user_before = (int) get_current_user_id();
+        $link_result = (new User_Links())->link_or_login_user($profile, is_array($token) ? $token : [], array('state' => $state_data));
         if (is_wp_error($link_result)) {
             $code = $link_result->get_error_code();
             $message = $link_result->get_error_message();
@@ -918,6 +1043,14 @@ class OAuth
             $is_new_user = isset($link_result['is_new_user']) ? (bool) $link_result['is_new_user'] : false;
         } else {
             $user_id = (int) $link_result;
+        }
+
+        if ($session_user_before > 0 && $user_id !== $session_user_before) {
+            wp_die(
+                esc_html__('You are already signed in as a different user.', 'ventraconnect-social-login'),
+                esc_html__('Social Login Error', 'ventraconnect-social-login'),
+                array('response' => 403)
+            );
         }
 
         if ($user_id <= 0) {

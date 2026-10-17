@@ -107,9 +107,11 @@ class User_Links {
      * Profile keys: provider,id,email,name,avatar,raw
      * @param array $profile
      * @param array $tokens
+     * @param array $flow   Optional. ['state' => validated OAuth state data]. Linking a provider to the
+     *                      signed-in user is decided from that state and the current session only.
      * @return array|\WP_Error When successful returns ['user_id' => int, 'is_new_user' => bool]
      */
-    public function link_or_login_user( $profile, array $tokens = [] ) {
+    public function link_or_login_user( $profile, array $tokens = [], array $flow = [] ) {
         $is_new_user = false;
         $meta_source = [];
         if ( isset( $profile['meta'] ) && is_array( $profile['meta'] ) ) {
@@ -152,27 +154,26 @@ class User_Links {
             }
         }
 
-        // Profile-linking contexts: if no user found yet but a user is logged in,
-        // link this provider to the current user instead of creating a new account.
-        if ( ! $user_id ) {
-            if ( $current_user_id > 0 ) {
-                $is_profile_link = false;
-                $ctx_str        = (string) $ctx;
-
-                // Explicit core WP profile context.
-                if ( 'wp_profile' === $ctx_str ) {
-                    $is_profile_link = true;
-                } else {
-                    // Generic rule: any ctx containing "profile" or "account"
-                    // is treated as an account/profile page, not a login form.
-                    if ( false !== strpos( $ctx_str, 'profile' ) || false !== strpos( $ctx_str, 'account' ) ) {
-                        $is_profile_link = true;
-                    }
+        // A signed-in session is never moved to another account, and never creates one.
+        // It may only attach a new identity to itself when this callback completes a link flow that
+        // this same user and session started (validated OAuth state).
+        if ( $current_user_id > 0 ) {
+            if ( $user_id && (int) $user_id !== $current_user_id ) {
+                $this->log_x_attempt( $provider, $email_granted, $email_error, false );
+                return new \WP_Error(
+                    'ventraconnect_sl_identity_in_use',
+                    __( 'This social account is already linked to a different user.', 'ventraconnect-social-login' )
+                );
+            }
+            if ( ! $user_id ) {
+                if ( ! \VentraConnect\SocialLogin\OAuth::state_authorizes_link( $flow['state'] ?? null ) ) {
+                    $this->log_x_attempt( $provider, $email_granted, $email_error, false );
+                    return new \WP_Error(
+                        'ventraconnect_sl_link_session_mismatch',
+                        __( 'You are already signed in. Sign out before signing in with a social account, or link it from your own profile page.', 'ventraconnect-social-login' )
+                    );
                 }
-
-                if ( $is_profile_link ) {
-                    $user_id = $current_user_id;
-                }
+                $user_id = $current_user_id;
             }
         }
 
@@ -273,7 +274,14 @@ class User_Links {
 
         if ( self::allow_store_provider( $provider ) ) {
             $profile['email'] = $email;
-            $this->link_provider( $user_id, $provider, $pid, $profile, $tokens );
+            if ( ! $this->link_provider( $user_id, $provider, $pid, $profile, $tokens ) ) {
+                // Never authenticate after a required link failed.
+                $this->log_x_attempt( $provider, $email_granted, $email_error, false );
+                return new \WP_Error(
+                    'ventraconnect_sl_identity_in_use',
+                    __( 'This social account is already linked to a different user.', 'ventraconnect-social-login' )
+                );
+            }
         }
 
         $current_user_before = get_current_user_id();
@@ -299,17 +307,22 @@ class User_Links {
 
     /**
      * Upsert provider connection for a user (idempotent per provider).
+     *
+     * An identity already owned by another user is never reassigned.
+     *
+     * @return bool False only when the identity belongs to a different user (nothing is changed);
+     *              true otherwise, including providers that are not stored.
      */
     public function link_provider( int $user_id, string $provider, string $provider_user_id, array $profile = [], array $tokens = [] ) {
         $provider = self::normalize_provider_slug( $provider );
         if ( ! self::allow_store_provider( $provider ) ) {
-            return;
+            return true;
         }
         $provider_user_id = sanitize_text_field( $provider_user_id );
 
         $owner = $this->find_user_by_connection( $provider, $provider_user_id );
-        if ( $owner && $owner !== $user_id ) {
-            $this->unlink( $owner, $provider );
+        if ( $owner && (int) $owner !== $user_id ) {
+            return false;
         }
 
         $connections = $this->read_connections( $user_id );
@@ -396,6 +409,8 @@ class User_Links {
          */
         do_action( 'ventraconnect_sl_social_linked', $user_id, $provider, $event_profile, $is_new_link );
         do_action( 'ventraconnect_sl_after_user_linked', $user_id, $provider, $by_slug[ $provider ] );
+
+        return true;
     }
 
     /**
@@ -414,15 +429,20 @@ class User_Links {
             return 0;
         }
         $provider_user_id = sanitize_text_field( $provider_user_id );
+        if ( '' === $provider_user_id ) {
+            return 0;
+        }
         $args = [
             // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- Required for user lookup by provider, only runs on demand, not on every page load.
             'meta_query' => [
                 [
                     'key'     => self::META_CONNECTIONS,
-                    'compare' => 'EXISTS',
+                    // Narrow to rows containing this id; the exact comparison below decides ownership.
+                    'value'   => $provider_user_id,
+                    'compare' => 'LIKE',
                 ],
             ],
-            'number' => 50,
+            'number' => -1,
             'fields' => 'ids',
         ];
         $users = get_users( $args );
