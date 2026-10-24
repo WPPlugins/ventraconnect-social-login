@@ -221,7 +221,17 @@ class VentraConnect_SL_Passkeys_Public_Frontend {
 				return false;
 			}
 
-			return ! empty( $settings['wp_register_enabled'] );
+			if ( empty( $settings['wp_register_enabled'] ) ) {
+				return false;
+			}
+
+			// Method Guardrail (for example Pro's "Login only"): do not offer a registration that would be refused.
+			if ( function_exists( '\VentraConnect\SocialLogin\Helpers\passkey_public_registration_denial' )
+				&& null !== \VentraConnect\SocialLogin\Helpers\passkey_public_registration_denial( 'wp_register_form' ) ) {
+				return false;
+			}
+
+			return true;
 		}
 
 		if ( in_array( $context, self::get_free_shared_login_contexts(), true ) ) {

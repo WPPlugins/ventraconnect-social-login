@@ -250,3 +250,56 @@ function is_pro_integration_context( string $context ): bool {
 	return false;
 }
 
+
+/**
+ * Method-level permission for PUBLIC Passkey account creation (the native "register with a passkey" flow on the
+ * WordPress registration screen).
+ *
+ * Deny-only, like the final creation policy: an add-on hooks `ventraconnect_sl_collect_passkey_registration_denials`
+ * and may only call $request->deny(). There is no way to allow or to clear a denial, so no later callback or filter
+ * can reverse one. WordPress's "Anyone can register" setting and the Passkey registration toggle are checked by the
+ * callers; this is the additional method Guardrail (for example Pro's "Login only").
+ *
+ * Used by the registration button (so it is not offered), by every public registration endpoint, and again
+ * immediately before the account is inserted. Existing-user Passkey login and signed-in Passkey management never
+ * call it.
+ *
+ * @param string $context 'wp_register_form' for the WordPress registration screen.
+ * @param string $email   Address of the account about to be created ('' when not known yet).
+ * @return \WP_Error|null WP_Error to refuse, null when no add-on objects.
+ */
+function passkey_public_registration_denial( $context = 'wp_register_form', $email = '' ) {
+	$request = new \VentraConnect\SocialLogin\Creation_Request(
+		'passkey',
+		'passkey',
+		is_string( $email ) ? $email : '',
+		is_string( $context ) ? sanitize_key( $context ) : '',
+		'passkey_public'
+	);
+
+	// Free's own Passkey "Registration mode" (Settings > Passkeys). Absent or unrecognised means Login & Register, the
+	// released default. This is a denial like any other: nothing hooked below can undo it.
+	$passkey_settings = get_option( 'ventraconnect_sl_settings', array() );
+	$passkey_mode     = is_array( $passkey_settings ) && isset( $passkey_settings['passkey']['registration_mode'] ) ? (string) $passkey_settings['passkey']['registration_mode'] : 'login_and_register';
+	if ( 'login_only' === $passkey_mode ) {
+		$request->deny( 'passkey_login_only' );
+	}
+
+	/**
+	 * Collect denials for public Passkey account creation.
+	 *
+	 * @param \VentraConnect\SocialLogin\Creation_Request $request Callbacks may only call $request->deny().
+	 */
+	do_action( 'ventraconnect_sl_collect_passkey_registration_denials', $request );
+
+	if ( ! $request->is_denied() ) {
+		return null;
+	}
+
+	$denial  = $request->first_denial();
+	$message = ( is_array( $denial ) && '' !== $denial['message'] )
+		? $denial['message']
+		: __( 'Creating a new account with a passkey is not available on this site.', 'ventraconnect-social-login' );
+
+	return new \WP_Error( 'ventraconnect_sl_passkey_registration_denied', $message, array( 'reason' => is_array( $denial ) ? $denial['code'] : 'denied' ) );
+}

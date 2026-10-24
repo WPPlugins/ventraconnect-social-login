@@ -56,7 +56,7 @@ class VCS_Admin
                 [
                     'title' => __('Unlock WooCommerce Integrations', 'ventraconnect-social-login'),
                     'description' => __(
-                        'Pair VentraConnect Social Login with WooCommerce checkout, cart, login, and account flows for seamless purchases.',
+                        'Add VentraConnect sign-in (social login, Magic Link, Email OTP and passkeys) to the WooCommerce login and registration forms, the classic checkout and My Account for faster purchases.',
                         'ventraconnect-social-login'
                     ),
                     'upgrade_url' => 'https://wpventra.com/pricing/',
@@ -68,7 +68,13 @@ class VCS_Admin
             return;
         }
 
-        $settings = get_option('ventraconnect_sl_wc_settings', []);
+        // Show the values the store actually runs with (stored values over Pro's defaults), not the bare option, so a
+        // site that never saved this screen does not see "off" for settings whose default is on.
+        if (function_exists('\VentraConnect\SocialLogin\Modules\WooCommerce\ventraconnect_sl_wc_get_settings')) {
+            $settings = \VentraConnect\SocialLogin\Modules\WooCommerce\ventraconnect_sl_wc_get_settings();
+        } else {
+            $settings = get_option('ventraconnect_sl_wc_settings', []);
+        }
         $state = [
             'preview_only' => false,
             'settings' => is_array($settings) ? $settings : [],

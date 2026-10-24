@@ -272,6 +272,8 @@
     }
     event.preventDefault();
     const context = (trigger.closest('.wsc-buttons')?.getAttribute('data-wsc-context')) || 'login';
+    // Server-signed context claim for this form instance (absent on legacy markup).
+    const contextClaim = (trigger.closest('.wsc-buttons')?.getAttribute('data-wsc-claim-magic-link')) || '';
       let countdown;
       // helper: session storage key and cross-tab channel for magic links
       const MAGIC_STORAGE_KEY = (window.VCS_AUTH && (window.VCS_AUTH.magic_storage_key || window.VCS_AUTH.magic_storage_key_legacy)) || 'ventraconnect_sl_magic_state';
@@ -426,6 +428,7 @@
         ajax('ventraconnect_sl_magic_link_send', {
           email,
           context,
+          context_claim: contextClaim,
           redirect_to: currentRedirect(),
           origin_url: window.location.href
         }).then(resp => {
@@ -470,6 +473,8 @@
     }
     event.preventDefault();
     const context = (trigger.closest('.wsc-buttons')?.getAttribute('data-wsc-context')) || 'login';
+    // Server-signed context claim for this form instance (absent on legacy markup).
+    const contextClaim = (trigger.closest('.wsc-buttons')?.getAttribute('data-wsc-claim-otp-email')) || '';
       let countdown;
       const STORAGE_KEY = (window.VCS_AUTH && (window.VCS_AUTH.otp_storage_key || window.VCS_AUTH.otp_storage_key_legacy)) || 'vcs_otp_state';
       const TAB_ID = getStableTabId('otp');
@@ -619,7 +624,7 @@
 
         setButtonState(sendBtn, true);
 
-        ajax('ventraconnect_sl_otp_send', { email, context }).then(resp => {
+        ajax('ventraconnect_sl_otp_send', { email, context, context_claim: contextClaim }).then(resp => {
           if (resp && resp.success){
             const expiresIn = Number(resp?.data?.expires_in) || 0;
             const serverExpiresAtFromResp = Number(resp?.data?.server_expires_at) || 0;

@@ -520,7 +520,20 @@ class VentraConnect_SL_Passkeys_Public_Ajax {
 			return false;
 		}
 
+		// Method Guardrail (for example Pro's "Login only"): same decision as the registration button.
+		if ( $this->is_public_registration_denied_by_method_policy() ) {
+			return false;
+		}
+
 		return true;
+	}
+
+	protected function is_public_registration_denied_by_method_policy( $email = '' ) {
+		if ( ! function_exists( '\VentraConnect\SocialLogin\Helpers\passkey_public_registration_denial' ) ) {
+			return false;
+		}
+
+		return null !== \VentraConnect\SocialLogin\Helpers\passkey_public_registration_denial( 'wp_register_form', $email );
 	}
 
 	protected function get_existing_user_by_email( $email ) {
@@ -598,6 +611,12 @@ class VentraConnect_SL_Passkeys_Public_Ajax {
 		$login = '' !== $username ? $this->generate_unique_login_from_username( $username ) : $this->generate_unique_login_from_email( $email );
 
 		if ( '' === $login ) {
+			return 0;
+		}
+
+		// Final check immediately before the insert: a verification started while the method allowed
+		// registration must not create an account after it stops allowing it.
+		if ( ! get_option( 'users_can_register' ) || $this->is_public_registration_denied_by_method_policy( $email ) ) {
 			return 0;
 		}
 

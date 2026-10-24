@@ -2483,19 +2483,30 @@ class FieldsRenderer {
         ?>
     
         <!-- Enable WooCommerce -->
-	 <div class="section-header"><h1>WooCommerce Integration</h1>
-  	<p>Configure social login for WooCommerce pages including checkout, login, and account areas.</p>
+	 <div class="section-header"><h1><?php echo esc_html__( 'WooCommerce Integration', 'ventraconnect-social-login' ); ?></h1>
+    <p><?php echo esc_html__( 'Show your VentraConnect sign-in methods (social login, Magic Link, Email OTP and passkeys) on WooCommerce pages, and choose where they appear and what happens after sign-in.', 'ventraconnect-social-login' ); ?></p>
   	</div>
           <?php if ( ! $wc_plugin_active ) : ?>
               <div class="wsc-notice wsc-notice--info">
                   <div class="wsc-notice__icon">ℹ️</div>
                   <div class="wsc-notice__content">
                       <p class="wsc-notice__text">
-                          <?php echo esc_html__( 'WooCommerce is not installed or active. These settings are disabled.', 'ventraconnect-social-login' ); ?>
+                          <?php echo esc_html__( 'WooCommerce is not installed or active, so these settings cannot be changed. Your saved settings are kept and take effect again when WooCommerce is active.', 'ventraconnect-social-login' ); ?>
                       </p>
                   </div>
               </div>
           <?php endif; ?>
+          <div class="wsc-notice wsc-notice--info">
+              <div class="wsc-notice__icon">ℹ️</div>
+              <div class="wsc-notice__content">
+                  <p class="wsc-notice__text">
+                      <?php echo esc_html__( 'WooCommerce decides whether customers can create an account on the My Account page and during checkout (WooCommerce > Settings > Accounts & Privacy). Social login, Magic Link and Email OTP follow those settings: where WooCommerce does not allow new accounts, they only sign in existing customers. Passkey account creation follows the WordPress "Anyone can register" setting (Settings > General) instead.', 'ventraconnect-social-login' ); ?>
+                  </p>
+                  <p class="wsc-notice__text">
+                      <?php echo esc_html__( 'Your VentraConnect settings for each sign-in method still apply on top of this. For example, a method that is turned off, or set to sign in existing users only, cannot create an account on a WooCommerce page either, even where WooCommerce allows new accounts.', 'ventraconnect-social-login' ); ?>
+                  </p>
+              </div>
+          </div>
   	 <div class="wsc-card">
       <?php if ( ! $wc_plugin_active ) : ?>
       <fieldset disabled="disabled">
@@ -2503,12 +2514,12 @@ class FieldsRenderer {
     <div class="wsc-card wsc-card--row">
         <div class="wsc-card__content">
             <div class="wsc-card__title">
-                <?php echo esc_html__( 'Enable WooCommerce Social Login', 'ventraconnect-social-login' ); ?>
+                <?php echo esc_html__( 'Show VentraConnect sign-in on WooCommerce pages', 'ventraconnect-social-login' ); ?>
             </div>
             <p class="wsc-card__description">
                 <?php
                 echo esc_html__(
-                    'Allow customers to log in or register using their social accounts on WooCommerce pages (checkout, cart, and My Account).',
+                    'Adds your active VentraConnect sign-in methods (social login, Magic Link, Email OTP and passkeys) to the WooCommerce places you choose below. Customers can sign in there, or create an account where WooCommerce and your settings allow it. When this is off, nothing is added to WooCommerce pages and the settings below have no effect.',
                     'ventraconnect-social-login'
                 );
                 ?>
@@ -2523,7 +2534,7 @@ class FieldsRenderer {
                        value="1" <?php checked( $enabled ); ?>>
                 <span class="wsc-switch-ui" aria-hidden="true"></span>
                 <span class="wsc-switch__label">
-                    <?php echo esc_html__( 'Enable WooCommerce Social Login', 'ventraconnect-social-login' ); ?>
+                    <?php echo esc_html__( 'Show VentraConnect sign-in on WooCommerce pages', 'ventraconnect-social-login' ); ?>
                 </span>
             </label>
       </div>
@@ -2534,7 +2545,7 @@ class FieldsRenderer {
             <p>
                 <?php
                 echo esc_html__(
-                    'Heads up: WooCommerce Checkout Block detected. Social login at checkout currently works only with the classic checkout shortcode ([woocommerce_checkout]). To show social login on checkout, switch your checkout page to use the classic shortcode, or keep using account/social login on the My Account and login forms. Checkout Block support is planned for a future update.',
+                    'Your checkout page uses the WooCommerce Checkout block. VentraConnect checkout placements only work with the classic checkout ([woocommerce_checkout] shortcode), so nothing will appear on this checkout page. To show VentraConnect sign-in at checkout, switch the checkout page to the classic shortcode. The My Account placements are not affected.',
                     'ventraconnect-social-login'
                 );
                 ?>
@@ -2546,12 +2557,12 @@ class FieldsRenderer {
     <div class="wsc-card wsc-card--row">
         <div class="wsc-card__content">
             <div class="wsc-card__title">
-                <?php echo esc_html__( 'New account emails for social signups', 'ventraconnect-social-login' ); ?>
+                <?php echo esc_html__( 'WooCommerce new account email', 'ventraconnect-social-login' ); ?>
             </div>
             <?php
             $email_mode = isset( $opt['email_mode'] ) ? (string) $opt['email_mode'] : 'woo_default';
             $desc       = __(
-                'When enabled, new accounts created via social login on WooCommerce pages will receive the standard WooCommerce "Customer new account" email.',
+                'When a customer creates a new account with social login, Magic Link or Email OTP from a VentraConnect form on a WooCommerce page, WooCommerce sends them its standard "New account" email. Accounts created with a passkey are not covered, and accounts created elsewhere on your site use the VentraConnect emails instead.',
                 'ventraconnect-social-login'
             );
             ?>
@@ -2566,7 +2577,7 @@ class FieldsRenderer {
                        value="woo_default" <?php checked( $email_mode, 'woo_default' ); ?>>
                 <span class="wsc-switch-ui" aria-hidden="true"></span>
                 <span class="wsc-switch__label">
-                    <?php echo esc_html__( 'Send WooCommerce "Customer new account" email for social signups', 'ventraconnect-social-login' ); ?>
+                    <?php echo esc_html__( 'Send the WooCommerce "New account" email', 'ventraconnect-social-login' ); ?>
                 </span>
             </label>
         </div>
@@ -2578,24 +2589,27 @@ class FieldsRenderer {
             <?php echo esc_html__( 'Login & Registration placement', 'ventraconnect-social-login' ); ?>
         </h3>
         <p class="wsc-card__description" style="margin-bottom:16px;">
-            <?php echo esc_html__( 'Choose where to display social login on WooCommerce login and registration screens.', 'ventraconnect-social-login' ); ?>
+            <?php echo esc_html__( 'Choose where VentraConnect sign-in appears on the WooCommerce login and registration forms.', 'ventraconnect-social-login' ); ?>
         </p>
 
-        <h4><?php echo esc_html__( 'Login form', 'ventraconnect-social-login' ); ?></h4>
+        <h4><?php echo esc_html__( 'Login form (My Account and checkout)', 'ventraconnect-social-login' ); ?></h4>
+        <p class="wsc-card__description" style="margin-bottom:16px;">
+            <?php echo esc_html__( 'WooCommerce uses the same login form on the My Account page and on the classic checkout (the "Returning customer? Click here to login" link, when WooCommerce shows it). This placement adds VentraConnect sign-in to both.', 'ventraconnect-social-login' ); ?>
+        </p>
         <?php
         $login_val  = $placements['login_form'] ?? 'none';
         $login_opts = array(
             'none'                         => array(
                 'label' => __( 'None', 'ventraconnect-social-login' ),
-                'hint'  => __( 'Do not show social login on the WooCommerce login page.', 'ventraconnect-social-login' ),
+                'hint'  => __( 'Do not show VentraConnect sign-in on the WooCommerce login form.', 'ventraconnect-social-login' ),
             ),
             'woocommerce_login_form_start' => array(
                 'label' => __( 'Above the login form', 'ventraconnect-social-login' ),
-                'hint'  => __( 'Renders before the WooCommerce login form fields.', 'ventraconnect-social-login' ),
+                'hint'  => __( 'Shows before the username and password fields.', 'ventraconnect-social-login' ),
             ),
             'woocommerce_login_form_end'   => array(
                 'label' => __( 'Below the login form', 'ventraconnect-social-login' ),
-                'hint'  => __( 'Renders after the WooCommerce login form fields.', 'ventraconnect-social-login' ),
+                'hint'  => __( 'Shows after the username and password fields.', 'ventraconnect-social-login' ),
             ),
         );
         ?>
@@ -2613,21 +2627,24 @@ class FieldsRenderer {
             <?php endforeach; ?>
         </div>
 
-        <h4 style="margin-top:16px;"><?php echo esc_html__( 'Register form', 'ventraconnect-social-login' ); ?></h4>
+        <h4 style="margin-top:16px;"><?php echo esc_html__( 'Registration form (My Account)', 'ventraconnect-social-login' ); ?></h4>
+        <p class="wsc-card__description" style="margin-bottom:16px;">
+            <?php echo esc_html__( 'WooCommerce only shows this form when account creation on the My Account page is allowed in WooCommerce > Settings > Accounts & Privacy.', 'ventraconnect-social-login' ); ?>
+        </p>
         <?php
         $reg_val  = $placements['register_form'] ?? 'none';
         $reg_opts = array(
             'none'                            => array(
                 'label' => __( 'None', 'ventraconnect-social-login' ),
-                'hint'  => __( 'Do not show social login on the WooCommerce register form.', 'ventraconnect-social-login' ),
+                'hint'  => __( 'Do not show VentraConnect sign-in on the WooCommerce registration form.', 'ventraconnect-social-login' ),
             ),
             'woocommerce_register_form_start' => array(
-                'label' => __( 'Above the register form', 'ventraconnect-social-login' ),
-                'hint'  => __( 'Renders before the WooCommerce register form fields.', 'ventraconnect-social-login' ),
+                'label' => __( 'Above the registration form', 'ventraconnect-social-login' ),
+                'hint'  => __( 'Shows before the registration fields.', 'ventraconnect-social-login' ),
             ),
             'woocommerce_register_form_end'   => array(
-                'label' => __( 'Below the register form', 'ventraconnect-social-login' ),
-                'hint'  => __( 'Renders after the WooCommerce register form fields.', 'ventraconnect-social-login' ),
+                'label' => __( 'Below the registration form', 'ventraconnect-social-login' ),
+                'hint'  => __( 'Shows after the registration fields.', 'ventraconnect-social-login' ),
             ),
         );
         ?>
@@ -2649,43 +2666,40 @@ class FieldsRenderer {
     <!-- Checkout & Account placement -->
     <div class="wsc-card">
         <h3 class="wsc-card__title">
-            <?php echo esc_html__( 'Checkout & Account placement', 'ventraconnect-social-login' ); ?>
+            <?php echo esc_html__( 'Classic checkout & Account details placement', 'ventraconnect-social-login' ); ?>
         </h3>
         <?php
-        $checkout_desc = __( 'Choose where social login appears on the checkout page.', 'ventraconnect-social-login' );
-        if ( $vcsl_woo_uses_checkout_block ) {
-            $checkout_desc .= ' ' . __( 'Available for classic checkout shortcode [woocommerce_checkout] only (the WooCommerce Checkout Block is not yet supported).', 'ventraconnect-social-login' );
-        }
+        $checkout_desc = __( 'Choose where VentraConnect sign-in appears on the classic checkout page ([woocommerce_checkout] shortcode). These placements do not appear on a checkout page built with the WooCommerce Checkout block. New customers can create an account here only when WooCommerce allows account creation during checkout.', 'ventraconnect-social-login' );
         ?>
 
-        <h4><?php echo esc_html__( 'Checkout form', 'ventraconnect-social-login' ); ?></h4>
+        <h4><?php echo esc_html__( 'Classic checkout', 'ventraconnect-social-login' ); ?></h4>
         <p class="wsc-card__description" style="margin-bottom:16px;"><?php echo esc_html( $checkout_desc ); ?></p>
         <?php
         $checkout_val  = $placements['checkout_form'] ?? 'none';
         $checkout_opts = array(
             'none'                                   => array(
                 'label' => __( 'None', 'ventraconnect-social-login' ),
-                'hint'  => __( 'Do not show social login on the checkout page.', 'ventraconnect-social-login' ),
+                'hint'  => __( 'Do not show VentraConnect sign-in in the classic checkout form. The checkout login form is set separately above.', 'ventraconnect-social-login' ),
             ),
             'woocommerce_before_checkout_form'       => array(
                 'label' => __( 'Above the checkout form (very top)', 'ventraconnect-social-login' ),
-                'hint'  => __( 'Renders above the entire checkout form.', 'ventraconnect-social-login' ),
+                'hint'  => __( 'Shows above the whole checkout form.', 'ventraconnect-social-login' ),
             ),
             'woocommerce_checkout_before_customer_details' => array(
                 'label' => __( 'Above customer details (inside the form)', 'ventraconnect-social-login' ),
-                'hint'  => __( 'Renders inside the checkout form, before customer details.', 'ventraconnect-social-login' ),
+                'hint'  => __( 'Shows inside the checkout form, before the billing and shipping details.', 'ventraconnect-social-login' ),
             ),
             'woocommerce_checkout_after_customer_details'  => array(
                 'label' => __( 'Between customer details and order summary', 'ventraconnect-social-login' ),
-                'hint'  => __( 'Renders between customer details and the order summary section.', 'ventraconnect-social-login' ),
+                'hint'  => __( 'Shows after the billing and shipping details, before the order summary.', 'ventraconnect-social-login' ),
             ),
             'woocommerce_review_order_before_payment'      => array(
                 'label' => __( 'Above payment methods', 'ventraconnect-social-login' ),
-                'hint'  => __( 'Renders above the payment methods section.', 'ventraconnect-social-login' ),
+                'hint'  => __( 'Shows above the payment methods.', 'ventraconnect-social-login' ),
             ),
             'woocommerce_review_order_before_submit'       => array(
                 'label' => __( 'Above the “Place order” button', 'ventraconnect-social-login' ),
-                'hint'  => __( 'Renders just before the Place order button.', 'ventraconnect-social-login' ),
+                'hint'  => __( 'Shows just before the Place order button.', 'ventraconnect-social-login' ),
             ),
         );
         ?>
@@ -2703,21 +2717,24 @@ class FieldsRenderer {
             <?php endforeach; ?>
         </div>
 
-        <h4 style="margin-top:16px;"><?php echo esc_html__( 'Account details', 'ventraconnect-social-login' ); ?></h4>
+        <h4 style="margin-top:16px;"><?php echo esc_html__( 'Account details (My Account)', 'ventraconnect-social-login' ); ?></h4>
+        <p class="wsc-card__description" style="margin-bottom:16px;">
+            <?php echo esc_html__( 'Customers on this page are already signed in, so no sign-in buttons are shown here. Customers who signed in with a linked social account see which account they used.', 'ventraconnect-social-login' ); ?>
+        </p>
         <?php
         $account_val  = $placements['account_details'] ?? 'none';
         $account_opts = array(
             'none'                                => array(
                 'label' => __( 'None', 'ventraconnect-social-login' ),
-                'hint'  => __( 'Do not show social login on the Edit Account form.', 'ventraconnect-social-login' ),
+                'hint'  => __( 'Do not show anything from VentraConnect on the Account details form.', 'ventraconnect-social-login' ),
             ),
             'woocommerce_edit_account_form_start' => array(
                 'label' => __( 'Above the account form', 'ventraconnect-social-login' ),
-                'hint'  => __( 'Top of the Edit Account form.', 'ventraconnect-social-login' ),
+                'hint'  => __( 'Top of the Account details form.', 'ventraconnect-social-login' ),
             ),
             'woocommerce_edit_account_form_end'   => array(
                 'label' => __( 'Below the account form', 'ventraconnect-social-login' ),
-                'hint'  => __( 'Bottom of the Edit Account form.', 'ventraconnect-social-login' ),
+                'hint'  => __( 'Bottom of the Account details form.', 'ventraconnect-social-login' ),
             ),
         );
         ?>
@@ -2739,10 +2756,10 @@ class FieldsRenderer {
     <!-- Passkey Thank You prompt -->
     <div class="wsc-card">
         <h3 class="wsc-card__title">
-            <?php echo esc_html__( 'Passkey Thank You prompt', 'ventraconnect-social-login' ); ?>
+            <?php echo esc_html__( 'Passkey setup after purchase', 'ventraconnect-social-login' ); ?>
         </h3>
         <p class="wsc-card__description" style="margin-bottom:16px;">
-            <?php echo esc_html__( 'Show a post-purchase passkey setup prompt on the WooCommerce Thank You page for logged-in customers.', 'ventraconnect-social-login' ); ?>
+            <?php echo esc_html__( 'On the WooCommerce order confirmation (Thank you) page, invite signed-in customers to add a passkey to their account so they can sign in faster next time. This only adds a passkey to an existing account. It does not sign customers in or create accounts, and it is separate from the sign-in placements above.', 'ventraconnect-social-login' ); ?>
         </p>
 
         <div class="wsc-card wsc-card--row" style="margin-top:16px;">
@@ -2751,7 +2768,7 @@ class FieldsRenderer {
                     <?php echo esc_html__( 'Show passkey setup prompt on the Thank You page', 'ventraconnect-social-login' ); ?>
                 </div>
                 <p class="wsc-card__description">
-                    <?php echo esc_html__( 'Show a “Secure your account with a passkey” prompt after checkout for logged-in customers who do not have a passkey.', 'ventraconnect-social-login' ); ?>
+                    <?php echo esc_html__( 'Show a “Secure your account with a passkey” prompt after checkout to signed-in customers who do not have a passkey yet.', 'ventraconnect-social-login' ); ?>
                 </p>
             </div>
             <div class="wsc-card__control">
@@ -2775,7 +2792,7 @@ class FieldsRenderer {
                     <?php echo esc_html__( 'Also show on Thank You page for users who already have a passkey', 'ventraconnect-social-login' ); ?>
                 </div>
                 <p class="wsc-card__description">
-                    <?php echo esc_html__( 'Usually this should stay off to avoid prompting customers who have already secured their account.', 'ventraconnect-social-login' ); ?>
+                    <?php echo esc_html__( 'Lets customers who already have a passkey add another one, for example for a new device. Usually best left off so these customers are not asked again.', 'ventraconnect-social-login' ); ?>
                 </p>
             </div>
             <div class="wsc-card__control">
@@ -2803,10 +2820,10 @@ class FieldsRenderer {
         <div class="wsc-card wsc-card--row" style="margin-top:16px; margin-bottom:16px;">
             <div class="wsc-card__content">
                 <div class="wsc-card__title">
-                    <?php echo esc_html__( 'Hide social login buttons for logged-in customers', 'ventraconnect-social-login' ); ?>
+                    <?php echo esc_html__( 'Hide helper text for signed-in customers', 'ventraconnect-social-login' ); ?>
                 </div>
                 <p class="wsc-card__description">
-                    <?php echo esc_html__( 'When enabled, social login buttons will not be displayed if the user is already logged in.', 'ventraconnect-social-login' ); ?>
+                    <?php echo esc_html__( 'Sign-in buttons are never shown to customers who are already signed in. Customers who signed in with a linked social account see which account they used. Turn this on to also hide the helper message for other signed-in customers.', 'ventraconnect-social-login' ); ?>
                 </p>
             </div>
             <div class="wsc-card__control">
@@ -2818,7 +2835,7 @@ class FieldsRenderer {
                            value="1" <?php checked( ! empty( $opts_extra['hide_when_logged_in'] ) ); ?>>
                     <span class="wsc-switch-ui" aria-hidden="true"></span>
                     <span class="wsc-switch__label">
-                        <?php echo esc_html__( 'Hide social login when logged in', 'ventraconnect-social-login' ); ?>
+                        <?php echo esc_html__( 'Hide helper text for signed-in customers', 'ventraconnect-social-login' ); ?>
                     </span>
                 </label>
             </div>
@@ -2833,7 +2850,7 @@ class FieldsRenderer {
                    name="ventraconnect_sl_wc_settings[options][helper_message]"
                    value="<?php echo esc_attr( $opts_extra['helper_message'] ?? __( 'Login with your favorite platform to checkout.', 'ventraconnect-social-login' ) ); ?>">
             <span class="wsc-input-hint">
-                <?php echo esc_html__( 'This message appears above social login buttons to guide customers.', 'ventraconnect-social-login' ); ?>
+                <?php echo esc_html__( 'Shown above the VentraConnect sign-in buttons in the WooCommerce placements on this screen.', 'ventraconnect-social-login' ); ?>
             </span>
         </div>
     </div>
@@ -2843,6 +2860,9 @@ class FieldsRenderer {
         <h3 class="wsc-card__title">
             <?php echo esc_html__( 'Redirect after login', 'ventraconnect-social-login' ); ?>
         </h3>
+        <p class="wsc-card__description" style="margin-bottom:16px;">
+            <?php echo esc_html__( 'Where customers go after they sign in or create an account from one of the WooCommerce placements on this screen. Sign-ins elsewhere on your site keep their own redirect settings.', 'ventraconnect-social-login' ); ?>
+        </p>
 
         <?php
         $redirect_mode  = $redirect['mode'] ?? 'same_page';
@@ -2881,7 +2901,7 @@ class FieldsRenderer {
                    name="ventraconnect_sl_wc_settings[redirect][custom_url]"
                    value="<?php echo esc_attr( $redirect['custom_url'] ?? '' ); ?>">
             <span class="wsc-input-hint">
-                <?php echo esc_html__( 'Select where customers are redirected after successful login.', 'ventraconnect-social-login' ); ?>
+                <?php echo esc_html__( 'Used only when "Custom URL" is selected above. Use an address on this site; addresses on other sites are not allowed.', 'ventraconnect-social-login' ); ?>
             </span>
         </div>
     </div>
@@ -2895,20 +2915,21 @@ class FieldsRenderer {
         $linking_toggles = array(
             array(
                 'key'   => 'allow_new_account',
-                'title' => __( 'Allow new account creation from WooCommerce login page', 'ventraconnect-social-login' ),
-                'help'  => __( 'When disabled, VentraConnect methods on the WooCommerce login page can only sign in or link existing customers. New customers can still create an account through registration or checkout, then use VentraConnect methods to log in.', 'ventraconnect-social-login' ),
+                'title' => __( 'Allow new accounts from the WooCommerce login form', 'ventraconnect-social-login' ),
+                'help'  => __( 'Applies only to the WooCommerce login form, on the My Account page and on the classic checkout. When off, VentraConnect sign-in on that form only signs in existing customers. When on, the checkout copy of the form still needs WooCommerce to allow account creation during checkout. This setting does not change the My Account registration form or account creation during checkout (both follow WooCommerce > Settings > Accounts & Privacy), or VentraConnect forms on the cart page or other pages. New customers can still create an account anywhere you allow it, even if they first visited the login form.', 'ventraconnect-social-login' ),
             ),
             array(
                 'key'   => 'prevent_unlink',
                 'title' => __( 'Prevent unlinking', 'ventraconnect-social-login' ),
-                'help'  => __( 'Disallow customers from disconnecting their linked social login if it is tied to an active WooCommerce account.', 'ventraconnect-social-login' ),
+                'help'  => __( 'Stops customers from disconnecting a linked social account on the WooCommerce My Account page. Unlinking from other pages is not affected.', 'ventraconnect-social-login' ),
             ),
         );
         foreach ( $linking_toggles as $toggle ) :
             $key        = $toggle['key'];
             $title      = $toggle['title'];
             $help       = $toggle['help'];
-            $val_toggle = ! empty( $linking[ $key ] );
+            // Same rule the runtime uses for the Guardrail: a missing value means "allowed" (default 1).
+            $val_toggle = 'allow_new_account' === $key ? ( ! isset( $linking[ $key ] ) || ! empty( $linking[ $key ] ) ) : ! empty( $linking[ $key ] );
             ?>
             <div class="wsc-card wsc-card--row" style="margin-top:16px;">
                 <div class="wsc-card__content">
@@ -4795,7 +4816,17 @@ class FieldsRenderer {
 
             echo '<tr><th scope="row">' . esc_html__( 'Recommended fallback methods', 'ventraconnect-social-login' ) . '</th><td><div class="notice notice-info inline"><p><strong>' . esc_html__( 'Recommended fallback methods', 'ventraconnect-social-login' ) . '</strong></p><p>' . esc_html__( 'For the best login experience across all devices, enable Email OTP or Magic Link alongside Passkeys.', 'ventraconnect-social-login' ) . '</p><p>' . esc_html__( 'Passkeys provide the most secure and seamless sign-in on supported devices, while Email OTP and Magic Link act as reliable fallback methods for users on older devices, restricted browsers, or situations where their passkey is not available.', 'ventraconnect-social-login' ) . '</p><p>' . esc_html__( 'This combination helps ensure users can still access their account even when passkey sign-in is not possible.', 'ventraconnect-social-login' ) . '</p></div></td></tr>';
 
-            echo '<tr><th scope="row">' . esc_html__( 'Native WordPress behavior', 'ventraconnect-social-login' ) . '</th><td><p class="description" style="margin:0;">' . esc_html__( 'Passkey registration is available on the WordPress registration page. The login page signs in users who already have a passkey.', 'ventraconnect-social-login' ) . '</p></td></tr>';
+            $passkey_registration_mode = isset( $conf['registration_mode'] ) ? (string) $conf['registration_mode'] : 'login_and_register';
+            if ( ! in_array( $passkey_registration_mode, [ 'login_and_register', 'login_only' ], true ) ) {
+                $passkey_registration_mode = 'login_and_register';
+            }
+            echo '<tr><th scope="row">' . esc_html__( 'Registration mode', 'ventraconnect-social-login' ) . '</th><td><fieldset>';
+            echo '<label class="wsc-admin wsc-radio-simple"><input type="radio" name="ventraconnect_sl_settings[passkey][registration_mode]" value="login_and_register" ' . checked( $passkey_registration_mode, 'login_and_register', false ) . ( ! empty( $disabled ) ? ' disabled' : '' ) . '> ' . esc_html__( 'Login & Register (default)', 'ventraconnect-social-login' ) . '</label><br>';
+            echo '<label class="wsc-admin wsc-radio-simple"><input type="radio" name="ventraconnect_sl_settings[passkey][registration_mode]" value="login_only" ' . checked( $passkey_registration_mode, 'login_only', false ) . ( ! empty( $disabled ) ? ' disabled' : '' ) . '> ' . esc_html__( 'Login only (existing users)', 'ventraconnect-social-login' ) . '</label>';
+            echo '<p class="description" style="margin:6px 0 0;">' . esc_html__( 'Login only hides the passkey sign-up button on the WordPress registration page and refuses new accounts created with a passkey there. Passkey login for existing users and passkey management are not affected.', 'ventraconnect-social-login' ) . '</p>';
+            echo '</fieldset></td></tr>';
+
+            echo '<tr><th scope="row">' . esc_html__( 'Native WordPress behavior', 'ventraconnect-social-login' ) . '</th><td><p class="description" style="margin:0;">' . esc_html__( 'Passkey registration is available on the WordPress registration page when WordPress allows new registrations and the Registration mode above allows it. The login page signs in users who already have a passkey.', 'ventraconnect-social-login' ) . '</p></td></tr>';
 
             echo '<tr><th scope="row">' . esc_html__( 'OR separator', 'ventraconnect-social-login' ) . '</th><td><p class="description" style="margin:0 0 8px;">' . esc_html__( 'Choose whether to show an “OR” separator around the Passkey option on supported WordPress login and registration screens.', 'ventraconnect-social-login' ) . '</p>';
             echo '<label for="ventraconnect-sl-passkey-or-separator" class="screen-reader-text">' . esc_html__( 'OR separator', 'ventraconnect-social-login' ) . '</label>';

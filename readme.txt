@@ -4,7 +4,7 @@ Tags: social login, passwordless login, magic link, email otp, passkeys
 Requires at least: 6.2
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.4.6
+Stable tag: 1.4.7
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -378,6 +378,14 @@ Each provider has its own Terms of Service and Privacy Policy. You are responsib
 
 == Changelog ==
 
+= 1.4.7 =
+* Security: Fixed disabled Magic Link and Email OTP methods allowing authentication or account creation.
+* Security: Strengthened account creation checks for Social Login, Magic Link, and Email OTP.
+* Improved: Added a Passkey registration mode to control new-user signups.
+* Fixed: PHP warnings during Social Login.
+* Improved: WooCommerce settings clarity and reliability.
+* Compatibility: Updated WooCommerce registration protection requires VentraConnect Pro 1.4.4.
+
 = 1.4.6 =
 * Security: Strengthened OAuth state validation and account-linking authorization.
 * Security: Prevented unauthorized social account linking and identity reassignment.
@@ -476,6 +484,5 @@ Each provider has its own Terms of Service and Privacy Policy. You are responsib
 
 == Upgrade Notice ==
 
-= 1.4.0 =
-
-Major update introducing native WebAuthn Passkeys for WordPress login, registration and profile management. VentraConnect Pro now includes advanced Passkey integrations for supported WooCommerce, LMS, membership and community flows, including Tutor LMS and Paid Membership Subscriptions.
+= 1.4.7 =
+Important security update improving Magic Link, Email OTP, and account registration controls. Adds Passkey registration restrictions and improves WooCommerce compatibility. VentraConnect Pro users should also update to version 1.4.4.

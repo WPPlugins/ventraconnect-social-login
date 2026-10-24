@@ -179,27 +179,8 @@ class User_Links {
 
         $is_x = ( 'twitter' === $provider );
 
-        if ( ! $user_id && $block_lifter_new_account ) {
-            return new \WP_Error(
-                'ventraconnect_sl_lifter_new_account_blocked',
-                __( 'We couldn’t find a student account for this social login. Please register for an account first, then sign in with social.', 'ventraconnect-social-login' )
-            );
-        }
-
-        if ( ! $user_id && $block_learnpress_new_account ) {
-            return new \WP_Error(
-                'ventraconnect_sl_learnpress_new_account_blocked',
-                __( 'We couldnƒ?Tt find a student account for this social login. Please use the LearnPress registration or checkout form to create your account first, then sign in with social.', 'ventraconnect-social-login' )
-            );
-        }
-
-          if ( ! $user_id && $block_memberpress_new_account ) {
-              return new \WP_Error(
-                  'ventraconnect_sl_memberpress_new_account_blocked',
-                  __( 'We couldn\'t find an existing MemberPress account for this social login. Please complete your membership signup first, then sign in with social.', 'ventraconnect-social-login' )
-              );
-          }
-
+        // New accounts (including LifterLMS, LearnPress and MemberPress login contexts) are governed
+        // by the shared guardrail below.
           if ( ! $user_id ) {
             $guardrail_args = [
                 'email'    => $email,
@@ -215,6 +196,17 @@ class User_Links {
                     'ventraconnect_sl_new_accounts_disabled',
                     __( 'You can’t create a new account with social login on this screen. Please register using the site’s sign-up form first, then sign in with your social account.', 'ventraconnect-social-login' )
                 );
+            }
+
+            // Final deny-only policy. The context comes from the validated OAuth state, never from the request.
+            $denied = \VentraConnect\SocialLogin\Creation_Policy::check(
+                'social',
+                \VentraConnect\SocialLogin\Trusted_Context::from_oauth_state( $flow['state'] ?? null ),
+                [ 'email' => $email, 'provider' => $provider, 'claimed_context' => $ctx ]
+            );
+            if ( is_wp_error( $denied ) ) {
+                $this->log_x_attempt( $provider, $email_granted, $email_error, false );
+                return new \WP_Error( 'ventraconnect_sl_new_accounts_disabled', $denied->get_error_message(), $denied->get_error_data() );
             }
 
             if ( empty( $email ) && $is_x ) {

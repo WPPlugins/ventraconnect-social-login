@@ -181,6 +181,18 @@ class Buttons {
             'class="wsc-buttons wsc-style-' . esc_attr( $style ) . '"',
             'data-wsc-context="' . esc_attr( $context ) . '"',
         ];
+        // Server-signed context claims for the token methods rendered here (one per method, per instance).
+        // Public by design and not session-bound, so cached pages keep working.
+        if ( ! $block_passwordless ) {
+            foreach ( [ 'magic_link' => 'data-wsc-claim-magic-link', 'otp_email' => 'data-wsc-claim-otp-email' ] as $claim_method => $claim_attr ) {
+                if ( in_array( $claim_method, $enabled, true ) ) {
+                    $claim = \VentraConnect\SocialLogin\Trusted_Context::issue( $context, $claim_method );
+                    if ( '' !== $claim ) {
+                        $wrapper_bits[] = $claim_attr . '="' . esc_attr( $claim ) . '"';
+                    }
+                }
+            }
+        }
         if ( $is_wp_login ) {
             $wrapper_bits[] = 'data-vcs-login-buttons="1"';
             $wrapper_bits[] = 'data-vcs-divider-label="' . esc_attr( $divider_label ) . '"';

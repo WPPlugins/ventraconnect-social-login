@@ -190,7 +190,9 @@ if ( $raw_mode !== '' ) {
                 $passkey_mode = 'same_page';
             }
 
-            $passkey_reg_mode = isset($input['passkey']['registration_mode']) ? (string) $input['passkey']['registration_mode'] : 'login_and_register';
+            // A save that does not carry the field keeps the stored choice instead of resetting it to the default.
+            $stored_reg_mode   = isset($existing['passkey']['registration_mode']) ? (string) $existing['passkey']['registration_mode'] : 'login_and_register';
+            $passkey_reg_mode = isset($input['passkey']['registration_mode']) ? (string) $input['passkey']['registration_mode'] : $stored_reg_mode;
             $allowed_reg_modes = ['login_and_register', 'login_only'];
             if (!in_array($passkey_reg_mode, $allowed_reg_modes, true)) {
                 $passkey_reg_mode = 'login_and_register';

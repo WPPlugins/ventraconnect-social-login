@@ -181,6 +181,49 @@ class Token_Auth {
         return [];
     }
 
+    /**
+     * Whether a token method is enabled in the provider settings.
+     */
+    private static function is_method_enabled( string $mode ): bool {
+        if ( 'magic_link' === $mode ) {
+            return \VentraConnect\SocialLogin\Passwordless::is_magic_link_enabled();
+        }
+        if ( 'otp_email' === $mode ) {
+            return \VentraConnect\SocialLogin\Passwordless::is_otp_enabled();
+        }
+        return false;
+    }
+
+    /**
+     * Settings-screen "Send test email" request from an administrator.
+     * Only sending is allowed for a disabled method; the issued link or code cannot sign anyone in.
+     */
+    private static function is_admin_test_request(): bool {
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- callers verify the nonce first.
+        $context = isset( $_POST['context'] ) ? sanitize_text_field( wp_unslash( (string) $_POST['context'] ) ) : '';
+        return 'admin-test' === $context && current_user_can( 'manage_options' );
+    }
+
+    private static function method_disabled_message(): string {
+        return __( 'This sign-in method is currently unavailable.', 'ventraconnect-social-login' );
+    }
+
+    /**
+     * End an AJAX request when its token method is disabled, before any token, email or throttle work.
+     */
+    private static function require_method_enabled_ajax( string $mode, bool $allow_admin_test = false ): void {
+        if ( self::is_method_enabled( $mode ) || ( $allow_admin_test && self::is_admin_test_request() ) ) {
+            return;
+        }
+        wp_send_json_error(
+            [
+                'code'    => 'method_disabled',
+                'message' => self::method_disabled_message(),
+            ],
+            403
+        );
+    }
+
     private static function can_send_now( string $mode, string $email, int $throttle ): array {
         $ip = self::get_client_ip();
         $now = time();
@@ -409,6 +452,7 @@ class Token_Auth {
     /* ---------- AJAX: Magic Link Send ---------- */
     public static function ajax_magic_link_send() {
         check_ajax_referer( 'ventraconnect_sl_auth', 'nonce' );
+        self::require_method_enabled_ajax( 'magic_link', true );
         if ( ! self::ensure_table_ready() ) {
             wp_send_json_error(
                 [
@@ -430,6 +474,12 @@ class Token_Auth {
             // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- public login endpoint; sanitized via sanitize_text_field() below.
             $context_raw = wp_unslash( (string) $_POST['context'] );
             $context     = sanitize_text_field( $context_raw );
+        }
+        // A context claim, when present, is authoritative; one that is present but not valid is refused
+        // before any token, email or throttle work (it is never treated as "no claim").
+        $trust = self::verified_context_or_reject( 'magic_link', isset( $_POST['context'] ) ? $context : '' );
+        if ( 'verified' === $trust['status'] ) {
+            $context = $trust['context'];
         }
 
         // If Pro is not active, block integration contexts but allow core contexts in Free.
@@ -471,6 +521,9 @@ class Token_Auth {
                 $sl_ctx = sanitize_text_field( wp_unslash( (string) $_POST['context'] ) );
             }
             // phpcs:enable WordPress.Security.NonceVerification.Recommended
+            if ( 'verified' === $trust['status'] ) {
+                $sl_ctx = $trust['context'];
+            }
 
             $allowed = can_create_new_user_for_method( 'magic_link', $sl_ctx, $guardrail_args );
 
@@ -490,6 +543,18 @@ class Token_Auth {
                         'ok'      => false,
                         'error'   => 'ventraconnect_sl_new_accounts_disabled',
                         'message' => __( 'You can\'t create a new account with this login method on this screen. Please register using the site\'s sign-up form first.', 'ventraconnect-social-login' ),
+                    )
+                );
+            }
+
+            // Final deny-only policy for authenticated scopes (re-evaluated again when the link is used).
+            $denied = \VentraConnect\SocialLogin\Creation_Policy::check( 'magic_link', $trust, [ 'email' => $email, 'provider' => 'magic_link', 'claimed_context' => $sl_ctx ] );
+            if ( is_wp_error( $denied ) ) {
+                wp_send_json(
+                    array(
+                        'ok'      => false,
+                        'error'   => $denied->get_error_code(),
+                        'message' => $denied->get_error_message(),
                     )
                 );
             }
@@ -522,6 +587,7 @@ class Token_Auth {
             $consume_url = add_query_arg( 'redirect_to', $redirect_to, $consume_url );
         }
         $meta = [ 'single' => (int) $single_use ];
+        $meta = \VentraConnect\SocialLogin\Trusted_Context::attach_to_meta( $meta, $trust );
         if ( $redirect_to ) {
             $meta['redirect_to'] = $redirect_to;
         }
@@ -558,6 +624,7 @@ class Token_Auth {
     /* ---------- AJAX: OTP Send ---------- */
     public static function ajax_otp_send() {
         check_ajax_referer( 'ventraconnect_sl_auth', 'nonce' );
+        self::require_method_enabled_ajax( 'otp_email', true );
         if ( ! self::ensure_table_ready() ) {
             wp_send_json_error(
                 [
@@ -579,6 +646,11 @@ class Token_Auth {
             // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- public login endpoint; sanitized via sanitize_text_field() below.
             $context_raw = wp_unslash( (string) $_POST['context'] );
             $context     = sanitize_text_field( $context_raw );
+        }
+        // See ajax_magic_link_send(): authoritative when valid, refused when present but invalid.
+        $trust = self::verified_context_or_reject( 'otp_email', isset( $_POST['context'] ) ? $context : '' );
+        if ( 'verified' === $trust['status'] ) {
+            $context = $trust['context'];
         }
 
         if ( ! self::is_pro_enabled() && \VentraConnect\SocialLogin\Helpers\is_pro_integration_context( $context ) ) {
@@ -618,6 +690,9 @@ class Token_Auth {
                 $sl_ctx = sanitize_text_field( wp_unslash( (string) $_POST['context'] ) );
             }
             // phpcs:enable WordPress.Security.NonceVerification.Recommended
+            if ( 'verified' === $trust['status'] ) {
+                $sl_ctx = $trust['context'];
+            }
 
             $allowed = can_create_new_user_for_method( 'otp_email', $sl_ctx, $guardrail_args );
 
@@ -637,6 +712,18 @@ class Token_Auth {
                         'ok'      => false,
                         'error'   => 'ventraconnect_sl_new_accounts_disabled',
                         'message' => __( 'You can\'t create a new account with this login method on this screen. Please register using the site\'s sign-up form first.', 'ventraconnect-social-login' ),
+                    )
+                );
+            }
+
+            // Final deny-only policy for authenticated scopes (re-evaluated again when the code is verified).
+            $denied = \VentraConnect\SocialLogin\Creation_Policy::check( 'otp_email', $trust, [ 'email' => $email, 'provider' => 'otp_email', 'claimed_context' => $sl_ctx ] );
+            if ( is_wp_error( $denied ) ) {
+                wp_send_json(
+                    array(
+                        'ok'      => false,
+                        'error'   => $denied->get_error_code(),
+                        'message' => $denied->get_error_message(),
                     )
                 );
             }
@@ -664,7 +751,7 @@ class Token_Auth {
         for ( $i = 0; $i < $len; $i++ ) {
             $code .= (string) random_int( 0, 9 );
         }
-        $token_id = self::insert_token( 'otp_email', $email, self::otp_secret_hash( $code ), [ 'expiry' => $expiry, 'max_attempts' => $max_attempts, 'context' => $context ] );
+        $token_id = self::insert_token( 'otp_email', $email, self::otp_secret_hash( $code ), [ 'expiry' => $expiry, 'max_attempts' => $max_attempts, 'context' => $context, 'meta' => \VentraConnect\SocialLogin\Trusted_Context::attach_to_meta( [], $trust ) ] );
         if ( ! $token_id ) {
             wp_send_json_error( [ 'code' => 'token_error', 'message' => __( 'Unable to generate verification code. Please try again.', 'ventraconnect-social-login' ) ], 500 );
         }
@@ -695,6 +782,7 @@ class Token_Auth {
     /* ---------- AJAX: OTP Verify ---------- */
     public static function ajax_otp_verify() {
           check_ajax_referer( 'ventraconnect_sl_auth', 'nonce' );
+          self::require_method_enabled_ajax( 'otp_email' );
           if ( ! self::ensure_table_ready() ) {
               wp_send_json_error(
                   [
@@ -799,7 +887,7 @@ class Token_Auth {
             $_GET['ventraconnect_sl_ctx']     = $flow_ctx;
         }
 
-        $result = self::login_or_create_by_email( $row['email'], 'otp_email', 'otp:' . $row_id );
+        $result = self::login_or_create_by_email( $row['email'], 'otp_email', 'otp:' . $row_id, \VentraConnect\SocialLogin\Trusted_Context::from_token_row( $row, 'otp_email' ) );
         if ( is_wp_error( $result ) ) {
             self::bump_attempts( $row_id );
             wp_send_json( [
@@ -842,6 +930,15 @@ class Token_Auth {
         // Accept canonical magic marker only.
         if ( ! ( isset( $_GET['ventraconnect_sl_magic'] ) && isset( $_GET['token'] ) ) ) {
             return;
+        }
+        // A disabled method must not sign anyone in, even with a link issued while it was enabled.
+        // Checked before the token lookup so the link is left untouched.
+        if ( ! self::is_method_enabled( 'magic_link' ) ) {
+            wp_die(
+                esc_html( self::method_disabled_message() ),
+                esc_html__( 'Sign-in Unavailable', 'ventraconnect-social-login' ),
+                [ 'response' => 403 ]
+            );
         }
         if ( ! self::ensure_table_ready() ) { wp_die( esc_html__( 'Service unavailable. Please try again later.', 'ventraconnect-social-login' ) ); }
         $token = sanitize_text_field( wp_unslash( $_GET['token'] ) );
@@ -911,7 +1008,7 @@ class Token_Auth {
                 exit;
             }
         }
-        $res = self::login_or_create_by_email( $row['email'], 'magic_link', 'magic:' . $row_id );
+        $res = self::login_or_create_by_email( $row['email'], 'magic_link', 'magic:' . $row_id, \VentraConnect\SocialLogin\Trusted_Context::from_token_row( $row, 'magic_link' ) );
         if ( is_wp_error( $res ) ) {
             wp_die( esc_html( $res->get_error_message() ) );
         }
@@ -946,12 +1043,34 @@ class Token_Auth {
 
     // (resolve_redirect removed; unified RedirectResolver is now used across flows)
 
-    private static function login_or_create_by_email( string $email, string $provider, string $pid ) {
+    /**
+     * Claim carried by the current send request for a method; ends the request when it is present but not valid.
+     *
+     * @param string $posted_context Plain 'context' field the client sent ('' if none).
+     * @return array Trusted_Context result with status 'absent' or 'verified'.
+     */
+    private static function verified_context_or_reject( string $method, string $posted_context ): array {
+        $trust = \VentraConnect\SocialLogin\Trusted_Context::from_request( $method, $posted_context );
+        if ( ! in_array( $trust['status'], [ 'absent', 'verified' ], true ) ) {
+            wp_send_json_error( \VentraConnect\SocialLogin\Trusted_Context::rejection( $trust ), 400 );
+        }
+        return $trust;
+    }
+
+    /**
+     * @param array $trust Trusted_Context result for the token being redeemed (default: no claim).
+     */
+    private static function login_or_create_by_email( string $email, string $provider, string $pid, array $trust = [] ) {
         $email = strtolower( trim( $email ) );
         $existing_user = get_user_by( 'email', $email );
         $current_user_id = get_current_user_id();
         $user = null;
         $is_new_user = false;
+
+        // Defense in depth: never sign in or create an account through a disabled token method.
+        if ( in_array( $provider, [ 'magic_link', 'otp_email' ], true ) && ! self::is_method_enabled( $provider ) ) {
+            return new WP_Error( 'method_disabled', self::method_disabled_message() );
+        }
 
         // Logged-in safety and registration_mode enforcement only apply to passwordless flows.
         if ( in_array( $provider, [ 'magic_link', 'otp_email' ], true ) ) {
@@ -999,6 +1118,10 @@ class Token_Auth {
                     $sl_ctx = sanitize_text_field( wp_unslash( (string) $_REQUEST['ventraconnect_sl_ctx'] ) );
                 }
                 // phpcs:enable WordPress.Security.NonceVerification.Recommended
+                // The context vouched for when the token was issued outranks anything in the current request.
+                if ( 'verified' === ( $trust['status'] ?? '' ) ) {
+                    $sl_ctx = (string) $trust['context'];
+                }
 
                 $guardrail_args = [
                     'email'    => $email,
@@ -1028,6 +1151,12 @@ class Token_Auth {
                         'ventraconnect_sl_passwordless_new_account_blocked',
                         $message
                     );
+                }
+
+                // Final deny-only policy, evaluated now against current settings (not as of token issuance).
+                $denied = \VentraConnect\SocialLogin\Creation_Policy::check( $provider, $trust, [ 'email' => $email, 'provider' => $provider, 'claimed_context' => $sl_ctx ] );
+                if ( is_wp_error( $denied ) ) {
+                    return $denied;
                 }
 
                 $username = sanitize_user( current( explode( '@', $email ) ), true );
