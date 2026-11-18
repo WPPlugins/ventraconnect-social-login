@@ -559,10 +559,8 @@ class FieldsRenderer {
 		$creds    = (array) ( $state['creds'] ?? [] );
 		$has_creds = (bool) ( $state['has_creds'] ?? false );
 		$debug_mode = (bool) ( $state['debug_mode'] ?? false );
-		$prevent_external = (bool) ( $state['prevent_external'] ?? false );
 		$redirect_default_login    = isset( $state['redirect_default_login'] ) ? (string) $state['redirect_default_login'] : '';
 		$redirect_default_register = isset( $state['redirect_default_register'] ) ? (string) $state['redirect_default_register'] : '';
-		$redirect_blacklist = (array) ( $state['redirect_blacklist'] ?? [] );
 		$button_style = (string) ( $state['button_style'] ?? 'wide' );
 		$global_theme = (string) ( $state['global_theme'] ?? 'light' );
 		$redirect_google    = isset( $state['redirect_google'] ) ? (string) $state['redirect_google'] : '';
@@ -1205,7 +1203,7 @@ class FieldsRenderer {
             </div>
         </div>
 
-        <div class="wsc-card__control wsc-card__control--preview" style="width: 321px; margin-top: 4px;">
+        <div class="wsc-card__control wsc-card__control--preview vcsl-fluid" style="width: 321px; margin-top: 4px;">
             <div class="wsc-preview-group" style="
     padding: 10px;
     padding-bottom: 20px;
@@ -1522,27 +1520,21 @@ class FieldsRenderer {
                     </p>
                 </div>
 
-                <!-- Prevent external redirect overrides -->
+                <!-- Redirect safety (read-only: enforced by RedirectResolver, not configurable) -->
                 <div class="wsc-card wsc-card--row" style="margin-top:20px;">
                     <div class="wsc-card__content">
                         <div class="wsc-card__title">
-                            <?php echo esc_html__( 'Prevent external redirect overrides', 'ventraconnect-social-login' ); ?>
+                            <?php echo esc_html__( 'Redirect safety', 'ventraconnect-social-login' ); ?>
                         </div>
                         <p class="wsc-card__description">
-                            <?php echo esc_html__( 'Ignore redirect URLs passed in the request and keep users on safe, whitelisted URLs after login. Helps prevent open-redirect issues.', 'ventraconnect-social-login' ); ?>
+                            <?php echo esc_html__( 'VentraConnect validates sign-in redirects using WordPress\'s safe redirect handling. External destinations that WordPress doesn\'t allow, along with redirects back to the login page, are replaced with your site\'s home page.', 'ventraconnect-social-login' ); ?>
+                        </p>
+                        <p class="wsc-input-hint" style="margin-top:6px;">
+                            <?php echo esc_html__( 'These protections apply automatically, including to the Default redirect URLs below.', 'ventraconnect-social-login' ); ?>
                         </p>
                     </div>
                     <div class="wsc-card__control">
-                        <label class="wsc-switch">
-                            <input type="checkbox"
-                                   class="wsc-switch-input"
-                                   name="ventraconnect_sl_settings[prevent_external_override]"
-                                   value="1" <?php checked( $prevent_external ); ?>>
-                            <span class="wsc-switch-ui" aria-hidden="true"></span>
-                            <span class="screen-reader-text">
-                                <?php echo esc_html__( 'Disable external redirects', 'ventraconnect-social-login' ); ?>
-                            </span>
-                        </label>
+                        <span class="wsc-pill wsc-pill-sm wsc-pill-soft-success"><?php echo esc_html__( 'Always on', 'ventraconnect-social-login' ); ?></span>
                     </div>
                 </div>
 
@@ -1557,7 +1549,7 @@ class FieldsRenderer {
         </p>
     </div>
     <div class="wsc-card__control">
-        <div class="wsc-form-stack" style="min-width: 400px;">
+        <div class="wsc-form-stack vcsl-fluid" style="min-width: 400px;">
             <div class="wsc-form-group">
                 <label class="wsc-form-label">
                     <?php echo esc_html__( 'for Login', 'ventraconnect-social-login' ); ?>
@@ -1580,35 +1572,6 @@ class FieldsRenderer {
             </div>
             <p class="wsc-input-hint">
                 <?php echo esc_html__( 'If empty, falls back to the referer URL or admin dashboard.', 'ventraconnect-social-login' ); ?>
-            </p>
-        </div>
-    </div>
-</div>
-
-<!-- Blacklisted redirects -->
-<div class="wsc-card wsc-card--row" style="margin-top:16px;align-items:flex-start;">
-    <div class="wsc-card__content">
-        <div class="wsc-card__title">
-            <?php echo esc_html__( 'Blacklisted redirects', 'ventraconnect-social-login' ); ?>
-        </div>
-        <p class="wsc-card__description">
-            <?php echo esc_html__( 'Use this to block unsafe destinations (e.g. external spam URLs) even if they’re passed via redirect parameters.', 'ventraconnect-social-login' ); ?>
-        </p>
-    </div>
-    <div class="wsc-card__control">
-        <div class="wsc-form-stack" style="min-width: 400px;">
-            <div class="wsc-form-group">
-                <label class="wsc-form-label">
-                    <?php echo esc_html__( 'Blocked URL patterns', 'ventraconnect-social-login' ); ?>
-                </label>
-                <textarea class="wsc-input"
-                          rows="4"
-                          name="ventraconnect_sl_settings[redirect_blacklist]"
-                          style="font-family: 'Courier New', monospace; font-size: 13px;"
-                          placeholder="/wp-admin&#10;?preview=&#10;example.com/unwanted"><?php echo esc_textarea( implode( "\n", $redirect_blacklist ) ); ?></textarea>
-            </div>
-            <p class="wsc-input-hint">
-                <?php echo esc_html__( 'Block matching patterns (one per line, case-insensitive).', 'ventraconnect-social-login' ); ?>
             </p>
         </div>
     </div>
@@ -1921,7 +1884,7 @@ class FieldsRenderer {
   							?>
   							<fieldset>
     <div class="wsc-radio-group">
-        <label class="wsc-radio-row" style="width:500px;">
+        <label class="wsc-radio-row vcsl-fluid" style="width:500px;">
             <input type="radio" name="ventraconnect_sl_settings[passwordless_mode]" value="off" <?php checked( $passwordless_mode, 'off' ); ?>>
             <div class="wsc-radio-content">
                 <div class="wsc-radio-title"><?php echo esc_html__( 'Off', 'ventraconnect-social-login' ); ?></div>
@@ -1934,7 +1897,7 @@ class FieldsRenderer {
             </div>
         </label>
         
-        <label class="wsc-radio-row" style="width:500px;">
+        <label class="wsc-radio-row vcsl-fluid" style="width:500px;">
             <input type="radio" name="ventraconnect_sl_settings[passwordless_mode]" value="recommended" <?php checked( $passwordless_mode, 'recommended' ); ?>>
             <div class="wsc-radio-content">
                 <div class="wsc-radio-title"><?php echo esc_html__( 'Recommended', 'ventraconnect-social-login' ); ?></div>
@@ -1948,7 +1911,7 @@ class FieldsRenderer {
             </div>
         </label>
         
-        <label class="wsc-radio-row" style="width:500px;">
+        <label class="wsc-radio-row vcsl-fluid" style="width:500px;">
             <input type="radio" name="ventraconnect_sl_settings[passwordless_mode]" value="strict" <?php checked( $passwordless_mode, 'strict' ); ?>>
             <div class="wsc-radio-content">
                 <div class="wsc-radio-title"><?php echo esc_html__( 'Strict', 'ventraconnect-social-login' ); ?></div>
@@ -4723,6 +4686,19 @@ class FieldsRenderer {
 
         echo '<div class="wsc-card" style="margin-top:12px;">';
         echo '<h3>' . esc_html__( 'Settings', 'ventraconnect-social-login' ) . '</h3>';
+
+        // Email-based methods depend on the site's mail delivery (informational only).
+        if ( in_array( $slug, [ 'magic_link', 'otp_email' ], true ) ) {
+            echo '<div class="wsc-notice wsc-notice--info vcs-email-delivery-notice">';
+            echo '<div class="wsc-notice__icon" aria-hidden="true">ℹ️</div>';
+            echo '<div class="wsc-notice__content">';
+            echo '<h4 class="wsc-notice__title">' . esc_html__( 'Improve email delivery reliability', 'ventraconnect-social-login' ) . '</h4>';
+            echo '<p class="wsc-notice__text">' . esc_html__( "Magic Link and Email OTP depend on your WordPress site's email delivery. We recommend configuring an SMTP or transactional email service to improve reliability and reduce missing login emails.", 'ventraconnect-social-login' ) . '</p>';
+            echo '<p class="wsc-notice__text" style="margin-top:6px;">' . esc_html__( 'After setup, use Send test email below to check that your site can send emails.', 'ventraconnect-social-login' ) . '</p>';
+            echo '</div>';
+            echo '</div>';
+        }
+
         echo '<table class="form-table" role="presentation">';
 
         // Active toggle
@@ -4910,7 +4886,7 @@ class FieldsRenderer {
                             </label>
                         <?php endforeach; ?>
                     </fieldset>
-                    <div style="margin-top:6px; width:500px;">
+                    <div class="vcsl-fluid" style="margin-top:6px; width:500px;">
                         <label><?php echo esc_html__( 'Custom URL', 'ventraconnect-social-login' ); ?>
                             <input type="url" class="wsc-admin wsc-input" name="ventraconnect_sl_settings[passkey][redirect_url]" value="<?php echo esc_attr( $passkey_url ); ?>" placeholder="<?php echo esc_attr( home_url( '/' ) ); ?>" <?php echo $disabled ? 'disabled' : ''; ?>>
                         </label>
@@ -5186,7 +5162,7 @@ class FieldsRenderer {
                             </label>
                         <?php endforeach; ?>
                     </fieldset>
-                    <div style="margin-top:6px; width:500px;">
+                    <div class="vcsl-fluid" style="margin-top:6px; width:500px;">
                         <label><?php echo esc_html__( 'Custom URL', 'ventraconnect-social-login' ); ?>
                             <input type="url" class="wsc-admin wsc-input" name="ventraconnect_sl_settings[magic_link][redirect_url]" value="<?php echo esc_attr( $ml_url ); ?>" placeholder="<?php echo esc_attr( home_url( '/' ) ); ?>" <?php echo $disabled ? 'disabled' : ''; ?>>
                         </label>
@@ -5208,7 +5184,7 @@ class FieldsRenderer {
             ];
             echo wp_kses( (string) ob_get_clean(), $allowed_admin_html );
 
-            echo '<tr><th scope="row">' . esc_html__( 'Email sender', 'ventraconnect-social-login' ) . '</th><td><input type="text" class="wsc-admin wsc-input" style="width:500px;" name="ventraconnect_sl_settings[magic_link][email_sender]" value="' . esc_attr( (string) ( $conf['email_sender'] ?? '' ) ) . '" placeholder="' . esc_attr__( 'e.g. Example Store Login', 'ventraconnect-social-login' ) . '"';
+            echo '<tr><th scope="row">' . esc_html__( 'Email sender', 'ventraconnect-social-login' ) . '</th><td><input type="text" class="wsc-admin wsc-input vcsl-fluid" style="width:500px;" name="ventraconnect_sl_settings[magic_link][email_sender]" value="' . esc_attr( (string) ( $conf['email_sender'] ?? '' ) ) . '" placeholder="' . esc_attr__( 'e.g. Example Store Login', 'ventraconnect-social-login' ) . '"';
             if ( ! empty( $disabled ) ) { echo ' ' . esc_attr( 'disabled' ); }
             echo '><p class="description wsc-small">' . esc_html__( 'Optional. Overrides the "From" name for emails sent by this provider. Leave blank to use the site default.', 'ventraconnect-social-login' ) . '</p></td></tr>';
 
@@ -5217,7 +5193,7 @@ class FieldsRenderer {
                 $magic_subject_default = __( 'Your secure sign-in link for {site_name}', 'ventraconnect-social-login' );
             }
 
-            echo '<tr><th scope="row">' . esc_html__( 'Email subject', 'ventraconnect-social-login' ) . '</th><td><input type="text" class="wsc-admin wsc-input" style="width:500px;" name="ventraconnect_sl_settings[magic_link][email_subject]" value="' . esc_attr( $magic_subject_default ) . '"';
+            echo '<tr><th scope="row">' . esc_html__( 'Email subject', 'ventraconnect-social-login' ) . '</th><td><input type="text" class="wsc-admin wsc-input vcsl-fluid" style="width:500px;" name="ventraconnect_sl_settings[magic_link][email_subject]" value="' . esc_attr( $magic_subject_default ) . '"';
             if ( ! empty( $disabled ) ) { echo ' ' . esc_attr( 'disabled' ); }
             echo '><p class="description wsc-small">' . esc_html__( 'Tags: {magic_link}, {site_name}, {user_email}', 'ventraconnect-social-login' ) . '</p></td></tr>';
 
@@ -5284,9 +5260,9 @@ class FieldsRenderer {
                             </label>
                         <?php endforeach; ?>
                     </fieldset>
-                    <div style="margin-top:6px; width:500px;">
+                    <div class="vcsl-fluid" style="margin-top:6px; width:500px;">
                         <label><?php echo esc_html__( 'Custom URL', 'ventraconnect-social-login' ); ?>
-                            <input class="wsc-input" style="width:500px;" type="url" class="regular-text" name="ventraconnect_sl_settings[otp_email][redirect_url]" value="<?php echo esc_attr( $otp_url ); ?>" placeholder="<?php echo esc_attr( home_url( '/' ) ); ?>" <?php echo $disabled ? 'disabled' : ''; ?>>
+                            <input class="wsc-input vcsl-fluid" style="width:500px;" type="url" name="ventraconnect_sl_settings[otp_email][redirect_url]" value="<?php echo esc_attr( $otp_url ); ?>" placeholder="<?php echo esc_attr( home_url( '/' ) ); ?>" <?php echo $disabled ? 'disabled' : ''; ?>>
                         </label>
                         <p class="description wsc-small" style="margin-top:4px;"><?php echo esc_html__( 'Only used when "Send to custom URL" is selected.', 'ventraconnect-social-login' ) . '</p>'; ?>
                     </div>
@@ -5306,7 +5282,7 @@ class FieldsRenderer {
             ];
             echo wp_kses( (string) ob_get_clean(), $allowed_admin_html );
 
-            echo '<tr><th scope="row">' . esc_html__( 'Email sender', 'ventraconnect-social-login' ) . '</th><td><input type="text" class="wsc-input" style="width:500px;" name="ventraconnect_sl_settings[otp_email][email_sender]" value="' . esc_attr( (string) ( $conf['email_sender'] ?? '' ) ) . '" placeholder="' . esc_attr__( 'e.g. Example Store Login', 'ventraconnect-social-login' ) . '"';
+            echo '<tr><th scope="row">' . esc_html__( 'Email sender', 'ventraconnect-social-login' ) . '</th><td><input type="text" class="wsc-input vcsl-fluid" style="width:500px;" name="ventraconnect_sl_settings[otp_email][email_sender]" value="' . esc_attr( (string) ( $conf['email_sender'] ?? '' ) ) . '" placeholder="' . esc_attr__( 'e.g. Example Store Login', 'ventraconnect-social-login' ) . '"';
             if ( ! empty( $disabled ) ) { echo ' ' . esc_attr( 'disabled' ); }
             echo '><p class="description wsc-small">' . esc_html__( 'Optional. Overrides the "From" name for emails sent by this provider. Leave blank to use the site default.', 'ventraconnect-social-login' ) . '</p></td></tr>';
 
@@ -5332,7 +5308,7 @@ class FieldsRenderer {
                 $otp_subject_default = __( 'Your {site_name} login code: {otp_code}', 'ventraconnect-social-login' );
             }
 
-            echo '<tr><th scope="row">' . esc_html__( 'Email subject', 'ventraconnect-social-login' ) . '</th><td><input type="text" class="wsc-input" style="width:500px;" name="ventraconnect_sl_settings[otp_email][email_subject]" value="' . esc_attr( $otp_subject_default ) . '"';
+            echo '<tr><th scope="row">' . esc_html__( 'Email subject', 'ventraconnect-social-login' ) . '</th><td><input type="text" class="wsc-input vcsl-fluid" style="width:500px;" name="ventraconnect_sl_settings[otp_email][email_subject]" value="' . esc_attr( $otp_subject_default ) . '"';
             if ( ! empty( $disabled ) ) { echo ' ' . esc_attr( 'disabled' ); }
             echo '><p class="description wsc-small">' . esc_html__( 'Tags: {otp_code}, {expires_in}, {site_name}, {user_email}', 'ventraconnect-social-login' ) . '</p></td></tr>';
 
@@ -5346,6 +5322,11 @@ class FieldsRenderer {
         }
 
         echo '</table>';
+
+        if ( in_array( $slug, [ 'magic_link', 'otp_email' ], true ) ) {
+            $this->renderInlineFormSection( $slug, $pro );
+            $this->renderEmailBrandingCard( $pro );
+        }
 
         // Button style section for visual consistency.
         // Controls Pro CTA visibility inside Button Style card.
@@ -5442,7 +5423,7 @@ class FieldsRenderer {
     $cid = $creds[ $slug ]['client_id'] ?? '';
     $cs  = $creds[ $slug ]['client_secret'] ?? '';
 
-    echo '<tr><th scope="row">' . esc_html( $label . ' ' . $id_label ) . '</th><td><input type="text" class="wsc-admin wsc-input" style="width:500px;" name="ventraconnect_sl_settings[provider_creds][' . esc_attr( $slug ) . '][client_id]" value="' . esc_attr( $cid ) . '"></td></tr>';
+    echo '<tr><th scope="row">' . esc_html( $label . ' ' . $id_label ) . '</th><td><input type="text" class="wsc-admin wsc-input vcsl-fluid" style="width:500px;" name="ventraconnect_sl_settings[provider_creds][' . esc_attr( $slug ) . '][client_id]" value="' . esc_attr( $cid ) . '"></td></tr>';
 
     $secret_help        = '';
     $secret_placeholder = '';
@@ -5452,7 +5433,7 @@ class FieldsRenderer {
         $secret_help        = esc_html__( 'In Azure → Certificates & secrets copy the Client Secret value shown when you create it. The shorter Secret ID will not authenticate.', 'ventraconnect-social-login' );
     }
 
-    echo '<tr><th scope="row">' . esc_html( $label . ' ' . $sec_label ) . '</th><td><input type="text" class="wsc-admin wsc-input" style="width:500px;" name="ventraconnect_sl_settings[provider_creds][' . esc_attr( $slug ) . '][client_secret]" value="' . esc_attr( $cs ) . '"' . ( $secret_placeholder ? ' placeholder="' . esc_attr( $secret_placeholder ) . '"' : '' ) . '>';
+    echo '<tr><th scope="row">' . esc_html( $label . ' ' . $sec_label ) . '</th><td><input type="text" class="wsc-admin wsc-input vcsl-fluid" style="width:500px;" name="ventraconnect_sl_settings[provider_creds][' . esc_attr( $slug ) . '][client_secret]" value="' . esc_attr( $cs ) . '"' . ( $secret_placeholder ? ' placeholder="' . esc_attr( $secret_placeholder ) . '"' : '' ) . '>';
     if ( $secret_help ) {
         echo '<p class="description wsc-small">' . wp_kses_post( $secret_help ) . '</p>';
     }
@@ -5460,7 +5441,7 @@ class FieldsRenderer {
 
     echo '</table>';
 
-    echo '<div style="width: 778px;text-align: end;padding-top: 16px;">';
+    echo '<div class="vcsl-fluid" style="width: 778px;text-align: end;padding-top: 16px;">';
     echo '<button type="submit" class="button button-primary wsc-save-provider wsc-save-provider-ajax" data-provider="' . esc_attr( $slug ) . '">' . esc_html__( 'Save Changes', 'ventraconnect-social-login' ) . '</button> ';
     echo '</div>';
     echo '</div>'; // Credentials card
@@ -5499,6 +5480,68 @@ class FieldsRenderer {
         echo wp_kses_post( $this->apply_preview_filters( $html ) );
     }
 }
+
+	/**
+	 * Inline form card for Magic Link / Email OTP (informational only; no settings).
+	 *
+	 * The inline forms are Pro shortcodes. With Pro active and the shortcode registered, show it with a Copy button;
+	 * with Pro active but no shortcode (a Pro version without inline forms), ask for a Pro update; otherwise describe
+	 * the Pro feature with documentation and upgrade links.
+	 */
+	private function renderInlineFormSection( string $slug, bool $pro ): void {
+		$shortcode = 'magic_link' === $slug ? 'ventraconnect_magic_link_form' : 'ventraconnect_email_otp_form';
+		$docs_url  = 'https://wpventra.com/docs/inline-magic-link-email-otp-forms/';
+		$state     = $pro ? ( shortcode_exists( $shortcode ) ? 'pro' : 'update' ) : 'free';
+		$code_id   = 'vcs-inline-form-shortcode-' . sanitize_html_class( $slug );
+
+		echo '<div class="wsc-card vcs-inline-form" data-vcs-inline-form="' . esc_attr( $state ) . '" style="margin-top:12px;">';
+		echo '<h3>' . esc_html__( 'Inline form', 'ventraconnect-social-login' );
+		if ( 'free' === $state ) {
+			echo ' <span class="wsc-pill wsc-pill-sm wsc-pill-soft-info">' . esc_html__( 'Pro', 'ventraconnect-social-login' ) . '</span>';
+		}
+		echo '</h3>';
+
+		if ( 'pro' === $state ) {
+			echo '<p class="description">' . esc_html(
+				'magic_link' === $slug
+					? __( 'Add this shortcode to a page, an Elementor Shortcode widget or an Elementor popup to show the Magic Link form inline. It uses the settings on this screen.', 'ventraconnect-social-login' )
+					: __( 'Add this shortcode to a page, an Elementor Shortcode widget or an Elementor popup to show the Email OTP form inline. It uses the settings on this screen.', 'ventraconnect-social-login' )
+			) . '</p>';
+			echo '<div class="wsc-row" style="margin-top:6px;"><code id="' . esc_attr( $code_id ) . '">[' . esc_html( $shortcode ) . ']</code> <button type="button" class="button wsc-copy" data-copy="#' . esc_attr( $code_id ) . '" data-label="' . esc_attr__( 'Copy', 'ventraconnect-social-login' ) . '" data-copied-label="' . esc_attr__( 'Copied', 'ventraconnect-social-login' ) . '">' . esc_html__( 'Copy', 'ventraconnect-social-login' ) . '</button></div>';
+			echo '<p class="wsc-small" style="margin:6px 0 0;"><a href="' . esc_url( $docs_url ) . '" target="_blank" rel="noopener">' . esc_html__( 'Inline forms guide', 'ventraconnect-social-login' ) . '</a></p>';
+		} elseif ( 'update' === $state ) {
+			echo '<p class="description">' . esc_html__( 'Inline forms need a newer version of VentraConnect Pro. Update VentraConnect Pro to use them.', 'ventraconnect-social-login' ) . '</p>';
+			echo '<p class="wsc-small" style="margin:6px 0 0;"><a href="' . esc_url( $docs_url ) . '" target="_blank" rel="noopener">' . esc_html__( 'Inline forms guide', 'ventraconnect-social-login' ) . '</a></p>';
+		} else {
+			echo '<p class="description">' . esc_html(
+				'magic_link' === $slug
+					? __( 'VentraConnect Pro adds an inline Magic Link form for WordPress pages, Elementor layouts and Elementor popups, so visitors can request a link right where the form appears. It uses the settings on this screen.', 'ventraconnect-social-login' )
+					: __( 'VentraConnect Pro adds an inline Email OTP form for WordPress pages, Elementor layouts and Elementor popups, so visitors can request and enter a code right where the form appears. It uses the settings on this screen.', 'ventraconnect-social-login' )
+			) . '</p>';
+			echo '<p class="wsc-small" style="margin:6px 0 0;"><a href="' . esc_url( $docs_url ) . '" target="_blank" rel="noopener">' . esc_html__( 'Learn about inline forms', 'ventraconnect-social-login' ) . '</a> &middot; <a href="' . esc_url( \VentraConnect\SocialLogin\Pro_Gates::upsell_link( 'inline_forms' ) ) . '" target="_blank" rel="noopener">' . esc_html__( 'Upgrade to Pro', 'ventraconnect-social-login' ) . '</a></p>';
+		}
+		echo '</div>';
+	}
+
+	/**
+	 * Email Branding card for Magic Link / Email OTP (informational only; no settings).
+	 *
+	 * Branding is a Pro feature configured in the General tab's Passwordless Email Branding section; this card only
+	 * links there, with Free and Pro alike.
+	 */
+	private function renderEmailBrandingCard( bool $pro ): void {
+		$branding_url = admin_url( 'admin.php?page=ventraconnect-sl-settings&tab=general' ) . '#vcsl-email-branding';
+
+		echo '<div class="wsc-card vcs-email-branding-card" data-vcs-email-branding="' . esc_attr( $pro ? 'pro' : 'free' ) . '" style="margin-top:12px;">';
+		echo '<h3>' . esc_html__( 'Email Branding', 'ventraconnect-social-login' );
+		if ( ! $pro ) {
+			echo ' <span class="wsc-pill wsc-pill-sm wsc-pill-soft-info">' . esc_html__( 'Pro', 'ventraconnect-social-login' ) . '</span>';
+		}
+		echo '</h3>';
+		echo '<p class="description">' . esc_html__( 'Customize your Magic Link and Email OTP emails with your logo, brand color and footer text using VentraConnect Pro.', 'ventraconnect-social-login' ) . '</p>';
+		echo '<p style="margin:10px 0 0;"><a class="button" href="' . esc_url( $branding_url ) . '">' . esc_html__( 'Configure Email Branding', 'ventraconnect-social-login' ) . '</a></p>';
+		echo '</div>';
+	}
 
 	/**
 	 * Apply preview-only transformations to field HTML: strip names and disable controls.

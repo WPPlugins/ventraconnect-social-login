@@ -2,14 +2,14 @@
 # This file is distributed under the GPLv2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Social Login, Passkeys, Magic Link & Email OTP – Passwordless Login by VentraConnect 1.4.7\n"
+"Project-Id-Version: Social Login, Passkeys, Magic Link & Email OTP – Passwordless Login by VentraConnect 1.4.8\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/ventraconnect-social-login\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-10-24T11:12:01+00:00\n"
+"POT-Creation-Date: 2026-11-17T09:20:35+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: ventraconnect-social-login\n"
@@ -66,6 +66,7 @@ msgstr ""
 #: includes/class-admin/integrationspreview/renderer.php:52
 #: includes/class-admin/pro-preview.php:45
 #: includes/class-admin/settings/fieldsrenderer.php:535
+#: includes/class-admin/settings/fieldsrenderer.php:5521
 #: includes/class-settings.php:487
 msgid "Upgrade to Pro"
 msgstr ""
@@ -116,16 +117,16 @@ msgstr ""
 
 #. translators: 1: Provider label.
 #: includes/admin/views/providers/partials/section-button-style.php:179
-#: includes/class-admin/settings/fieldsrenderer.php:1276
-#: includes/class-admin/settings/fieldsrenderer.php:1343
-#: includes/class-admin/settings/fieldsrenderer.php:1351
+#: includes/class-admin/settings/fieldsrenderer.php:1274
+#: includes/class-admin/settings/fieldsrenderer.php:1341
+#: includes/class-admin/settings/fieldsrenderer.php:1349
 #: includes/class-buttons.php:313
 #, php-format
 msgid "Continue with %1$s"
 msgstr ""
 
 #: includes/admin/views/providers/partials/section-button-style.php:193
-#: includes/class-admin/settings/fieldsrenderer.php:3075
+#: includes/class-admin/settings/fieldsrenderer.php:3038
 msgid "Button Style"
 msgstr ""
 
@@ -194,17 +195,17 @@ msgid "Theme"
 msgstr ""
 
 #: includes/admin/views/providers/partials/section-button-style.php:282
-#: includes/class-admin/settings/fieldsrenderer.php:1369
+#: includes/class-admin/settings/fieldsrenderer.php:1367
 msgid "Light"
 msgstr ""
 
 #: includes/admin/views/providers/partials/section-button-style.php:282
-#: includes/class-admin/settings/fieldsrenderer.php:1369
+#: includes/class-admin/settings/fieldsrenderer.php:1367
 msgid "Dark"
 msgstr ""
 
 #: includes/admin/views/providers/partials/section-button-style.php:282
-#: includes/class-admin/settings/fieldsrenderer.php:1369
+#: includes/class-admin/settings/fieldsrenderer.php:1367
 msgid "Minimal"
 msgstr ""
 
@@ -386,10 +387,10 @@ msgstr ""
 #. translators: 1: number of active social providers.
 #: includes/class-admin-user.php:64
 #: includes/class-admin/settings/fieldsrenderer.php:336
-#: includes/class-admin/settings/fieldsrenderer.php:910
-#: includes/class-admin/settings/fieldsrenderer.php:2083
-#: includes/class-admin/settings/fieldsrenderer.php:4144
-#: includes/class-admin/settings/fieldsrenderer.php:5660
+#: includes/class-admin/settings/fieldsrenderer.php:908
+#: includes/class-admin/settings/fieldsrenderer.php:2046
+#: includes/class-admin/settings/fieldsrenderer.php:4107
+#: includes/class-admin/settings/fieldsrenderer.php:5703
 #: includes/class-passwordless.php:174
 #: includes/class-passwordless.php:203
 #: includes/integrations/class-integration-woo.php:47
@@ -465,8 +466,16 @@ msgstr ""
 msgid "Linked Profiles"
 msgstr ""
 
+#: includes/class-admin/assets.php:56
+msgid "Your site's mail system accepted the test email. Check the inbox, including the spam folder."
+msgstr ""
+
+#: includes/class-admin/assets.php:57
+msgid "The test email could not be sent. Reload the page and try again."
+msgstr ""
+
 #: includes/class-admin/integrationspreview/blueprints.php:18
-#: includes/class-admin/settings/fieldsrenderer.php:4504
+#: includes/class-admin/settings/fieldsrenderer.php:4467
 #: includes/class-settings.php:409
 msgid "Community & Memberships"
 msgstr ""
@@ -519,7 +528,7 @@ msgstr ""
 #: includes/class-admin/integrationspreview/blueprints.php:94
 #: includes/class-admin/integrationspreview/blueprints.php:102
 #: includes/class-admin/integrationspreview/blueprints.php:111
-#: includes/class-admin/settings/fieldsrenderer.php:765
+#: includes/class-admin/settings/fieldsrenderer.php:763
 msgid "Login form"
 msgstr ""
 
@@ -529,7 +538,7 @@ msgstr ""
 #: includes/class-admin/integrationspreview/blueprints.php:72
 #: includes/class-admin/integrationspreview/blueprints.php:95
 #: includes/class-admin/integrationspreview/blueprints.php:112
-#: includes/class-admin/settings/fieldsrenderer.php:781
+#: includes/class-admin/settings/fieldsrenderer.php:779
 msgid "Register form"
 msgstr ""
 
@@ -566,7 +575,7 @@ msgid "Bring instant social sign-on to PeepSo community experiences."
 msgstr ""
 
 #: includes/class-admin/integrationspreview/blueprints.php:78
-#: includes/class-admin/settings/fieldsrenderer.php:4505
+#: includes/class-admin/settings/fieldsrenderer.php:4468
 #: includes/class-settings.php:410
 msgid "Courses & LMS"
 msgstr ""
@@ -639,11 +648,13 @@ msgstr ""
 #: includes/class-admin/integrationspreview/renderer.php:22
 #: includes/class-admin/settings/fieldsrenderer.php:51
 #: includes/class-admin/settings/fieldsrenderer.php:505
-#: includes/class-admin/settings/fieldsrenderer.php:1011
-#: includes/class-admin/settings/fieldsrenderer.php:1027
-#: includes/class-admin/settings/fieldsrenderer.php:1453
-#: includes/class-admin/settings/fieldsrenderer.php:4226
-#: includes/class-admin/settings/fieldsrenderer.php:4254
+#: includes/class-admin/settings/fieldsrenderer.php:1009
+#: includes/class-admin/settings/fieldsrenderer.php:1025
+#: includes/class-admin/settings/fieldsrenderer.php:1451
+#: includes/class-admin/settings/fieldsrenderer.php:4189
+#: includes/class-admin/settings/fieldsrenderer.php:4217
+#: includes/class-admin/settings/fieldsrenderer.php:5500
+#: includes/class-admin/settings/fieldsrenderer.php:5538
 msgid "Pro"
 msgstr ""
 
@@ -658,7 +669,7 @@ msgstr ""
 
 #: includes/class-admin/menu.php:36
 #: includes/class-admin/menu.php:37
-#: includes/class-admin/settings/fieldsrenderer.php:4725
+#: includes/class-admin/settings/fieldsrenderer.php:4688
 #: includes/class-settings.php:404
 #: ventraconnect-social-login.php:25
 msgid "Settings"
@@ -754,91 +765,91 @@ msgid "Not now"
 msgstr ""
 
 #: includes/class-admin/settings/fieldsrenderer.php:150
-#: includes/class-admin/settings/fieldsrenderer.php:588
+#: includes/class-admin/settings/fieldsrenderer.php:586
 msgid "Google"
 msgstr ""
 
 #: includes/class-admin/settings/fieldsrenderer.php:151
-#: includes/class-admin/settings/fieldsrenderer.php:589
+#: includes/class-admin/settings/fieldsrenderer.php:587
 msgid "Facebook"
 msgstr ""
 
 #: includes/class-admin/settings/fieldsrenderer.php:152
-#: includes/class-admin/settings/fieldsrenderer.php:594
+#: includes/class-admin/settings/fieldsrenderer.php:592
 msgid "Amazon"
 msgstr ""
 
 #: includes/class-admin/settings/fieldsrenderer.php:153
-#: includes/class-admin/settings/fieldsrenderer.php:590
-#: includes/class-admin/settings/fieldsrenderer.php:591
+#: includes/class-admin/settings/fieldsrenderer.php:588
+#: includes/class-admin/settings/fieldsrenderer.php:589
 msgid "X"
 msgstr ""
 
 #: includes/class-admin/settings/fieldsrenderer.php:154
-#: includes/class-admin/settings/fieldsrenderer.php:603
+#: includes/class-admin/settings/fieldsrenderer.php:601
 msgid "Twitch"
 msgstr ""
 
 #: includes/class-admin/settings/fieldsrenderer.php:155
-#: includes/class-admin/settings/fieldsrenderer.php:604
+#: includes/class-admin/settings/fieldsrenderer.php:602
 msgid "Reddit"
 msgstr ""
 
 #: includes/class-admin/settings/fieldsrenderer.php:156
-#: includes/class-admin/settings/fieldsrenderer.php:592
+#: includes/class-admin/settings/fieldsrenderer.php:590
 msgid "Microsoft"
 msgstr ""
 
 #: includes/class-admin/settings/fieldsrenderer.php:157
-#: includes/class-admin/settings/fieldsrenderer.php:597
+#: includes/class-admin/settings/fieldsrenderer.php:595
 msgid "Yahoo"
 msgstr ""
 
 #: includes/class-admin/settings/fieldsrenderer.php:158
-#: includes/class-admin/settings/fieldsrenderer.php:596
+#: includes/class-admin/settings/fieldsrenderer.php:594
 msgid "WordPress.com"
 msgstr ""
 
 #: includes/class-admin/settings/fieldsrenderer.php:159
-#: includes/class-admin/settings/fieldsrenderer.php:600
+#: includes/class-admin/settings/fieldsrenderer.php:598
 msgid "Slack"
 msgstr ""
 
 #: includes/class-admin/settings/fieldsrenderer.php:160
-#: includes/class-admin/settings/fieldsrenderer.php:598
+#: includes/class-admin/settings/fieldsrenderer.php:596
 msgid "Discord"
 msgstr ""
 
 #: includes/class-admin/settings/fieldsrenderer.php:161
-#: includes/class-admin/settings/fieldsrenderer.php:593
+#: includes/class-admin/settings/fieldsrenderer.php:591
 msgid "LinkedIn"
 msgstr ""
 
 #: includes/class-admin/settings/fieldsrenderer.php:162
-#: includes/class-admin/settings/fieldsrenderer.php:601
+#: includes/class-admin/settings/fieldsrenderer.php:599
 msgid "Spotify"
 msgstr ""
 
 #: includes/class-admin/settings/fieldsrenderer.php:163
-#: includes/class-admin/settings/fieldsrenderer.php:602
+#: includes/class-admin/settings/fieldsrenderer.php:600
 msgid "LINE"
 msgstr ""
 
 #: includes/class-admin/settings/fieldsrenderer.php:164
-#: includes/class-admin/settings/fieldsrenderer.php:599
+#: includes/class-admin/settings/fieldsrenderer.php:597
 msgid "TikTok"
 msgstr ""
 
 #: includes/class-admin/settings/fieldsrenderer.php:165
-#: includes/class-admin/settings/fieldsrenderer.php:595
+#: includes/class-admin/settings/fieldsrenderer.php:593
 msgid "GitHub"
 msgstr ""
 
 #: includes/class-admin/settings/fieldsrenderer.php:191
-#: includes/class-admin/settings/fieldsrenderer.php:993
-#: includes/class-admin/settings/fieldsrenderer.php:1092
-#: includes/class-admin/settings/fieldsrenderer.php:2144
-#: includes/class-admin/settings/fieldsrenderer.php:4160
+#: includes/class-admin/settings/fieldsrenderer.php:991
+#: includes/class-admin/settings/fieldsrenderer.php:1090
+#: includes/class-admin/settings/fieldsrenderer.php:2107
+#: includes/class-admin/settings/fieldsrenderer.php:4123
 #: includes/class-buttons.php:304
 #: includes/passkeys/core/services/class-webauthn-service.php:1022
 #: includes/passkeys/core/support/class-messages.php:33
@@ -847,25 +858,25 @@ msgstr ""
 
 #: includes/class-admin/settings/fieldsrenderer.php:192
 #: includes/class-admin/settings/fieldsrenderer.php:293
-#: includes/class-admin/settings/fieldsrenderer.php:945
-#: includes/class-admin/settings/fieldsrenderer.php:1044
-#: includes/class-admin/settings/fieldsrenderer.php:2112
-#: includes/class-admin/settings/fieldsrenderer.php:4183
-#: includes/class-admin/settings/fieldsrenderer.php:5671
+#: includes/class-admin/settings/fieldsrenderer.php:943
+#: includes/class-admin/settings/fieldsrenderer.php:1042
+#: includes/class-admin/settings/fieldsrenderer.php:2075
+#: includes/class-admin/settings/fieldsrenderer.php:4146
+#: includes/class-admin/settings/fieldsrenderer.php:5714
 #: includes/class-buttons.php:300
 msgid "Magic Link"
 msgstr ""
 
 #: includes/class-admin/settings/fieldsrenderer.php:193
 #: includes/class-admin/settings/fieldsrenderer.php:306
-#: includes/class-admin/settings/fieldsrenderer.php:4201
+#: includes/class-admin/settings/fieldsrenderer.php:4164
 msgid "Email OTP"
 msgstr ""
 
 #: includes/class-admin/settings/fieldsrenderer.php:227
 #: includes/class-admin/settings/fieldsrenderer.php:359
-#: includes/class-admin/settings/fieldsrenderer.php:673
-#: includes/class-admin/settings/fieldsrenderer.php:4167
+#: includes/class-admin/settings/fieldsrenderer.php:671
+#: includes/class-admin/settings/fieldsrenderer.php:4130
 msgid "Requires PHP 8.2+"
 msgstr ""
 
@@ -876,16 +887,16 @@ msgstr ""
 #: includes/class-admin/settings/fieldsrenderer.php:357
 #: includes/class-admin/settings/fieldsrenderer.php:389
 #: includes/class-admin/settings/fieldsrenderer.php:449
-#: includes/class-admin/settings/fieldsrenderer.php:677
-#: includes/class-admin/settings/fieldsrenderer.php:721
-#: includes/class-admin/settings/fieldsrenderer.php:951
-#: includes/class-admin/settings/fieldsrenderer.php:972
-#: includes/class-admin/settings/fieldsrenderer.php:1050
-#: includes/class-admin/settings/fieldsrenderer.php:1071
-#: includes/class-admin/settings/fieldsrenderer.php:1107
-#: includes/class-admin/settings/fieldsrenderer.php:4556
-#: includes/class-admin/settings/fieldsrenderer.php:4730
-#: includes/class-admin/settings/fieldsrenderer.php:5437
+#: includes/class-admin/settings/fieldsrenderer.php:675
+#: includes/class-admin/settings/fieldsrenderer.php:719
+#: includes/class-admin/settings/fieldsrenderer.php:949
+#: includes/class-admin/settings/fieldsrenderer.php:970
+#: includes/class-admin/settings/fieldsrenderer.php:1048
+#: includes/class-admin/settings/fieldsrenderer.php:1069
+#: includes/class-admin/settings/fieldsrenderer.php:1105
+#: includes/class-admin/settings/fieldsrenderer.php:4519
+#: includes/class-admin/settings/fieldsrenderer.php:4706
+#: includes/class-admin/settings/fieldsrenderer.php:5418
 msgid "Active"
 msgstr ""
 
@@ -1016,7 +1027,7 @@ msgid "Useful settings to review after enabling your login methods."
 msgstr ""
 
 #: includes/class-admin/settings/fieldsrenderer.php:471
-#: includes/class-admin/settings/fieldsrenderer.php:1155
+#: includes/class-admin/settings/fieldsrenderer.php:1153
 msgid "Button layout & theme"
 msgstr ""
 
@@ -1064,322 +1075,311 @@ msgstr ""
 msgid "Customize emails"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:650
+#: includes/class-admin/settings/fieldsrenderer.php:648
 msgid "No providers active – set up Social Login."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:668
-#: includes/class-admin/settings/fieldsrenderer.php:952
-#: includes/class-admin/settings/fieldsrenderer.php:973
-#: includes/class-admin/settings/fieldsrenderer.php:1051
-#: includes/class-admin/settings/fieldsrenderer.php:1072
-#: includes/class-admin/settings/fieldsrenderer.php:4174
-#: includes/class-admin/settings/fieldsrenderer.php:4192
-#: includes/class-admin/settings/fieldsrenderer.php:4210
-#: includes/class-admin/settings/fieldsrenderer.php:4354
+#: includes/class-admin/settings/fieldsrenderer.php:666
+#: includes/class-admin/settings/fieldsrenderer.php:950
+#: includes/class-admin/settings/fieldsrenderer.php:971
+#: includes/class-admin/settings/fieldsrenderer.php:1049
+#: includes/class-admin/settings/fieldsrenderer.php:1070
+#: includes/class-admin/settings/fieldsrenderer.php:4137
+#: includes/class-admin/settings/fieldsrenderer.php:4155
+#: includes/class-admin/settings/fieldsrenderer.php:4173
+#: includes/class-admin/settings/fieldsrenderer.php:4317
 msgid "Disabled"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:683
-#: includes/class-admin/settings/fieldsrenderer.php:700
-#: includes/class-admin/settings/fieldsrenderer.php:1927
-#: includes/class-admin/settings/fieldsrenderer.php:4090
-#: includes/class-admin/settings/fieldsrenderer.php:4297
-#: includes/class-admin/settings/fieldsrenderer.php:4315
-#: includes/class-admin/settings/fieldsrenderer.php:4571
+#: includes/class-admin/settings/fieldsrenderer.php:681
+#: includes/class-admin/settings/fieldsrenderer.php:698
+#: includes/class-admin/settings/fieldsrenderer.php:1890
+#: includes/class-admin/settings/fieldsrenderer.php:4053
+#: includes/class-admin/settings/fieldsrenderer.php:4260
+#: includes/class-admin/settings/fieldsrenderer.php:4278
+#: includes/class-admin/settings/fieldsrenderer.php:4534
 msgid "Off"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:694
-#: includes/class-admin/settings/fieldsrenderer.php:1954
+#: includes/class-admin/settings/fieldsrenderer.php:692
+#: includes/class-admin/settings/fieldsrenderer.php:1917
 msgid "Strict"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:697
-#: includes/class-admin/settings/fieldsrenderer.php:1940
+#: includes/class-admin/settings/fieldsrenderer.php:695
+#: includes/class-admin/settings/fieldsrenderer.php:1903
 msgid "Recommended"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:707
-#: includes/class-admin/settings/fieldsrenderer.php:4576
+#: includes/class-admin/settings/fieldsrenderer.php:705
+#: includes/class-admin/settings/fieldsrenderer.php:4539
 msgid "Not installed"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:710
+#: includes/class-admin/settings/fieldsrenderer.php:708
 msgid "Installed – see WooCommerce tab"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:723
+#: includes/class-admin/settings/fieldsrenderer.php:721
 msgid "Not available"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:725
-#: includes/class-admin/settings/fieldsrenderer.php:1110
+#: includes/class-admin/settings/fieldsrenderer.php:723
+#: includes/class-admin/settings/fieldsrenderer.php:1108
 msgid "Installed – not configured"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:742
+#: includes/class-admin/settings/fieldsrenderer.php:740
 msgid "General Settings"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:745
+#: includes/class-admin/settings/fieldsrenderer.php:743
 msgid "Configure global settings for social login including display options, redirects, and authentication behavior."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:755
+#: includes/class-admin/settings/fieldsrenderer.php:753
 msgid "Show on WordPress login/register"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:758
+#: includes/class-admin/settings/fieldsrenderer.php:756
 msgid "Display social login buttons on the standard WordPress login and registration pages."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:775
+#: includes/class-admin/settings/fieldsrenderer.php:773
 msgid "Enable on login form"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:791
+#: includes/class-admin/settings/fieldsrenderer.php:789
 msgid "Enable on register form"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:808
-#: includes/class-admin/settings/fieldsrenderer.php:831
+#: includes/class-admin/settings/fieldsrenderer.php:806
+#: includes/class-admin/settings/fieldsrenderer.php:829
 msgid "Allow new accounts from default login forms"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:812
+#: includes/class-admin/settings/fieldsrenderer.php:810
 msgid "When disabled, VentraConnect Methods on standard login forms (wp-login and theme login widgets/shortcodes) can only sign in existing users. New accounts must be created via your registration or checkout forms."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:843
-#: includes/class-admin/settings/fieldsrenderer.php:863
+#: includes/class-admin/settings/fieldsrenderer.php:841
+#: includes/class-admin/settings/fieldsrenderer.php:861
 msgid "Use popup for OAuth"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:847
+#: includes/class-admin/settings/fieldsrenderer.php:845
 msgid "Open provider authorization in a popup window (recommended). When enabled, provider auth will open in a centered popup and close after authentication. Useful for preserving the current page context."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:877
+#: includes/class-admin/settings/fieldsrenderer.php:875
 msgid "Login status"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:880
+#: includes/class-admin/settings/fieldsrenderer.php:878
 msgid "See which login methods are active and what's available on your site."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:888
+#: includes/class-admin/settings/fieldsrenderer.php:886
 msgid "No providers active"
 msgstr ""
 
 #. translators: %s: comma-separated list of active providers.
-#: includes/class-admin/settings/fieldsrenderer.php:918
+#: includes/class-admin/settings/fieldsrenderer.php:916
 #, php-format
 msgid "Active: %s"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:927
+#: includes/class-admin/settings/fieldsrenderer.php:925
 msgid "Configure in Social Login tab"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:966
-#: includes/class-admin/settings/fieldsrenderer.php:1065
-#: includes/class-admin/settings/fieldsrenderer.php:2126
-#: includes/class-admin/settings/fieldsrenderer.php:5682
+#: includes/class-admin/settings/fieldsrenderer.php:964
+#: includes/class-admin/settings/fieldsrenderer.php:1063
+#: includes/class-admin/settings/fieldsrenderer.php:2089
+#: includes/class-admin/settings/fieldsrenderer.php:5725
 msgid "OTP Email"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:1007
-#: includes/class-admin/settings/fieldsrenderer.php:1121
+#: includes/class-admin/settings/fieldsrenderer.php:1005
+#: includes/class-admin/settings/fieldsrenderer.php:1119
 #: includes/class-passwordless.php:311
 msgid "WooCommerce login"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:1023
-#: includes/class-admin/settings/fieldsrenderer.php:1137
-#: includes/class-admin/settings/fieldsrenderer.php:1864
-#: includes/class-admin/settings/fieldsrenderer.php:1891
-#: includes/class-admin/settings/fieldsrenderer.php:4219
+#: includes/class-admin/settings/fieldsrenderer.php:1021
+#: includes/class-admin/settings/fieldsrenderer.php:1135
+#: includes/class-admin/settings/fieldsrenderer.php:1827
+#: includes/class-admin/settings/fieldsrenderer.php:1854
+#: includes/class-admin/settings/fieldsrenderer.php:4182
 #: includes/class-settings.php:406
 msgid "Password Phaseout"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:1158
+#: includes/class-admin/settings/fieldsrenderer.php:1156
 msgid "Choose between full-width labeled buttons or compact icon buttons, and set the global theme."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:1165
+#: includes/class-admin/settings/fieldsrenderer.php:1163
 msgid "Choose button layout"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:1168
+#: includes/class-admin/settings/fieldsrenderer.php:1166
 msgid "Wide (labels) or compact icons for all providers."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:1181
+#: includes/class-admin/settings/fieldsrenderer.php:1179
 msgid "Wide (labels)"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:1184
+#: includes/class-admin/settings/fieldsrenderer.php:1182
 msgid "Best for login forms & checkout"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:1198
+#: includes/class-admin/settings/fieldsrenderer.php:1196
 msgid "Compact (icons)"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:1201
+#: includes/class-admin/settings/fieldsrenderer.php:1199
 msgid "Best for tight headers / nav bars"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:1366
+#: includes/class-admin/settings/fieldsrenderer.php:1364
 msgid "Global theme"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:1379
+#: includes/class-admin/settings/fieldsrenderer.php:1377
 msgid "Applies to all providers unless overridden per provider."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:1382
+#: includes/class-admin/settings/fieldsrenderer.php:1380
 msgid "Applies to all providers unless overridden per provider. Additional themes and per-provider overrides are available in Pro."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:1452
+#: includes/class-admin/settings/fieldsrenderer.php:1450
 msgid "Passwordless Email Branding"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:1456
+#: includes/class-admin/settings/fieldsrenderer.php:1454
 msgid "Customize the shared email wrapper for Magic Link, Email OTP, and Passkey verification emails."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:1461
+#: includes/class-admin/settings/fieldsrenderer.php:1459
 msgid "VentraConnect already includes polished default passwordless emails. Upgrade to Pro to add your logo, accent color, and footer text."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:1468
-#: includes/class-admin/settings/fieldsrenderer.php:1478
+#: includes/class-admin/settings/fieldsrenderer.php:1466
+#: includes/class-admin/settings/fieldsrenderer.php:1476
 msgid "Enable branded wrapper"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:1469
+#: includes/class-admin/settings/fieldsrenderer.php:1467
 msgid "When enabled, the shared passwordless email wrapper can show a logo, accent color, and footer text."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:1484
+#: includes/class-admin/settings/fieldsrenderer.php:1482
 msgid "Logo"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:1488
+#: includes/class-admin/settings/fieldsrenderer.php:1486
 msgid "Select logo"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:1490
+#: includes/class-admin/settings/fieldsrenderer.php:1488
 msgid "Choose an image from the Media Library or paste an image URL. Recommended: use a logo around 200–300px wide with a transparent or white background."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:1495
+#: includes/class-admin/settings/fieldsrenderer.php:1493
 msgid "Accent color"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:1502
+#: includes/class-admin/settings/fieldsrenderer.php:1500
 msgid "Footer text"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:1504
+#: includes/class-admin/settings/fieldsrenderer.php:1502
 msgid "Need help? Contact support@example.com. If you did not request this sign-in email, you can safely ignore it."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:1505
+#: includes/class-admin/settings/fieldsrenderer.php:1503
 msgid "Good footer text is short and trust-focused, such as support, legal, or security guidance."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:1518
+#: includes/class-admin/settings/fieldsrenderer.php:1516
 msgid "Redirects & Security"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:1521
+#: includes/class-admin/settings/fieldsrenderer.php:1519
 msgid "Control where users land after social login and block unsafe redirect targets."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:1529
-msgid "Prevent external redirect overrides"
+#: includes/class-admin/settings/fieldsrenderer.php:1527
+msgid "Redirect safety"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:1532
-msgid "Ignore redirect URLs passed in the request and keep users on safe, whitelisted URLs after login. Helps prevent open-redirect issues."
+#: includes/class-admin/settings/fieldsrenderer.php:1530
+msgid "VentraConnect validates sign-in redirects using WordPress's safe redirect handling. External destinations that WordPress doesn't allow, along with redirects back to the login page, are replaced with your site's home page."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:1543
-msgid "Disable external redirects"
+#: includes/class-admin/settings/fieldsrenderer.php:1533
+msgid "These protections apply automatically, including to the Default redirect URLs below."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:1553
+#: includes/class-admin/settings/fieldsrenderer.php:1537
+msgid "Always on"
+msgstr ""
+
+#: includes/class-admin/settings/fieldsrenderer.php:1545
 msgid "Default redirect URL"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:1556
+#: includes/class-admin/settings/fieldsrenderer.php:1548
 msgid "If empty, VentraConnect falls back to the original page, referrer, or the WordPress dashboard."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:1563
+#: includes/class-admin/settings/fieldsrenderer.php:1555
 msgid "for Login"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:1573
+#: includes/class-admin/settings/fieldsrenderer.php:1565
 msgid "for Register"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:1582
+#: includes/class-admin/settings/fieldsrenderer.php:1574
 msgid "If empty, falls back to the referer URL or admin dashboard."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:1592
-msgid "Blacklisted redirects"
-msgstr ""
-
-#: includes/class-admin/settings/fieldsrenderer.php:1595
-msgid "Use this to block unsafe destinations (e.g. external spam URLs) even if they’re passed via redirect parameters."
-msgstr ""
-
-#: includes/class-admin/settings/fieldsrenderer.php:1602
-msgid "Blocked URL patterns"
-msgstr ""
-
-#: includes/class-admin/settings/fieldsrenderer.php:1611
-msgid "Block matching patterns (one per line, case-insensitive)."
-msgstr ""
-
-#: includes/class-admin/settings/fieldsrenderer.php:1622
+#: includes/class-admin/settings/fieldsrenderer.php:1585
 msgid "Privacy & Data Consent"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:1625
+#: includes/class-admin/settings/fieldsrenderer.php:1588
 msgid "Confirm that your privacy policy covers social login and the data shared by providers."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:1636
+#: includes/class-admin/settings/fieldsrenderer.php:1599
 msgid "I’ve updated my privacy policy to cover social login."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:1641
+#: includes/class-admin/settings/fieldsrenderer.php:1604
 msgid "This plugin requests basic profile data (email, name, avatar, URL). Users can unlink access from their provider account page."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:1653
+#: includes/class-admin/settings/fieldsrenderer.php:1616
 msgid "Shortcodes & Template Usage"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:1656
+#: includes/class-admin/settings/fieldsrenderer.php:1619
 msgid "Use these shortcodes on normal WordPress pages, widgets, and templates."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:1665
+#: includes/class-admin/settings/fieldsrenderer.php:1628
 msgid "Main shortcode"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:1677
-#: includes/class-admin/settings/fieldsrenderer.php:1680
-#: includes/class-admin/settings/fieldsrenderer.php:5425
+#: includes/class-admin/settings/fieldsrenderer.php:1640
+#: includes/class-admin/settings/fieldsrenderer.php:1643
+#: includes/class-admin/settings/fieldsrenderer.php:5406
+#: includes/class-admin/settings/fieldsrenderer.php:5510
 #: includes/class-admin/views/providers/amazon-getting-started.php:49
 #: includes/class-admin/views/providers/discord-getting-started.php:38
 #: includes/class-admin/views/providers/facebook-getting-started.php:52
@@ -1400,8 +1400,9 @@ msgstr ""
 msgid "Copy"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:1678
-#: includes/class-admin/settings/fieldsrenderer.php:5425
+#: includes/class-admin/settings/fieldsrenderer.php:1641
+#: includes/class-admin/settings/fieldsrenderer.php:5406
+#: includes/class-admin/settings/fieldsrenderer.php:5510
 #: includes/class-admin/views/providers/amazon-getting-started.php:49
 #: includes/class-admin/views/providers/discord-getting-started.php:38
 #: includes/class-admin/views/providers/facebook-getting-started.php:52
@@ -1422,1580 +1423,1592 @@ msgstr ""
 msgid "Copied"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:1686
+#: includes/class-admin/settings/fieldsrenderer.php:1649
 msgid "Use the shortcode on normal WordPress pages and templates. LMS, membership, community, and WooCommerce login/register/account/checkout forms use Pro integration placement settings. Advanced passkey placement on those integration-owned surfaces is included in Pro."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:1782
+#: includes/class-admin/settings/fieldsrenderer.php:1745
 msgid "Debug & Diagnostics"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:1785
+#: includes/class-admin/settings/fieldsrenderer.php:1748
 msgid "Enable logging and integration debug helpers while troubleshooting."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:1800
-#: includes/class-admin/settings/fieldsrenderer.php:4288
+#: includes/class-admin/settings/fieldsrenderer.php:1763
+#: includes/class-admin/settings/fieldsrenderer.php:4251
 msgid "Debug mode"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:1803
+#: includes/class-admin/settings/fieldsrenderer.php:1766
 msgid "Logs OAuth errors to the PHP error log and surfaces extra details in admin notices."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:1818
+#: includes/class-admin/settings/fieldsrenderer.php:1781
 msgid "Integration debug (Pro)"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:1821
+#: includes/class-admin/settings/fieldsrenderer.php:1784
 msgid "Records each integration hook to the debug log and displays a placement badge for administrators on the front-end."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:1866
+#: includes/class-admin/settings/fieldsrenderer.php:1829
 msgid "Configure how VentraConnect phases out password login across your site. In Recommended mode, customers sign in with Social Login, magic links, one-time codes, or passkeys. Password login is blocked for normal users but still available to site administrators as a fallback."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:1884
+#: includes/class-admin/settings/fieldsrenderer.php:1847
 msgid "WooCommerce & Password Phaseout"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:1885
+#: includes/class-admin/settings/fieldsrenderer.php:1848
 msgid "When Password Phaseout is enabled, customers will sign in using Social Login, email magic links, one-time codes, or passkeys instead of a password."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:1886
+#: includes/class-admin/settings/fieldsrenderer.php:1849
 msgid "WooCommerce new account emails or custom templates may still mention setting or changing a password. We recommend reviewing those email templates so the wording matches your passwordless login flow."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:1896
+#: includes/class-admin/settings/fieldsrenderer.php:1859
 msgid "Step 1. Choose how to phase out password login"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:1928
+#: includes/class-admin/settings/fieldsrenderer.php:1891
 msgid "Password phaseout is optional"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:1941
+#: includes/class-admin/settings/fieldsrenderer.php:1904
 msgid "Passwordless methods are primary; passwords allowed for admins only"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:1955
+#: includes/class-admin/settings/fieldsrenderer.php:1918
 msgid "Phase out password login completely on supported forms. Maximum security, no password fields shown."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2000
+#: includes/class-admin/settings/fieldsrenderer.php:1963
 msgid "Step 2. Check readiness"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2022
+#: includes/class-admin/settings/fieldsrenderer.php:1985
 #: includes/class-passwordless.php:278
 msgid "WordPress login"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2042
+#: includes/class-admin/settings/fieldsrenderer.php:2005
 msgid "Password Phaseout Readiness"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2048
+#: includes/class-admin/settings/fieldsrenderer.php:2011
 msgid "Recommended mode:"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2051
+#: includes/class-admin/settings/fieldsrenderer.php:2014
 msgid "Ready to enable (at least one passwordless method is active)."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2053
+#: includes/class-admin/settings/fieldsrenderer.php:2016
 msgid "Not ready yet – enable at least one passwordless method."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2060
+#: includes/class-admin/settings/fieldsrenderer.php:2023
 msgid "Strict mode:"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2063
+#: includes/class-admin/settings/fieldsrenderer.php:2026
 msgid "Ready to enable (multiple passwordless methods are active)."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2065
+#: includes/class-admin/settings/fieldsrenderer.php:2028
 msgid "Not ready yet – enable at least two passwordless methods."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2075
+#: includes/class-admin/settings/fieldsrenderer.php:2038
 msgid "Available methods:"
 msgstr ""
 
 #. translators: 1: number of active social providers.
-#: includes/class-admin/settings/fieldsrenderer.php:2087
+#: includes/class-admin/settings/fieldsrenderer.php:2050
 #, php-format
 msgid "%d active provider(s)"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2094
-#: includes/class-admin/settings/fieldsrenderer.php:2108
-#: includes/class-admin/settings/fieldsrenderer.php:2122
-#: includes/class-admin/settings/fieldsrenderer.php:2140
-#: includes/class-admin/settings/fieldsrenderer.php:3956
-#: includes/class-admin/settings/fieldsrenderer.php:3961
+#: includes/class-admin/settings/fieldsrenderer.php:2057
+#: includes/class-admin/settings/fieldsrenderer.php:2071
+#: includes/class-admin/settings/fieldsrenderer.php:2085
+#: includes/class-admin/settings/fieldsrenderer.php:2103
+#: includes/class-admin/settings/fieldsrenderer.php:3919
+#: includes/class-admin/settings/fieldsrenderer.php:3924
 msgid "disabled"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2108
-#: includes/class-admin/settings/fieldsrenderer.php:2122
-#: includes/class-admin/settings/fieldsrenderer.php:2140
-#: includes/class-admin/settings/fieldsrenderer.php:3956
-#: includes/class-admin/settings/fieldsrenderer.php:3961
+#: includes/class-admin/settings/fieldsrenderer.php:2071
+#: includes/class-admin/settings/fieldsrenderer.php:2085
+#: includes/class-admin/settings/fieldsrenderer.php:2103
+#: includes/class-admin/settings/fieldsrenderer.php:3919
+#: includes/class-admin/settings/fieldsrenderer.php:3924
 msgid "enabled"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2154
+#: includes/class-admin/settings/fieldsrenderer.php:2117
 msgid "Passwordless login methods are active on:"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2167
+#: includes/class-admin/settings/fieldsrenderer.php:2130
 msgid "not available"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2172
+#: includes/class-admin/settings/fieldsrenderer.php:2135
 msgid "active"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2177
+#: includes/class-admin/settings/fieldsrenderer.php:2140
 msgid "available but not enabled"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2227
-#: includes/class-admin/settings/fieldsrenderer.php:5439
+#: includes/class-admin/settings/fieldsrenderer.php:2190
+#: includes/class-admin/settings/fieldsrenderer.php:5420
 #: includes/class-settings.php:1143
 msgid "Client ID"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2228
-#: includes/class-admin/settings/fieldsrenderer.php:5440
+#: includes/class-admin/settings/fieldsrenderer.php:2191
+#: includes/class-admin/settings/fieldsrenderer.php:5421
 #: includes/class-settings.php:1144
 msgid "Client Secret"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2232
-#: includes/class-admin/settings/fieldsrenderer.php:5381
+#: includes/class-admin/settings/fieldsrenderer.php:2195
+#: includes/class-admin/settings/fieldsrenderer.php:5362
 msgid "Getting Started"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2239
-#: includes/class-admin/settings/fieldsrenderer.php:5433
+#: includes/class-admin/settings/fieldsrenderer.php:2202
+#: includes/class-admin/settings/fieldsrenderer.php:5414
 msgid "Credentials"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2252
-#: includes/class-admin/settings/fieldsrenderer.php:5357
-#: includes/class-admin/settings/fieldsrenderer.php:5464
-#: includes/class-admin/settings/fieldsrenderer.php:5493
+#: includes/class-admin/settings/fieldsrenderer.php:2215
+#: includes/class-admin/settings/fieldsrenderer.php:5338
+#: includes/class-admin/settings/fieldsrenderer.php:5445
+#: includes/class-admin/settings/fieldsrenderer.php:5474
 msgid "Save Changes"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2283
-#: includes/class-admin/settings/fieldsrenderer.php:2363
+#: includes/class-admin/settings/fieldsrenderer.php:2246
+#: includes/class-admin/settings/fieldsrenderer.php:2326
 msgid "Linked account on {site_name}"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2289
-#: includes/class-admin/settings/fieldsrenderer.php:2410
+#: includes/class-admin/settings/fieldsrenderer.php:2252
+#: includes/class-admin/settings/fieldsrenderer.php:2373
 msgid "Finish your signup"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2290
-#: includes/class-admin/settings/fieldsrenderer.php:2418
+#: includes/class-admin/settings/fieldsrenderer.php:2253
+#: includes/class-admin/settings/fieldsrenderer.php:2381
 msgid "We couldn’t get your email from {provider_name}. Please enter your email to complete your login."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2295
+#: includes/class-admin/settings/fieldsrenderer.php:2258
 msgid "Core Notifications"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2296
+#: includes/class-admin/settings/fieldsrenderer.php:2259
 msgid "Choose which core emails to send when a user registers via social login."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2302
+#: includes/class-admin/settings/fieldsrenderer.php:2265
 msgid "Send admin notification for new social users"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2303
+#: includes/class-admin/settings/fieldsrenderer.php:2266
 msgid "Notify site administrators when a new user registers via social login."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2310
+#: includes/class-admin/settings/fieldsrenderer.php:2273
 msgid "Enable admin notifications"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2317
+#: includes/class-admin/settings/fieldsrenderer.php:2280
 msgid "Use default WordPress \"New User\" email"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2318
+#: includes/class-admin/settings/fieldsrenderer.php:2281
 msgid "Send the standard WordPress new user email to customers who register via social login."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2325
+#: includes/class-admin/settings/fieldsrenderer.php:2288
 msgid "Enable WordPress email"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2335
+#: includes/class-admin/settings/fieldsrenderer.php:2298
 msgid "Linked Account Notifications"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2338
+#: includes/class-admin/settings/fieldsrenderer.php:2301
 msgid "Notify users and customize the email when a new provider is linked to their account."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2345
+#: includes/class-admin/settings/fieldsrenderer.php:2308
 msgid "Send email when user links a new social account"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2346
+#: includes/class-admin/settings/fieldsrenderer.php:2309
 msgid "Automatically notify users via email when they connect a new social provider to their account."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2353
+#: includes/class-admin/settings/fieldsrenderer.php:2316
 msgid "Enable notifications"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2361
+#: includes/class-admin/settings/fieldsrenderer.php:2324
 msgid "Subject"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2369
+#: includes/class-admin/settings/fieldsrenderer.php:2332
 msgid "Body"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2371
+#: includes/class-admin/settings/fieldsrenderer.php:2334
 msgid "You just connected {provider_name} to your account on {site_name}. If this wasn't you, contact us at {admin_email}"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2372
+#: includes/class-admin/settings/fieldsrenderer.php:2335
 msgid "Available tags: {site_name}, {user_login}, {user_email}, {display_name}, {provider_name}, {admin_email}"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2382
+#: includes/class-admin/settings/fieldsrenderer.php:2345
 msgid "Handling Missing Emails"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2385
+#: includes/class-admin/settings/fieldsrenderer.php:2348
 msgid "Control what happens when a provider does not return an email address."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2392
+#: includes/class-admin/settings/fieldsrenderer.php:2355
 msgid "Ask user (recommended)"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2393
+#: includes/class-admin/settings/fieldsrenderer.php:2356
 msgid "Prompt users to provide their email address when the social provider does not return one."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2400
+#: includes/class-admin/settings/fieldsrenderer.php:2363
 msgid "Enable email prompt"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2408
+#: includes/class-admin/settings/fieldsrenderer.php:2371
 msgid "Finish Signup Title"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2416
+#: includes/class-admin/settings/fieldsrenderer.php:2379
 msgid "Finish Signup Message"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2419
+#: includes/class-admin/settings/fieldsrenderer.php:2382
 msgid "You can use {provider_name} in the message."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2431
+#: includes/class-admin/settings/fieldsrenderer.php:2394
 msgid "Note: If you're using <strong>\"Ask user for email\"</strong>, please re-save your permalinks under <strong>Settings → Permalinks</strong> to register the new <code>/social-login/complete-email/</code> route."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2486
+#: includes/class-admin/settings/fieldsrenderer.php:2449
 msgid "WooCommerce Integration"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2487
+#: includes/class-admin/settings/fieldsrenderer.php:2450
 msgid "Show your VentraConnect sign-in methods (social login, Magic Link, Email OTP and passkeys) on WooCommerce pages, and choose where they appear and what happens after sign-in."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2494
+#: includes/class-admin/settings/fieldsrenderer.php:2457
 msgid "WooCommerce is not installed or active, so these settings cannot be changed. Your saved settings are kept and take effect again when WooCommerce is active."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2503
+#: includes/class-admin/settings/fieldsrenderer.php:2466
 msgid "WooCommerce decides whether customers can create an account on the My Account page and during checkout (WooCommerce > Settings > Accounts & Privacy). Social login, Magic Link and Email OTP follow those settings: where WooCommerce does not allow new accounts, they only sign in existing customers. Passkey account creation follows the WordPress \"Anyone can register\" setting (Settings > General) instead."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2506
+#: includes/class-admin/settings/fieldsrenderer.php:2469
 msgid "Your VentraConnect settings for each sign-in method still apply on top of this. For example, a method that is turned off, or set to sign in existing users only, cannot create an account on a WooCommerce page either, even where WooCommerce allows new accounts."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2517
-#: includes/class-admin/settings/fieldsrenderer.php:2537
+#: includes/class-admin/settings/fieldsrenderer.php:2480
+#: includes/class-admin/settings/fieldsrenderer.php:2500
 msgid "Show VentraConnect sign-in on WooCommerce pages"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2521
+#: includes/class-admin/settings/fieldsrenderer.php:2484
 msgid "Adds your active VentraConnect sign-in methods (social login, Magic Link, Email OTP and passkeys) to the WooCommerce places you choose below. Customers can sign in there, or create an account where WooCommerce and your settings allow it. When this is off, nothing is added to WooCommerce pages and the settings below have no effect."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2547
+#: includes/class-admin/settings/fieldsrenderer.php:2510
 msgid "Your checkout page uses the WooCommerce Checkout block. VentraConnect checkout placements only work with the classic checkout ([woocommerce_checkout] shortcode), so nothing will appear on this checkout page. To show VentraConnect sign-in at checkout, switch the checkout page to the classic shortcode. The My Account placements are not affected."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2560
+#: includes/class-admin/settings/fieldsrenderer.php:2523
 msgid "WooCommerce new account email"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2564
+#: includes/class-admin/settings/fieldsrenderer.php:2527
 msgid "When a customer creates a new account with social login, Magic Link or Email OTP from a VentraConnect form on a WooCommerce page, WooCommerce sends them its standard \"New account\" email. Accounts created with a passkey are not covered, and accounts created elsewhere on your site use the VentraConnect emails instead."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2580
+#: includes/class-admin/settings/fieldsrenderer.php:2543
 msgid "Send the WooCommerce \"New account\" email"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2589
+#: includes/class-admin/settings/fieldsrenderer.php:2552
 msgid "Login & Registration placement"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2592
+#: includes/class-admin/settings/fieldsrenderer.php:2555
 msgid "Choose where VentraConnect sign-in appears on the WooCommerce login and registration forms."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2595
+#: includes/class-admin/settings/fieldsrenderer.php:2558
 msgid "Login form (My Account and checkout)"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2597
+#: includes/class-admin/settings/fieldsrenderer.php:2560
 msgid "WooCommerce uses the same login form on the My Account page and on the classic checkout (the \"Returning customer? Click here to login\" link, when WooCommerce shows it). This placement adds VentraConnect sign-in to both."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2603
-#: includes/class-admin/settings/fieldsrenderer.php:2638
-#: includes/class-admin/settings/fieldsrenderer.php:2681
-#: includes/class-admin/settings/fieldsrenderer.php:2728
-#: includes/class-admin/settings/fieldsrenderer.php:4834
-#: includes/class-admin/settings/fieldsrenderer.php:5162
-#: includes/class-admin/settings/fieldsrenderer.php:5323
+#: includes/class-admin/settings/fieldsrenderer.php:2566
+#: includes/class-admin/settings/fieldsrenderer.php:2601
+#: includes/class-admin/settings/fieldsrenderer.php:2644
+#: includes/class-admin/settings/fieldsrenderer.php:2691
+#: includes/class-admin/settings/fieldsrenderer.php:4810
+#: includes/class-admin/settings/fieldsrenderer.php:5138
+#: includes/class-admin/settings/fieldsrenderer.php:5299
 msgid "None"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2604
+#: includes/class-admin/settings/fieldsrenderer.php:2567
 msgid "Do not show VentraConnect sign-in on the WooCommerce login form."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2607
+#: includes/class-admin/settings/fieldsrenderer.php:2570
 msgid "Above the login form"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2608
+#: includes/class-admin/settings/fieldsrenderer.php:2571
 msgid "Shows before the username and password fields."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2611
+#: includes/class-admin/settings/fieldsrenderer.php:2574
 msgid "Below the login form"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2612
+#: includes/class-admin/settings/fieldsrenderer.php:2575
 msgid "Shows after the username and password fields."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2630
+#: includes/class-admin/settings/fieldsrenderer.php:2593
 msgid "Registration form (My Account)"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2632
+#: includes/class-admin/settings/fieldsrenderer.php:2595
 msgid "WooCommerce only shows this form when account creation on the My Account page is allowed in WooCommerce > Settings > Accounts & Privacy."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2639
+#: includes/class-admin/settings/fieldsrenderer.php:2602
 msgid "Do not show VentraConnect sign-in on the WooCommerce registration form."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2642
+#: includes/class-admin/settings/fieldsrenderer.php:2605
 msgid "Above the registration form"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2643
+#: includes/class-admin/settings/fieldsrenderer.php:2606
 msgid "Shows before the registration fields."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2646
+#: includes/class-admin/settings/fieldsrenderer.php:2609
 msgid "Below the registration form"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2647
+#: includes/class-admin/settings/fieldsrenderer.php:2610
 msgid "Shows after the registration fields."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2669
+#: includes/class-admin/settings/fieldsrenderer.php:2632
 msgid "Classic checkout & Account details placement"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2672
+#: includes/class-admin/settings/fieldsrenderer.php:2635
 msgid "Choose where VentraConnect sign-in appears on the classic checkout page ([woocommerce_checkout] shortcode). These placements do not appear on a checkout page built with the WooCommerce Checkout block. New customers can create an account here only when WooCommerce allows account creation during checkout."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2675
+#: includes/class-admin/settings/fieldsrenderer.php:2638
 msgid "Classic checkout"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2682
+#: includes/class-admin/settings/fieldsrenderer.php:2645
 msgid "Do not show VentraConnect sign-in in the classic checkout form. The checkout login form is set separately above."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2685
+#: includes/class-admin/settings/fieldsrenderer.php:2648
 msgid "Above the checkout form (very top)"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2686
+#: includes/class-admin/settings/fieldsrenderer.php:2649
 msgid "Shows above the whole checkout form."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2689
+#: includes/class-admin/settings/fieldsrenderer.php:2652
 msgid "Above customer details (inside the form)"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2690
+#: includes/class-admin/settings/fieldsrenderer.php:2653
 msgid "Shows inside the checkout form, before the billing and shipping details."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2693
+#: includes/class-admin/settings/fieldsrenderer.php:2656
 msgid "Between customer details and order summary"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2694
+#: includes/class-admin/settings/fieldsrenderer.php:2657
 msgid "Shows after the billing and shipping details, before the order summary."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2697
+#: includes/class-admin/settings/fieldsrenderer.php:2660
 msgid "Above payment methods"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2698
+#: includes/class-admin/settings/fieldsrenderer.php:2661
 msgid "Shows above the payment methods."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2701
+#: includes/class-admin/settings/fieldsrenderer.php:2664
 msgid "Above the “Place order” button"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2702
+#: includes/class-admin/settings/fieldsrenderer.php:2665
 msgid "Shows just before the Place order button."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2720
+#: includes/class-admin/settings/fieldsrenderer.php:2683
 msgid "Account details (My Account)"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2722
+#: includes/class-admin/settings/fieldsrenderer.php:2685
 msgid "Customers on this page are already signed in, so no sign-in buttons are shown here. Customers who signed in with a linked social account see which account they used."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2729
+#: includes/class-admin/settings/fieldsrenderer.php:2692
 msgid "Do not show anything from VentraConnect on the Account details form."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2732
+#: includes/class-admin/settings/fieldsrenderer.php:2695
 msgid "Above the account form"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2733
+#: includes/class-admin/settings/fieldsrenderer.php:2696
 msgid "Top of the Account details form."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2736
+#: includes/class-admin/settings/fieldsrenderer.php:2699
 msgid "Below the account form"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2737
+#: includes/class-admin/settings/fieldsrenderer.php:2700
 msgid "Bottom of the Account details form."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2759
+#: includes/class-admin/settings/fieldsrenderer.php:2722
 msgid "Passkey setup after purchase"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2762
+#: includes/class-admin/settings/fieldsrenderer.php:2725
 msgid "On the WooCommerce order confirmation (Thank you) page, invite signed-in customers to add a passkey to their account so they can sign in faster next time. This only adds a passkey to an existing account. It does not sign customers in or create accounts, and it is separate from the sign-in placements above."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2768
-#: includes/class-admin/settings/fieldsrenderer.php:2783
+#: includes/class-admin/settings/fieldsrenderer.php:2731
+#: includes/class-admin/settings/fieldsrenderer.php:2746
 msgid "Show passkey setup prompt on the Thank You page"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2771
+#: includes/class-admin/settings/fieldsrenderer.php:2734
 msgid "Show a “Secure your account with a passkey” prompt after checkout to signed-in customers who do not have a passkey yet."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2792
+#: includes/class-admin/settings/fieldsrenderer.php:2755
 msgid "Also show on Thank You page for users who already have a passkey"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2795
+#: includes/class-admin/settings/fieldsrenderer.php:2758
 msgid "Lets customers who already have a passkey add another one, for example for a new device. Usually best left off so these customers are not asked again."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2807
+#: includes/class-admin/settings/fieldsrenderer.php:2770
 msgid "Also show for customers who already have a passkey"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2817
+#: includes/class-admin/settings/fieldsrenderer.php:2780
 msgid "Display & helper text"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2823
-#: includes/class-admin/settings/fieldsrenderer.php:2838
+#: includes/class-admin/settings/fieldsrenderer.php:2786
+#: includes/class-admin/settings/fieldsrenderer.php:2801
 msgid "Hide helper text for signed-in customers"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2826
+#: includes/class-admin/settings/fieldsrenderer.php:2789
 msgid "Sign-in buttons are never shown to customers who are already signed in. Customers who signed in with a linked social account see which account they used. Turn this on to also hide the helper message for other signed-in customers."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2846
+#: includes/class-admin/settings/fieldsrenderer.php:2809
 msgid "Helper message"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2851
+#: includes/class-admin/settings/fieldsrenderer.php:2814
 msgid "Login with your favorite platform to checkout."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2853
+#: includes/class-admin/settings/fieldsrenderer.php:2816
 msgid "Shown above the VentraConnect sign-in buttons in the WooCommerce placements on this screen."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2861
+#: includes/class-admin/settings/fieldsrenderer.php:2824
 msgid "Redirect after login"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2864
+#: includes/class-admin/settings/fieldsrenderer.php:2827
 msgid "Where customers go after they sign in or create an account from one of the WooCommerce placements on this screen. Sign-ins elsewhere on your site keep their own redirect settings."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2870
+#: includes/class-admin/settings/fieldsrenderer.php:2833
 msgid "Stay on the same page"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2871
+#: includes/class-admin/settings/fieldsrenderer.php:2834
 msgid "My Account page"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2872
+#: includes/class-admin/settings/fieldsrenderer.php:2835
 msgid "Checkout page"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2873
+#: includes/class-admin/settings/fieldsrenderer.php:2836
 msgid "Cart page"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2874
+#: includes/class-admin/settings/fieldsrenderer.php:2837
 msgid "Shop page"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2875
-#: includes/class-admin/settings/fieldsrenderer.php:2897
-#: includes/class-admin/settings/fieldsrenderer.php:3138
-#: includes/class-admin/settings/fieldsrenderer.php:3151
-#: includes/class-admin/settings/fieldsrenderer.php:4914
-#: includes/class-admin/settings/fieldsrenderer.php:5190
-#: includes/class-admin/settings/fieldsrenderer.php:5288
+#: includes/class-admin/settings/fieldsrenderer.php:2838
+#: includes/class-admin/settings/fieldsrenderer.php:2860
+#: includes/class-admin/settings/fieldsrenderer.php:3101
+#: includes/class-admin/settings/fieldsrenderer.php:3114
+#: includes/class-admin/settings/fieldsrenderer.php:4890
+#: includes/class-admin/settings/fieldsrenderer.php:5166
+#: includes/class-admin/settings/fieldsrenderer.php:5264
 msgid "Custom URL"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2881
+#: includes/class-admin/settings/fieldsrenderer.php:2844
 msgid "Redirect customer after login"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2904
+#: includes/class-admin/settings/fieldsrenderer.php:2867
 msgid "Used only when \"Custom URL\" is selected above. Use an address on this site; addresses on other sites are not allowed."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2912
+#: includes/class-admin/settings/fieldsrenderer.php:2875
 msgid "Account linking rules"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2918
+#: includes/class-admin/settings/fieldsrenderer.php:2881
 msgid "Allow new accounts from the WooCommerce login form"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2919
+#: includes/class-admin/settings/fieldsrenderer.php:2882
 msgid "Applies only to the WooCommerce login form, on the My Account page and on the classic checkout. When off, VentraConnect sign-in on that form only signs in existing customers. When on, the checkout copy of the form still needs WooCommerce to allow account creation during checkout. This setting does not change the My Account registration form or account creation during checkout (both follow WooCommerce > Settings > Accounts & Privacy), or VentraConnect forms on the cart page or other pages. New customers can still create an account anywhere you allow it, even if they first visited the login form."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2923
+#: includes/class-admin/settings/fieldsrenderer.php:2886
 msgid "Prevent unlinking"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2924
+#: includes/class-admin/settings/fieldsrenderer.php:2887
 msgid "Stops customers from disconnecting a linked social account on the WooCommerce My Account page. Unlinking from other pages is not affected."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2994
-#: includes/class-admin/settings/fieldsrenderer.php:3009
+#: includes/class-admin/settings/fieldsrenderer.php:2957
+#: includes/class-admin/settings/fieldsrenderer.php:2972
 msgid "Enable Social Login for Comments"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:2995
+#: includes/class-admin/settings/fieldsrenderer.php:2958
 msgid "Allow visitors to log in with their social accounts before posting a comment."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:3001
+#: includes/class-admin/settings/fieldsrenderer.php:2964
 msgid "Social login on comment forms"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:3002
+#: includes/class-admin/settings/fieldsrenderer.php:2965
 msgid "Display social login buttons above the comment form to let visitors authenticate before commenting."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:3018
+#: includes/class-admin/settings/fieldsrenderer.php:2981
 msgid "Show social login buttons on"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:3019
+#: includes/class-admin/settings/fieldsrenderer.php:2982
 msgid "Choose where to display the social login buttons in comment forms."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:3026
+#: includes/class-admin/settings/fieldsrenderer.php:2989
 msgid "Above the comment form"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:3027
+#: includes/class-admin/settings/fieldsrenderer.php:2990
 msgid "Below the comment form"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:3044
+#: includes/class-admin/settings/fieldsrenderer.php:3007
 msgid "Helper Message"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:3045
+#: includes/class-admin/settings/fieldsrenderer.php:3008
 msgid "Optional text displayed above the social login buttons on the comment form when users are not logged in."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:3076
+#: includes/class-admin/settings/fieldsrenderer.php:3039
 msgid "Control how social buttons appear on comments form."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:3082
+#: includes/class-admin/settings/fieldsrenderer.php:3045
 msgid "Use compact icons only (inline)"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:3083
+#: includes/class-admin/settings/fieldsrenderer.php:3046
 msgid "Display social login buttons as compact icons in a single row instead of full-width buttons."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:3090
+#: includes/class-admin/settings/fieldsrenderer.php:3053
 msgid "Enable compact icons"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:3099
+#: includes/class-admin/settings/fieldsrenderer.php:3062
 msgid "Access Control"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:3100
+#: includes/class-admin/settings/fieldsrenderer.php:3063
 msgid "Control who can post comments and how they authenticate."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:3106
+#: includes/class-admin/settings/fieldsrenderer.php:3069
 msgid "Require login to comment"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:3107
+#: includes/class-admin/settings/fieldsrenderer.php:3070
 msgid "Force all visitors to authenticate via social login before commenting."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:3114
+#: includes/class-admin/settings/fieldsrenderer.php:3077
 msgid "Require authentication"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:3124
+#: includes/class-admin/settings/fieldsrenderer.php:3087
 msgid "Redirect After Login"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:3125
+#: includes/class-admin/settings/fieldsrenderer.php:3088
 msgid "Where should users be redirected after logging in via social login on comments?"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:3131
+#: includes/class-admin/settings/fieldsrenderer.php:3094
 msgid "Redirect mode"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:3136
+#: includes/class-admin/settings/fieldsrenderer.php:3099
 msgid "Same page (default)"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:3137
+#: includes/class-admin/settings/fieldsrenderer.php:3100
 msgid "Thank-you page"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:3154
+#: includes/class-admin/settings/fieldsrenderer.php:3117
 msgid "Only used when \"Custom URL\" mode is selected above."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:3162
+#: includes/class-admin/settings/fieldsrenderer.php:3125
 msgid "User Profile Linking"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:3163
+#: includes/class-admin/settings/fieldsrenderer.php:3126
 msgid "Customize how social login information appears alongside user comments."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:3169
+#: includes/class-admin/settings/fieldsrenderer.php:3132
 msgid "Show provider badge next to comment"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:3170
+#: includes/class-admin/settings/fieldsrenderer.php:3133
 msgid "Display a small provider icon next to users avatar if they commented using social login."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:3177
+#: includes/class-admin/settings/fieldsrenderer.php:3140
 msgid "Show provider badge"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:3864
+#: includes/class-admin/settings/fieldsrenderer.php:3827
 msgid "PHP version is below the minimum supported by this plugin."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:3871
+#: includes/class-admin/settings/fieldsrenderer.php:3834
 msgid "WordPress version is below the minimum supported by this plugin."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:3878
+#: includes/class-admin/settings/fieldsrenderer.php:3841
 #: includes/diagnostics/class-health.php:446
 msgid "HTTPS is disabled. Many OAuth providers require HTTPS for live apps."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:3885
+#: includes/class-admin/settings/fieldsrenderer.php:3848
 msgid "The WordPress REST API could not be reached from this site."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:3931
+#: includes/class-admin/settings/fieldsrenderer.php:3894
 msgid "PHP support gate"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:3932
+#: includes/class-admin/settings/fieldsrenderer.php:3895
 msgid "Passkey method status"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:3933
+#: includes/class-admin/settings/fieldsrenderer.php:3896
 msgid "Passkey DB tables"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:3934
+#: includes/class-admin/settings/fieldsrenderer.php:3897
 msgid "Vendor autoload"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:3935
+#: includes/class-admin/settings/fieldsrenderer.php:3898
 msgid "Internal password helper"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:3936
+#: includes/class-admin/settings/fieldsrenderer.php:3899
 msgid "Account marker helper"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:3937
+#: includes/class-admin/settings/fieldsrenderer.php:3900
 msgid "Password reset hook"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:3938
+#: includes/class-admin/settings/fieldsrenderer.php:3901
 msgid "Pro Advanced Passkeys"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:3939
+#: includes/class-admin/settings/fieldsrenderer.php:3902
 msgid "Free core bridge"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:3940
+#: includes/class-admin/settings/fieldsrenderer.php:3903
 msgid "Extension mode"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:3941
+#: includes/class-admin/settings/fieldsrenderer.php:3904
 msgid "Repository bridge"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:3942
+#: includes/class-admin/settings/fieldsrenderer.php:3905
 msgid "Integration class"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:3950
+#: includes/class-admin/settings/fieldsrenderer.php:3913
 msgid "Configured, inactive while method disabled"
 msgstr ""
 
 #. translators: %s: enabled/disabled status.
-#: includes/class-admin/settings/fieldsrenderer.php:3955
+#: includes/class-admin/settings/fieldsrenderer.php:3918
 #, php-format
 msgid "Login %s"
 msgstr ""
 
 #. translators: %s: enabled/disabled status.
-#: includes/class-admin/settings/fieldsrenderer.php:3960
+#: includes/class-admin/settings/fieldsrenderer.php:3923
 #, php-format
 msgid "Register %s"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:3985
+#: includes/class-admin/settings/fieldsrenderer.php:3948
 msgid "OK"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:3988
+#: includes/class-admin/settings/fieldsrenderer.php:3951
 msgid "Warnings"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:3991
+#: includes/class-admin/settings/fieldsrenderer.php:3954
 msgid "Errors"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4001
+#: includes/class-admin/settings/fieldsrenderer.php:3964
 msgid "Health overview"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4004
+#: includes/class-admin/settings/fieldsrenderer.php:3967
 msgid "Snapshot of your environment and authentication stack."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4011
+#: includes/class-admin/settings/fieldsrenderer.php:3974
 msgid "Environment"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4014
+#: includes/class-admin/settings/fieldsrenderer.php:3977
 msgid "Site URL"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4018
+#: includes/class-admin/settings/fieldsrenderer.php:3981
 msgid "WordPress"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4022
+#: includes/class-admin/settings/fieldsrenderer.php:3985
 msgid "PHP"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4026
+#: includes/class-admin/settings/fieldsrenderer.php:3989
 msgid "Plugin version"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4030
+#: includes/class-admin/settings/fieldsrenderer.php:3993
 msgid "Pro add-on"
 msgstr ""
 
 #. translators: %s: Pro plugin version.
-#: includes/class-admin/settings/fieldsrenderer.php:4037
+#: includes/class-admin/settings/fieldsrenderer.php:4000
 #, php-format
 msgid "Active (v%s)"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4042
+#: includes/class-admin/settings/fieldsrenderer.php:4005
 msgid "Not active"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4048
+#: includes/class-admin/settings/fieldsrenderer.php:4011
 msgid "Advanced passkey integrations"
 msgstr ""
 
 #. translators: %s: bundled Pro advanced passkeys version.
-#: includes/class-admin/settings/fieldsrenderer.php:4056
+#: includes/class-admin/settings/fieldsrenderer.php:4019
 #, php-format
 msgid "Included in Pro (v%s)"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4061
+#: includes/class-admin/settings/fieldsrenderer.php:4024
 msgid "Included in Pro"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4064
+#: includes/class-admin/settings/fieldsrenderer.php:4027
 msgid "Pro active; Free passkey core unavailable"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4066
-#: includes/class-admin/settings/fieldsrenderer.php:4582
+#: includes/class-admin/settings/fieldsrenderer.php:4029
+#: includes/class-admin/settings/fieldsrenderer.php:4545
 msgid "Available in Pro"
 msgstr ""
 
 #. translators: %s: locally active standalone passkeys plugin version.
-#: includes/class-admin/settings/fieldsrenderer.php:4073
+#: includes/class-admin/settings/fieldsrenderer.php:4036
 #, php-format
 msgid " Local standalone detected (v%s)."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4076
+#: includes/class-admin/settings/fieldsrenderer.php:4039
 msgid " Local standalone detected."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4079
+#: includes/class-admin/settings/fieldsrenderer.php:4042
 msgid " Local standalone source detected."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4085
+#: includes/class-admin/settings/fieldsrenderer.php:4048
 msgid "HTTPS"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4088
-#: includes/class-admin/settings/fieldsrenderer.php:4293
-#: includes/class-admin/settings/fieldsrenderer.php:4311
-#: includes/class-admin/settings/fieldsrenderer.php:4571
+#: includes/class-admin/settings/fieldsrenderer.php:4051
+#: includes/class-admin/settings/fieldsrenderer.php:4256
+#: includes/class-admin/settings/fieldsrenderer.php:4274
+#: includes/class-admin/settings/fieldsrenderer.php:4534
 msgid "On"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4100
+#: includes/class-admin/settings/fieldsrenderer.php:4063
 msgid "Status"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4132
+#: includes/class-admin/settings/fieldsrenderer.php:4095
 msgid "No issues detected."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4137
+#: includes/class-admin/settings/fieldsrenderer.php:4100
 msgid "Auth stack"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4165
+#: includes/class-admin/settings/fieldsrenderer.php:4128
 msgid "Unsupported"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4170
-#: includes/class-admin/settings/fieldsrenderer.php:4188
-#: includes/class-admin/settings/fieldsrenderer.php:4206
-#: includes/class-admin/settings/fieldsrenderer.php:4354
+#: includes/class-admin/settings/fieldsrenderer.php:4133
+#: includes/class-admin/settings/fieldsrenderer.php:4151
+#: includes/class-admin/settings/fieldsrenderer.php:4169
+#: includes/class-admin/settings/fieldsrenderer.php:4317
 msgid "Enabled"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4235
+#: includes/class-admin/settings/fieldsrenderer.php:4198
 msgid "Integrations & debug"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4242
+#: includes/class-admin/settings/fieldsrenderer.php:4205
 msgid "WooCommerce integration"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4272
+#: includes/class-admin/settings/fieldsrenderer.php:4235
 msgid "WooCommerce not installed / inactive"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4275
+#: includes/class-admin/settings/fieldsrenderer.php:4238
 msgid "VentraConnect Woo integration: Enabled"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4277
+#: includes/class-admin/settings/fieldsrenderer.php:4240
 msgid "VentraConnect Woo integration: Disabled"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4306
+#: includes/class-admin/settings/fieldsrenderer.php:4269
 msgid "Integration debug"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4329
+#: includes/class-admin/settings/fieldsrenderer.php:4292
 msgid "Passkeys & Passwordless Accounts"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4332
+#: includes/class-admin/settings/fieldsrenderer.php:4295
 msgid "Free passkey core status and passwordless account hardening readiness."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4338
-#: includes/class-admin/settings/fieldsrenderer.php:4558
+#: includes/class-admin/settings/fieldsrenderer.php:4301
+#: includes/class-admin/settings/fieldsrenderer.php:4521
 #: includes/passkeys/admin/class-users-column.php:26
 #: includes/passkeys/core/support/class-messages.php:18
 msgid "Passkeys"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4341
+#: includes/class-admin/settings/fieldsrenderer.php:4304
 msgid "PHP support"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4344
+#: includes/class-admin/settings/fieldsrenderer.php:4307
 msgid "Intentionally disabled"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4346
-#: includes/class-admin/settings/fieldsrenderer.php:4584
+#: includes/class-admin/settings/fieldsrenderer.php:4309
+#: includes/class-admin/settings/fieldsrenderer.php:4547
 msgid "Supported"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4348
-#: includes/class-admin/settings/fieldsrenderer.php:4573
+#: includes/class-admin/settings/fieldsrenderer.php:4311
+#: includes/class-admin/settings/fieldsrenderer.php:4536
 msgid "Not supported"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4353
+#: includes/class-admin/settings/fieldsrenderer.php:4316
 msgid "Passkey method"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4357
+#: includes/class-admin/settings/fieldsrenderer.php:4320
 msgid "Native login/register"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4361
+#: includes/class-admin/settings/fieldsrenderer.php:4324
 msgid "Database"
 msgstr ""
 
 #. translators: 1: db version or not set, 2: table presence status.
-#: includes/class-admin/settings/fieldsrenderer.php:4367
+#: includes/class-admin/settings/fieldsrenderer.php:4330
 #, php-format
 msgid "Version %1$s, Tables %2$s"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4368
+#: includes/class-admin/settings/fieldsrenderer.php:4331
 msgid "not set"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4369
+#: includes/class-admin/settings/fieldsrenderer.php:4332
 msgid "present"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4369
+#: includes/class-admin/settings/fieldsrenderer.php:4332
 msgid "missing or incomplete"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4377
+#: includes/class-admin/settings/fieldsrenderer.php:4340
 msgid "Runtime status"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4378
+#: includes/class-admin/settings/fieldsrenderer.php:4341
 msgid "Intentionally disabled on PHP below 8.2"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4384
+#: includes/class-admin/settings/fieldsrenderer.php:4347
 msgid "Passwordless accounts"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4387
+#: includes/class-admin/settings/fieldsrenderer.php:4350
 msgid "Account hardening"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4388
+#: includes/class-admin/settings/fieldsrenderer.php:4351
 msgid "Ready"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4388
-#: includes/class-admin/settings/fieldsrenderer.php:4392
+#: includes/class-admin/settings/fieldsrenderer.php:4351
+#: includes/class-admin/settings/fieldsrenderer.php:4355
 msgid "Needs attention"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4391
+#: includes/class-admin/settings/fieldsrenderer.php:4354
 msgid "Password reset tracking"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4392
+#: includes/class-admin/settings/fieldsrenderer.php:4355
 msgid "Tracked"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4395
+#: includes/class-admin/settings/fieldsrenderer.php:4358
 msgid "Passwordless-created users"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4399
+#: includes/class-admin/settings/fieldsrenderer.php:4362
 msgid "Without user-set password"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4406
+#: includes/class-admin/settings/fieldsrenderer.php:4369
 msgid "Diagnostic checks"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4414
+#: includes/class-admin/settings/fieldsrenderer.php:4377
 msgid "Attention"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4424
+#: includes/class-admin/settings/fieldsrenderer.php:4387
 msgid "All passkey and passwordless account checks passed."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4433
+#: includes/class-admin/settings/fieldsrenderer.php:4396
 msgid "Tools & self-tests"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4436
+#: includes/class-admin/settings/fieldsrenderer.php:4399
 msgid "Run quick checks for external HTTP, options storage, and mail availability."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4442
+#: includes/class-admin/settings/fieldsrenderer.php:4405
 msgid "Run site diagnostics"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4446
+#: includes/class-admin/settings/fieldsrenderer.php:4409
 msgid "This runs non-destructive tests for external HTTP requests, options write/read, and wp_mail() availability."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4451
+#: includes/class-admin/settings/fieldsrenderer.php:4414
 msgid "For per-provider checks (Google, Facebook, etc.), use the “Run Diagnostics” button in each provider’s Verification panel."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4478
+#: includes/class-admin/settings/fieldsrenderer.php:4441
 msgid "Integrations"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4481
+#: includes/class-admin/settings/fieldsrenderer.php:4444
 msgid "Detected integrations and versions for supported plugins."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4489
+#: includes/class-admin/settings/fieldsrenderer.php:4452
 msgid "Integrations overview (Pro)"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4494
+#: includes/class-admin/settings/fieldsrenderer.php:4457
 msgid "View integration status for community, membership, and LMS plugins, including versions and VentraConnect connectivity."
 msgstr ""
 
 #. translators: 1: Installed count, 2: Active count, 3: VC enabled count.
-#: includes/class-admin/settings/fieldsrenderer.php:4537
+#: includes/class-admin/settings/fieldsrenderer.php:4500
 #, php-format
 msgid "Installed: %1$d • Active: %2$d • VC enabled: %3$d"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4547
+#: includes/class-admin/settings/fieldsrenderer.php:4510
 msgid "No supported integrations detected for this group."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4553
+#: includes/class-admin/settings/fieldsrenderer.php:4516
 msgid "Integration"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4554
+#: includes/class-admin/settings/fieldsrenderer.php:4517
 msgid "Version"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4555
+#: includes/class-admin/settings/fieldsrenderer.php:4518
 msgid "Installed"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4557
+#: includes/class-admin/settings/fieldsrenderer.php:4520
 msgid "VC Integration"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4570
+#: includes/class-admin/settings/fieldsrenderer.php:4533
 msgid "unknown"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4578
+#: includes/class-admin/settings/fieldsrenderer.php:4541
 msgid "Integration inactive"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4581
+#: includes/class-admin/settings/fieldsrenderer.php:4544
 msgid "Free core unavailable"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4591
-#: includes/class-admin/settings/fieldsrenderer.php:4592
+#: includes/class-admin/settings/fieldsrenderer.php:4554
+#: includes/class-admin/settings/fieldsrenderer.php:4555
 msgid "Yes"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4591
-#: includes/class-admin/settings/fieldsrenderer.php:4592
+#: includes/class-admin/settings/fieldsrenderer.php:4554
+#: includes/class-admin/settings/fieldsrenderer.php:4555
 #: includes/passkeys/core/support/class-messages.php:37
 msgid "No"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4603
+#: includes/class-admin/settings/fieldsrenderer.php:4566
 msgid "No supported integrations detected (or Pro is not active)."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4608
+#: includes/class-admin/settings/fieldsrenderer.php:4571
 msgid "Run site diagnostics to refresh integration status."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4620
+#: includes/class-admin/settings/fieldsrenderer.php:4583
 msgid "Logs & export"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4623
+#: includes/class-admin/settings/fieldsrenderer.php:4586
 msgid "Preview recent diagnostic events and copy a support-ready diagnostics blob."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4627
+#: includes/class-admin/settings/fieldsrenderer.php:4590
 msgid "Recent events"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4662
+#: includes/class-admin/settings/fieldsrenderer.php:4625
 msgid "No diagnostic events are available yet. Detailed logs may be provided by the Pro add-on."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4667
+#: includes/class-admin/settings/fieldsrenderer.php:4630
 msgid "Copy diagnostics for support"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4669
+#: includes/class-admin/settings/fieldsrenderer.php:4632
 msgid "Copy this diagnostics snapshot into your support ticket to help us troubleshoot faster."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4674
+#: includes/class-admin/settings/fieldsrenderer.php:4637
 msgid "Copy diagnostics"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4730
-#: includes/class-admin/settings/fieldsrenderer.php:5437
+#: includes/class-admin/settings/fieldsrenderer.php:4695
+msgid "Improve email delivery reliability"
+msgstr ""
+
+#: includes/class-admin/settings/fieldsrenderer.php:4696
+msgid "Magic Link and Email OTP depend on your WordPress site's email delivery. We recommend configuring an SMTP or transactional email service to improve reliability and reduce missing login emails."
+msgstr ""
+
+#: includes/class-admin/settings/fieldsrenderer.php:4697
+msgid "After setup, use Send test email below to check that your site can send emails."
+msgstr ""
+
+#: includes/class-admin/settings/fieldsrenderer.php:4706
+#: includes/class-admin/settings/fieldsrenderer.php:5418
 msgid "Enable provider"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4735
-#: includes/class-admin/settings/fieldsrenderer.php:5125
-#: includes/class-admin/settings/fieldsrenderer.php:5240
+#: includes/class-admin/settings/fieldsrenderer.php:4711
+#: includes/class-admin/settings/fieldsrenderer.php:5101
+#: includes/class-admin/settings/fieldsrenderer.php:5216
 msgid "Return to requested page (default)"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4736
-#: includes/class-admin/settings/fieldsrenderer.php:5126
-#: includes/class-admin/settings/fieldsrenderer.php:5241
+#: includes/class-admin/settings/fieldsrenderer.php:4712
+#: includes/class-admin/settings/fieldsrenderer.php:5102
+#: includes/class-admin/settings/fieldsrenderer.php:5217
 msgid "Go back to previous page (referer)"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4737
-#: includes/class-admin/settings/fieldsrenderer.php:5127
-#: includes/class-admin/settings/fieldsrenderer.php:5242
+#: includes/class-admin/settings/fieldsrenderer.php:4713
+#: includes/class-admin/settings/fieldsrenderer.php:5103
+#: includes/class-admin/settings/fieldsrenderer.php:5218
 msgid "Send to homepage"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4738
-#: includes/class-admin/settings/fieldsrenderer.php:5128
-#: includes/class-admin/settings/fieldsrenderer.php:5243
+#: includes/class-admin/settings/fieldsrenderer.php:4714
+#: includes/class-admin/settings/fieldsrenderer.php:5104
+#: includes/class-admin/settings/fieldsrenderer.php:5219
 msgid "Send to custom URL"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4811
-#: includes/class-admin/settings/fieldsrenderer.php:4814
+#: includes/class-admin/settings/fieldsrenderer.php:4787
+#: includes/class-admin/settings/fieldsrenderer.php:4790
 msgid "Passkey status"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4811
+#: includes/class-admin/settings/fieldsrenderer.php:4787
 msgid "Passkeys require PHP 8.2 or higher. Update PHP to enable passkey login and registration."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4814
+#: includes/class-admin/settings/fieldsrenderer.php:4790
 msgid "Passkeys are available for native WordPress login and registration screens."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4817
+#: includes/class-admin/settings/fieldsrenderer.php:4793
 msgid "Recommended fallback methods"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4817
+#: includes/class-admin/settings/fieldsrenderer.php:4793
 msgid "For the best login experience across all devices, enable Email OTP or Magic Link alongside Passkeys."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4817
+#: includes/class-admin/settings/fieldsrenderer.php:4793
 msgid "Passkeys provide the most secure and seamless sign-in on supported devices, while Email OTP and Magic Link act as reliable fallback methods for users on older devices, restricted browsers, or situations where their passkey is not available."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4817
+#: includes/class-admin/settings/fieldsrenderer.php:4793
 msgid "This combination helps ensure users can still access their account even when passkey sign-in is not possible."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4823
-#: includes/class-admin/settings/fieldsrenderer.php:5151
-#: includes/class-admin/settings/fieldsrenderer.php:5262
+#: includes/class-admin/settings/fieldsrenderer.php:4799
+#: includes/class-admin/settings/fieldsrenderer.php:5127
+#: includes/class-admin/settings/fieldsrenderer.php:5238
 msgid "Registration mode"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4824
-#: includes/class-admin/settings/fieldsrenderer.php:5152
-#: includes/class-admin/settings/fieldsrenderer.php:5263
+#: includes/class-admin/settings/fieldsrenderer.php:4800
+#: includes/class-admin/settings/fieldsrenderer.php:5128
+#: includes/class-admin/settings/fieldsrenderer.php:5239
 msgid "Login & Register (default)"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4825
-#: includes/class-admin/settings/fieldsrenderer.php:5153
-#: includes/class-admin/settings/fieldsrenderer.php:5264
+#: includes/class-admin/settings/fieldsrenderer.php:4801
+#: includes/class-admin/settings/fieldsrenderer.php:5129
+#: includes/class-admin/settings/fieldsrenderer.php:5240
 msgid "Login only (existing users)"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4826
+#: includes/class-admin/settings/fieldsrenderer.php:4802
 msgid "Login only hides the passkey sign-up button on the WordPress registration page and refuses new accounts created with a passkey there. Passkey login for existing users and passkey management are not affected."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4829
+#: includes/class-admin/settings/fieldsrenderer.php:4805
 msgid "Native WordPress behavior"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4829
+#: includes/class-admin/settings/fieldsrenderer.php:4805
 msgid "Passkey registration is available on the WordPress registration page when WordPress allows new registrations and the Registration mode above allows it. The login page signs in users who already have a passkey."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4831
-#: includes/class-admin/settings/fieldsrenderer.php:4832
-#: includes/class-admin/settings/fieldsrenderer.php:5160
-#: includes/class-admin/settings/fieldsrenderer.php:5321
+#: includes/class-admin/settings/fieldsrenderer.php:4807
+#: includes/class-admin/settings/fieldsrenderer.php:4808
+#: includes/class-admin/settings/fieldsrenderer.php:5136
+#: includes/class-admin/settings/fieldsrenderer.php:5297
 msgid "OR separator"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4831
+#: includes/class-admin/settings/fieldsrenderer.php:4807
 msgid "Choose whether to show an “OR” separator around the Passkey option on supported WordPress login and registration screens."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4835
-#: includes/class-admin/settings/fieldsrenderer.php:5163
-#: includes/class-admin/settings/fieldsrenderer.php:5324
+#: includes/class-admin/settings/fieldsrenderer.php:4811
+#: includes/class-admin/settings/fieldsrenderer.php:5139
+#: includes/class-admin/settings/fieldsrenderer.php:5300
 msgid "Above button"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4836
-#: includes/class-admin/settings/fieldsrenderer.php:5164
-#: includes/class-admin/settings/fieldsrenderer.php:5325
+#: includes/class-admin/settings/fieldsrenderer.php:4812
+#: includes/class-admin/settings/fieldsrenderer.php:5140
+#: includes/class-admin/settings/fieldsrenderer.php:5301
 msgid "Below button"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4837
-#: includes/class-admin/settings/fieldsrenderer.php:5165
-#: includes/class-admin/settings/fieldsrenderer.php:5326
+#: includes/class-admin/settings/fieldsrenderer.php:4813
+#: includes/class-admin/settings/fieldsrenderer.php:5141
+#: includes/class-admin/settings/fieldsrenderer.php:5302
 msgid "Above and below"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4844
+#: includes/class-admin/settings/fieldsrenderer.php:4820
 msgid "Helper messages"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4846
+#: includes/class-admin/settings/fieldsrenderer.php:4822
 msgid "Display a short note below Passkey buttons to help users understand what Passkeys do."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4851
-#: includes/class-admin/settings/fieldsrenderer.php:4853
+#: includes/class-admin/settings/fieldsrenderer.php:4827
+#: includes/class-admin/settings/fieldsrenderer.php:4829
 msgid "Show helper text below Passkey buttons."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4855
+#: includes/class-admin/settings/fieldsrenderer.php:4831
 msgid "Login helper text"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4862
+#: includes/class-admin/settings/fieldsrenderer.php:4838
 #: includes/passkeys/core/support/class-messages.php:53
-#: includes/passkeys/public/class-public-frontend.php:317
+#: includes/passkeys/public/class-public-frontend.php:318
 msgid "Use a saved passkey from this device to sign in without a password."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4867
+#: includes/class-admin/settings/fieldsrenderer.php:4843
 msgid "Register helper text"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4874
+#: includes/class-admin/settings/fieldsrenderer.php:4850
 #: includes/passkeys/core/support/class-messages.php:54
-#: includes/passkeys/public/class-public-frontend.php:339
+#: includes/passkeys/public/class-public-frontend.php:340
 msgid "Create a passkey for this account after verifying your email address."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4895
+#: includes/class-admin/settings/fieldsrenderer.php:4871
 msgid "Redirect behavior"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4897
+#: includes/class-admin/settings/fieldsrenderer.php:4873
 msgid "By default, passkeys follow your global redirect settings. Enable override to customize where users go after passkey login or registration."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4902
-#: includes/class-admin/settings/fieldsrenderer.php:5178
-#: includes/class-admin/settings/fieldsrenderer.php:5276
+#: includes/class-admin/settings/fieldsrenderer.php:4878
+#: includes/class-admin/settings/fieldsrenderer.php:5154
+#: includes/class-admin/settings/fieldsrenderer.php:5252
 msgid "Enable redirect override"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4904
+#: includes/class-admin/settings/fieldsrenderer.php:4880
 msgid "Enable override to use the redirect options below for passkey login and registration."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4917
-#: includes/class-admin/settings/fieldsrenderer.php:5193
-#: includes/class-admin/settings/fieldsrenderer.php:5291
+#: includes/class-admin/settings/fieldsrenderer.php:4893
+#: includes/class-admin/settings/fieldsrenderer.php:5169
+#: includes/class-admin/settings/fieldsrenderer.php:5267
 msgid "Only used when \"Send to custom URL\" is selected."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4936
-#: includes/class-admin/settings/fieldsrenderer.php:4941
+#: includes/class-admin/settings/fieldsrenderer.php:4912
+#: includes/class-admin/settings/fieldsrenderer.php:4917
 msgid "Advanced integrations"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4936
+#: includes/class-admin/settings/fieldsrenderer.php:4912
 msgid "Pro includes Passkeys. Advanced passkey integrations are available for supported WooCommerce, LMS, membership, and community flows."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4939
+#: includes/class-admin/settings/fieldsrenderer.php:4915
 msgid "Advanced passkey integrations are included in Pro. Update PHP to 8.2 or higher to enable them."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4940
+#: includes/class-admin/settings/fieldsrenderer.php:4916
 msgid "Available in Pro. Advanced passkey integrations are included in Pro for supported WooCommerce, LMS, membership, and community flows."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4948
-#: includes/class-admin/settings/fieldsrenderer.php:5106
+#: includes/class-admin/settings/fieldsrenderer.php:4924
+#: includes/class-admin/settings/fieldsrenderer.php:5082
 msgid "Floating Passkey Setup Panel"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4950
+#: includes/class-admin/settings/fieldsrenderer.php:4926
 msgid "Prompt logged-in users to add a passkey on selected pages such as My Account, Dashboard, Membership Account, or Thank You pages."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4955
+#: includes/class-admin/settings/fieldsrenderer.php:4931
 msgid "Enable floating setup panel"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4957
+#: includes/class-admin/settings/fieldsrenderer.php:4933
 msgid "Show this setup panel to logged-in users who do not have a passkey yet. If they click “Not now”, the panel is hidden for the snooze period below."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4959
+#: includes/class-admin/settings/fieldsrenderer.php:4935
 msgid "Display on pages"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4967
+#: includes/class-admin/settings/fieldsrenderer.php:4943
 msgid "Search pages..."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4968
+#: includes/class-admin/settings/fieldsrenderer.php:4944
 msgid "Search pages"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4973
+#: includes/class-admin/settings/fieldsrenderer.php:4949
 msgid "Selected pages"
 msgstr ""
 
 #. translators: %d: WordPress page ID.
-#: includes/class-admin/settings/fieldsrenderer.php:4982
+#: includes/class-admin/settings/fieldsrenderer.php:4958
 #, php-format
 msgid "ID: %d"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4991
+#: includes/class-admin/settings/fieldsrenderer.php:4967
 #: includes/passkeys/core/support/class-messages.php:36
 msgid "Remove"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4996
+#: includes/class-admin/settings/fieldsrenderer.php:4972
 msgid "No pages selected. The floating panel will not appear until you select at least one page."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:4999
+#: includes/class-admin/settings/fieldsrenderer.php:4975
 msgid "Search results"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:5001
+#: includes/class-admin/settings/fieldsrenderer.php:4977
 msgid "No matching pages found."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:5004
+#: includes/class-admin/settings/fieldsrenderer.php:4980
 msgid "If no pages are selected, the floating panel will not appear."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:5007
+#: includes/class-admin/settings/fieldsrenderer.php:4983
 msgid "Panel title"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:5014
+#: includes/class-admin/settings/fieldsrenderer.php:4990
 msgid "Secure your account with a Passkey"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:5019
+#: includes/class-admin/settings/fieldsrenderer.php:4995
 msgid "Panel message"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:5026
+#: includes/class-admin/settings/fieldsrenderer.php:5002
 msgid "Add a passkey so you can sign in next time with your fingerprint, Face ID, or security key."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:5031
+#: includes/class-admin/settings/fieldsrenderer.php:5007
 msgid "Button text"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:5038
+#: includes/class-admin/settings/fieldsrenderer.php:5014
 #: includes/passkeys/core/support/class-messages.php:34
 msgid "Add Passkey"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:5043
+#: includes/class-admin/settings/fieldsrenderer.php:5019
 msgid "Position"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:5045
+#: includes/class-admin/settings/fieldsrenderer.php:5021
 msgid "Bottom right"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:5046
+#: includes/class-admin/settings/fieldsrenderer.php:5022
 msgid "Bottom left"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:5050
+#: includes/class-admin/settings/fieldsrenderer.php:5026
 msgid "Display delay (seconds)"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:5063
+#: includes/class-admin/settings/fieldsrenderer.php:5039
 msgid "Snooze after “Not now”"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:5075
+#: includes/class-admin/settings/fieldsrenderer.php:5051
 msgid "When a user clicks ‘Not now’, hide the floating setup panel for this many days on that browser."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:5106
+#: includes/class-admin/settings/fieldsrenderer.php:5082
 msgid "Available in Pro. Advanced passkey integrations are included in Pro, including this floating setup panel for supported account and post-login flows."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:5135
-#: includes/class-admin/settings/fieldsrenderer.php:5254
+#: includes/class-admin/settings/fieldsrenderer.php:5111
+#: includes/class-admin/settings/fieldsrenderer.php:5230
 msgid "Expiry (minutes)"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:5139
+#: includes/class-admin/settings/fieldsrenderer.php:5115
 msgid "Single-use"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:5141
+#: includes/class-admin/settings/fieldsrenderer.php:5117
 msgid "Invalidate after first use"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:5143
+#: includes/class-admin/settings/fieldsrenderer.php:5119
 msgid "Restrict Login from Same IP"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:5145
+#: includes/class-admin/settings/fieldsrenderer.php:5121
 msgid "Require the same IP that requested the magic link to consume it"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:5147
-#: includes/class-admin/settings/fieldsrenderer.php:5258
+#: includes/class-admin/settings/fieldsrenderer.php:5123
+#: includes/class-admin/settings/fieldsrenderer.php:5234
 msgid "Resend throttle (sec)"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:5149
-#: includes/class-admin/settings/fieldsrenderer.php:5260
+#: includes/class-admin/settings/fieldsrenderer.php:5125
+#: includes/class-admin/settings/fieldsrenderer.php:5236
 msgid "By default, redirects follow your global settings (General, WooCommerce, Comments). Use the override below to customize this provider."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:5172
-#: includes/class-admin/settings/fieldsrenderer.php:5270
+#: includes/class-admin/settings/fieldsrenderer.php:5148
+#: includes/class-admin/settings/fieldsrenderer.php:5246
 msgid "Redirect override"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:5180
+#: includes/class-admin/settings/fieldsrenderer.php:5156
 msgid "When enabled, Magic Link logins bypass global and WooCommerce rules and use the options below."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:5211
-#: includes/class-admin/settings/fieldsrenderer.php:5309
+#: includes/class-admin/settings/fieldsrenderer.php:5187
+#: includes/class-admin/settings/fieldsrenderer.php:5285
 msgid "Email sender"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:5211
-#: includes/class-admin/settings/fieldsrenderer.php:5309
+#: includes/class-admin/settings/fieldsrenderer.php:5187
+#: includes/class-admin/settings/fieldsrenderer.php:5285
 msgid "e.g. Example Store Login"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:5213
-#: includes/class-admin/settings/fieldsrenderer.php:5311
+#: includes/class-admin/settings/fieldsrenderer.php:5189
+#: includes/class-admin/settings/fieldsrenderer.php:5287
 msgid "Optional. Overrides the \"From\" name for emails sent by this provider. Leave blank to use the site default."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:5217
+#: includes/class-admin/settings/fieldsrenderer.php:5193
 msgid "Your secure sign-in link for {site_name}"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:5220
-#: includes/class-admin/settings/fieldsrenderer.php:5335
+#: includes/class-admin/settings/fieldsrenderer.php:5196
+#: includes/class-admin/settings/fieldsrenderer.php:5311
 msgid "Email subject"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:5222
-#: includes/class-admin/settings/fieldsrenderer.php:5230
+#: includes/class-admin/settings/fieldsrenderer.php:5198
+#: includes/class-admin/settings/fieldsrenderer.php:5206
 msgid "Tags: {magic_link}, {site_name}, {user_email}"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:5226
+#: includes/class-admin/settings/fieldsrenderer.php:5202
 msgid ""
 "Hi,\n"
 "\n"
@@ -3011,33 +3024,33 @@ msgid ""
 ""
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:5228
-#: includes/class-admin/settings/fieldsrenderer.php:5343
+#: includes/class-admin/settings/fieldsrenderer.php:5204
+#: includes/class-admin/settings/fieldsrenderer.php:5319
 msgid "Email body"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:5250
+#: includes/class-admin/settings/fieldsrenderer.php:5226
 msgid "Code length (6-8)"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:5278
+#: includes/class-admin/settings/fieldsrenderer.php:5254
 msgid "When enabled, OTP logins bypass global and WooCommerce rules and use the options below."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:5313
+#: includes/class-admin/settings/fieldsrenderer.php:5289
 msgid "Max attempts"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:5332
+#: includes/class-admin/settings/fieldsrenderer.php:5308
 msgid "Your {site_name} login code: {otp_code}"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:5337
-#: includes/class-admin/settings/fieldsrenderer.php:5345
+#: includes/class-admin/settings/fieldsrenderer.php:5313
+#: includes/class-admin/settings/fieldsrenderer.php:5321
 msgid "Tags: {otp_code}, {expires_in}, {site_name}, {user_email}"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:5341
+#: includes/class-admin/settings/fieldsrenderer.php:5317
 msgid ""
 "Hi,\n"
 "\n"
@@ -3053,36 +3066,36 @@ msgid ""
 ""
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:5361
-#: includes/class-admin/settings/fieldsrenderer.php:5363
+#: includes/class-admin/settings/fieldsrenderer.php:5342
+#: includes/class-admin/settings/fieldsrenderer.php:5344
 msgid "Send test email"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:5386
-#: includes/class-admin/settings/fieldsrenderer.php:5388
+#: includes/class-admin/settings/fieldsrenderer.php:5367
+#: includes/class-admin/settings/fieldsrenderer.php:5369
 msgid "Show setup guide"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:5387
+#: includes/class-admin/settings/fieldsrenderer.php:5368
 msgid "Hide setup guide"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:5420
+#: includes/class-admin/settings/fieldsrenderer.php:5401
 #: includes/class-settings.php:1132
 msgid "Create an app on the provider dashboard."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:5421
+#: includes/class-admin/settings/fieldsrenderer.php:5402
 #: includes/class-settings.php:1133
 msgid "Add the Redirect URI below to allowed/callback URLs."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:5422
+#: includes/class-admin/settings/fieldsrenderer.php:5403
 #: includes/class-settings.php:1134
 msgid "Copy Client ID and Secret into the Credentials section."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:5424
+#: includes/class-admin/settings/fieldsrenderer.php:5405
 #: includes/class-admin/views/providers/amazon-getting-started.php:48
 #: includes/class-admin/views/providers/discord-getting-started.php:37
 #: includes/class-admin/views/providers/github-getting-started.php:42
@@ -3102,125 +3115,170 @@ msgstr ""
 msgid "Redirect URI"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:5439
+#: includes/class-admin/settings/fieldsrenderer.php:5420
 #: includes/class-settings.php:1143
 msgid "App ID"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:5440
+#: includes/class-admin/settings/fieldsrenderer.php:5421
 #: includes/class-settings.php:1144
 msgid "App Secret"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:5451
+#: includes/class-admin/settings/fieldsrenderer.php:5432
 msgid "Paste the Client Secret value (not the Secret ID)"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:5452
+#: includes/class-admin/settings/fieldsrenderer.php:5433
 msgid "In Azure → Certificates & secrets copy the Client Secret value shown when you create it. The shorter Secret ID will not authenticate."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:5470
-#: includes/class-admin/settings/fieldsrenderer.php:5559
+#: includes/class-admin/settings/fieldsrenderer.php:5451
+#: includes/class-admin/settings/fieldsrenderer.php:5602
 msgid "Verification"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:5471
-#: includes/class-admin/settings/fieldsrenderer.php:5560
+#: includes/class-admin/settings/fieldsrenderer.php:5452
+#: includes/class-admin/settings/fieldsrenderer.php:5603
 msgid "Open the provider login to verify your credentials or run quick diagnostics."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:5475
-#: includes/class-admin/settings/fieldsrenderer.php:5477
-#: includes/class-admin/settings/fieldsrenderer.php:5563
-#: includes/class-admin/settings/fieldsrenderer.php:5565
+#: includes/class-admin/settings/fieldsrenderer.php:5456
+#: includes/class-admin/settings/fieldsrenderer.php:5458
+#: includes/class-admin/settings/fieldsrenderer.php:5606
+#: includes/class-admin/settings/fieldsrenderer.php:5608
 msgid "Verify Settings"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:5478
-#: includes/class-admin/settings/fieldsrenderer.php:5566
+#: includes/class-admin/settings/fieldsrenderer.php:5459
+#: includes/class-admin/settings/fieldsrenderer.php:5609
 msgid "Enter Client ID and Secret above to enable testing."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:5481
-#: includes/class-admin/settings/fieldsrenderer.php:5568
+#: includes/class-admin/settings/fieldsrenderer.php:5462
+#: includes/class-admin/settings/fieldsrenderer.php:5611
 msgid "Run Diagnostics"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:5485
-#: includes/class-admin/settings/fieldsrenderer.php:5571
+#: includes/class-admin/settings/fieldsrenderer.php:5466
+#: includes/class-admin/settings/fieldsrenderer.php:5614
 msgid "Tip: Your site should use HTTPS for best compatibility with OAuth providers."
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:5590
+#: includes/class-admin/settings/fieldsrenderer.php:5498
+msgid "Inline form"
+msgstr ""
+
+#: includes/class-admin/settings/fieldsrenderer.php:5507
+msgid "Add this shortcode to a page, an Elementor Shortcode widget or an Elementor popup to show the Magic Link form inline. It uses the settings on this screen."
+msgstr ""
+
+#: includes/class-admin/settings/fieldsrenderer.php:5508
+msgid "Add this shortcode to a page, an Elementor Shortcode widget or an Elementor popup to show the Email OTP form inline. It uses the settings on this screen."
+msgstr ""
+
+#: includes/class-admin/settings/fieldsrenderer.php:5511
+#: includes/class-admin/settings/fieldsrenderer.php:5514
+msgid "Inline forms guide"
+msgstr ""
+
+#: includes/class-admin/settings/fieldsrenderer.php:5513
+msgid "Inline forms need a newer version of VentraConnect Pro. Update VentraConnect Pro to use them."
+msgstr ""
+
+#: includes/class-admin/settings/fieldsrenderer.php:5518
+msgid "VentraConnect Pro adds an inline Magic Link form for WordPress pages, Elementor layouts and Elementor popups, so visitors can request a link right where the form appears. It uses the settings on this screen."
+msgstr ""
+
+#: includes/class-admin/settings/fieldsrenderer.php:5519
+msgid "VentraConnect Pro adds an inline Email OTP form for WordPress pages, Elementor layouts and Elementor popups, so visitors can request and enter a code right where the form appears. It uses the settings on this screen."
+msgstr ""
+
+#: includes/class-admin/settings/fieldsrenderer.php:5521
+msgid "Learn about inline forms"
+msgstr ""
+
+#: includes/class-admin/settings/fieldsrenderer.php:5536
+msgid "Email Branding"
+msgstr ""
+
+#: includes/class-admin/settings/fieldsrenderer.php:5541
+msgid "Customize your Magic Link and Email OTP emails with your logo, brand color and footer text using VentraConnect Pro."
+msgstr ""
+
+#: includes/class-admin/settings/fieldsrenderer.php:5542
+msgid "Configure Email Branding"
+msgstr ""
+
+#: includes/class-admin/settings/fieldsrenderer.php:5633
 msgid "Timeframe"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:5598
-#: includes/class-admin/settings/fieldsrenderer.php:5615
-#: includes/class-admin/settings/fieldsrenderer.php:5625
+#: includes/class-admin/settings/fieldsrenderer.php:5641
+#: includes/class-admin/settings/fieldsrenderer.php:5658
+#: includes/class-admin/settings/fieldsrenderer.php:5668
 msgid "Last 30 days"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:5602
+#: includes/class-admin/settings/fieldsrenderer.php:5645
 msgid "Apply"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:5611
+#: includes/class-admin/settings/fieldsrenderer.php:5654
 msgid "Total Logins"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:5621
+#: includes/class-admin/settings/fieldsrenderer.php:5664
 msgid "New Users"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:5631
+#: includes/class-admin/settings/fieldsrenderer.php:5674
 msgid "Top Provider"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:5635
+#: includes/class-admin/settings/fieldsrenderer.php:5678
 msgid "Last 30 days · 800 logins"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:5643
+#: includes/class-admin/settings/fieldsrenderer.php:5686
 msgid "Logins by method"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:5649
+#: includes/class-admin/settings/fieldsrenderer.php:5692
 msgid "Method"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:5651
-#: includes/class-admin/settings/fieldsrenderer.php:5704
+#: includes/class-admin/settings/fieldsrenderer.php:5694
+#: includes/class-admin/settings/fieldsrenderer.php:5747
 msgid "Logins"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:5696
+#: includes/class-admin/settings/fieldsrenderer.php:5739
 msgid "Provider breakdown"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:5702
-#: includes/class-admin/settings/fieldsrenderer.php:5755
+#: includes/class-admin/settings/fieldsrenderer.php:5745
+#: includes/class-admin/settings/fieldsrenderer.php:5798
 msgid "Provider"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:5707
+#: includes/class-admin/settings/fieldsrenderer.php:5750
 msgid "New users"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:5747
+#: includes/class-admin/settings/fieldsrenderer.php:5790
 msgid "Debug log (last 500 events)"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:5753
+#: includes/class-admin/settings/fieldsrenderer.php:5796
 msgid "Time"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:5754
+#: includes/class-admin/settings/fieldsrenderer.php:5797
 msgid "Event"
 msgstr ""
 
-#: includes/class-admin/settings/fieldsrenderer.php:5756
+#: includes/class-admin/settings/fieldsrenderer.php:5799
 msgid "User"
 msgstr ""
 
@@ -4113,16 +4171,16 @@ msgstr ""
 
 #: includes/class-creation-policy.php:58
 #: includes/class-creation-policy.php:90
-#: includes/services/class-token-auth.php:545
-#: includes/services/class-token-auth.php:714
-#: includes/services/class-token-auth.php:1147
+#: includes/services/class-token-auth.php:630
+#: includes/services/class-token-auth.php:800
+#: includes/services/class-token-auth.php:1245
 msgid "You can't create a new account with this login method on this screen. Please register using the site's sign-up form first."
 msgstr ""
 
 #: includes/class-diagnostics.php:52
 #: includes/class-diagnostics.php:57
 #: includes/class-oauth.php:577
-#: includes/services/class-token-auth.php:827
+#: includes/services/class-token-auth.php:919
 msgid "Invalid request."
 msgstr ""
 
@@ -4581,8 +4639,8 @@ msgstr ""
 
 #: includes/class-user-links.php:43
 #: includes/class-user-links.php:53
-#: includes/passkeys/public/class-management-ajax.php:187
-#: includes/passkeys/public/class-public-ajax.php:410
+#: includes/passkeys/public/class-management-ajax.php:212
+#: includes/passkeys/public/class-public-ajax.php:426
 msgid "Security check failed."
 msgstr ""
 
@@ -4958,7 +5016,7 @@ msgid "This browser or device does not support passkeys."
 msgstr ""
 
 #: includes/passkeys/core/support/class-messages.php:43
-#: includes/passkeys/core/support/class-messages.php:85
+#: includes/passkeys/core/support/class-messages.php:86
 msgid "Preparing passkey registration..."
 msgstr ""
 
@@ -4975,7 +5033,7 @@ msgid "Passkey creation was cancelled or failed."
 msgstr ""
 
 #: includes/passkeys/core/support/class-messages.php:47
-#: includes/passkeys/core/support/class-messages.php:74
+#: includes/passkeys/core/support/class-messages.php:75
 msgid "Passkey setup was cancelled or timed out. Please try again when you are ready."
 msgstr ""
 
@@ -4992,7 +5050,7 @@ msgid "Passkey removed. Updating your passkey list..."
 msgstr ""
 
 #: includes/passkeys/core/support/class-messages.php:51
-#: includes/passkeys/public/class-management-ajax.php:154
+#: includes/passkeys/public/class-management-ajax.php:138
 msgid "The passkey could not be removed."
 msgstr ""
 
@@ -5029,95 +5087,99 @@ msgid "No passkey was found or selected. Use another sign-in method, then add a 
 msgstr ""
 
 #: includes/passkeys/core/support/class-messages.php:64
-msgid "Please enter your email address."
+msgid "This passkey request has expired. Please try again."
 msgstr ""
 
 #: includes/passkeys/core/support/class-messages.php:65
-msgid "Check your email to continue setting up your passkey."
+msgid "Please enter your email address."
 msgstr ""
 
 #: includes/passkeys/core/support/class-messages.php:66
-msgid "Check your email to verify your account before adding a passkey."
+msgid "Check your email to continue setting up your passkey."
 msgstr ""
 
 #: includes/passkeys/core/support/class-messages.php:67
-msgid "An account already exists for this email and already has a passkey. Use Continue with Passkey on the login form to sign in."
+msgid "Check your email to verify your account before adding a passkey."
 msgstr ""
 
 #: includes/passkeys/core/support/class-messages.php:68
-msgid "An account already exists with this email address. Please login with Magic Link or Email OTP, then create a passkey from your account."
+msgid "An account already exists for this email and already has a passkey. Use Continue with Passkey on the login form to sign in."
 msgstr ""
 
 #: includes/passkeys/core/support/class-messages.php:69
-msgid "An account already exists for this email. Use Magic Link, Email OTP, or another login method to sign in, then add a passkey from your profile."
+msgid "An account already exists with this email address. Please login with Magic Link or Email OTP, then create a passkey from your account."
 msgstr ""
 
 #: includes/passkeys/core/support/class-messages.php:70
-msgid "An account already exists for this email. Please sign in instead of creating another account."
+msgid "An account already exists for this email. Use Magic Link, Email OTP, or another login method to sign in, then add a passkey from your profile."
 msgstr ""
 
 #: includes/passkeys/core/support/class-messages.php:71
-msgid "Preparing passkey setup..."
+msgid "An account already exists for this email. Please sign in instead of creating another account."
 msgstr ""
 
 #: includes/passkeys/core/support/class-messages.php:72
-msgid "Passkey setup could not be completed. Please try again."
+msgid "Preparing passkey setup..."
 msgstr ""
 
 #: includes/passkeys/core/support/class-messages.php:73
+msgid "Passkey setup could not be completed. Please try again."
+msgstr ""
+
+#: includes/passkeys/core/support/class-messages.php:74
 msgid "Passkey setup was cancelled. No passkey was added. Please try again when you are ready."
 msgstr ""
 
-#: includes/passkeys/core/support/class-messages.php:75
+#: includes/passkeys/core/support/class-messages.php:76
 msgid "Confirm your email to create a passkey"
 msgstr ""
 
-#: includes/passkeys/core/support/class-messages.php:76
+#: includes/passkeys/core/support/class-messages.php:77
 msgid "Someone requested to set up a passkey for this email address."
 msgstr ""
 
-#: includes/passkeys/core/support/class-messages.php:77
+#: includes/passkeys/core/support/class-messages.php:78
 #: includes/services/class-passwordless-email-renderer.php:151
 msgid "Continue setting up your passkey"
 msgstr ""
 
-#: includes/passkeys/core/support/class-messages.php:78
+#: includes/passkeys/core/support/class-messages.php:79
 msgid "This link expires in 30 minutes."
 msgstr ""
 
-#: includes/passkeys/core/support/class-messages.php:79
+#: includes/passkeys/core/support/class-messages.php:80
 msgid "If you did not request this, you can ignore this email."
 msgstr ""
 
-#: includes/passkeys/core/support/class-messages.php:80
+#: includes/passkeys/core/support/class-messages.php:81
 msgid "This passkey verification link has expired. Please start again."
 msgstr ""
 
-#: includes/passkeys/core/support/class-messages.php:81
+#: includes/passkeys/core/support/class-messages.php:82
 msgid "This passkey verification link is invalid. Please start again."
 msgstr ""
 
-#: includes/passkeys/core/support/class-messages.php:82
+#: includes/passkeys/core/support/class-messages.php:83
 msgid "Create your passkey"
 msgstr ""
 
-#: includes/passkeys/core/support/class-messages.php:83
+#: includes/passkeys/core/support/class-messages.php:84
 msgid "Your email has been verified. Create a passkey to finish setting up your account."
 msgstr ""
 
-#: includes/passkeys/core/support/class-messages.php:84
+#: includes/passkeys/core/support/class-messages.php:85
 msgid "Create Passkey"
 msgstr ""
 
-#: includes/passkeys/core/support/class-messages.php:86
+#: includes/passkeys/core/support/class-messages.php:87
 msgid "Create a passkey for this account. Your device will save it securely so you can sign in without a password next time."
 msgstr ""
 
-#: includes/passkeys/core/support/class-messages.php:87
+#: includes/passkeys/core/support/class-messages.php:88
 msgid "Passkey registration successful. Redirecting..."
 msgstr ""
 
-#: includes/passkeys/core/support/class-messages.php:88
+#: includes/passkeys/core/support/class-messages.php:89
 msgid "Back to login"
 msgstr ""
 
@@ -5144,47 +5206,47 @@ msgstr ""
 msgid "Passkey User"
 msgstr ""
 
-#: includes/passkeys/public/class-management-ajax.php:78
+#: includes/passkeys/public/class-management-ajax.php:69
 msgid "A registration credential is required."
 msgstr ""
 
-#: includes/passkeys/public/class-management-ajax.php:90
+#: includes/passkeys/public/class-management-ajax.php:81
 msgid "The registration credential payload is invalid."
 msgstr ""
 
-#: includes/passkeys/public/class-management-ajax.php:113
+#: includes/passkeys/public/class-management-ajax.php:97
 msgid "Passkey registered successfully."
 msgstr ""
 
-#: includes/passkeys/public/class-management-ajax.php:129
+#: includes/passkeys/public/class-management-ajax.php:113
 msgid "A valid passkey is required."
 msgstr ""
 
-#: includes/passkeys/public/class-management-ajax.php:142
+#: includes/passkeys/public/class-management-ajax.php:126
 msgid "You can only remove passkeys that belong to your own account."
 msgstr ""
 
-#: includes/passkeys/public/class-management-ajax.php:174
+#: includes/passkeys/public/class-management-ajax.php:158
 msgid "Passkey removed from this site. If your device still offers it, remove it from your device passkey settings too."
 msgstr ""
 
-#: includes/passkeys/public/class-management-ajax.php:199
+#: includes/passkeys/public/class-management-ajax.php:224
 msgid "You must be logged in to manage passkeys."
 msgstr ""
 
-#: includes/passkeys/public/class-public-ajax.php:565
+#: includes/passkeys/public/class-public-ajax.php:581
 msgid "This account is no longer available."
 msgstr ""
 
-#: includes/passkeys/public/class-public-ajax.php:577
+#: includes/passkeys/public/class-public-ajax.php:593
 msgid "An account already exists for this email."
 msgstr ""
 
-#: includes/passkeys/public/class-public-ajax.php:588
+#: includes/passkeys/public/class-public-ajax.php:604
 msgid "The account could not be created."
 msgstr ""
 
-#: includes/passkeys/public/class-public-ajax.php:738
+#: includes/passkeys/public/class-public-ajax.php:754
 msgid "If this email can create a passkey, we will send instructions to continue."
 msgstr ""
 
@@ -5294,109 +5356,132 @@ msgstr ""
 msgid "This sign-in method is currently unavailable."
 msgstr ""
 
-#: includes/services/class-token-auth.php:460
-#: includes/services/class-token-auth.php:632
-#: includes/services/class-token-auth.php:789
-#: includes/services/class-token-auth.php:943
+#: includes/services/class-token-auth.php:487
+msgid "Your site's mail system did not accept the test email. Check your SMTP or transactional email settings, then send another test. With WP_DEBUG_LOG enabled, the reason is recorded in the debug log."
+msgstr ""
+
+#: includes/services/class-token-auth.php:488
+msgid "We couldn't send the email right now. Please try again later or use another sign-in option."
+msgstr ""
+
+#. translators: %s: recipient email address of the administrator's test email.
+#: includes/services/class-token-auth.php:504
+#, php-format
+msgid "Your site's mail system accepted the test email for %s. This does not confirm delivery: check that inbox, including the spam folder."
+msgstr ""
+
+#: includes/services/class-token-auth.php:545
+#: includes/services/class-token-auth.php:718
+#: includes/services/class-token-auth.php:881
+#: includes/services/class-token-auth.php:985
+#: includes/services/class-token-auth.php:1041
 msgid "Service unavailable. Please try again later."
 msgstr ""
 
-#: includes/services/class-token-auth.php:490
-#: includes/services/class-token-auth.php:660
-#: includes/services/class-token-auth.php:877
-#: includes/services/class-token-auth.php:975
+#: includes/services/class-token-auth.php:575
+#: includes/services/class-token-auth.php:746
+#: includes/services/class-token-auth.php:969
+#: includes/services/class-token-auth.php:1073
 msgid "Passwordless login on this page requires VentraConnect Pro. Please contact the site administrator."
 msgstr ""
 
-#: includes/services/class-token-auth.php:499
-#: includes/services/class-token-auth.php:669
+#: includes/services/class-token-auth.php:584
+#: includes/services/class-token-auth.php:755
 msgid "Invalid email."
 msgstr ""
 
-#: includes/services/class-token-auth.php:536
-#: includes/services/class-token-auth.php:705
-#: includes/services/class-token-auth.php:1105
+#: includes/services/class-token-auth.php:621
+#: includes/services/class-token-auth.php:791
+#: includes/services/class-token-auth.php:1203
 msgid "New registrations are disabled for this login method."
 msgstr ""
 
-#: includes/services/class-token-auth.php:570
+#: includes/services/class-token-auth.php:655
 msgid "You're requesting magic links too quickly. Please wait a few seconds and try again."
 msgstr ""
 
-#: includes/services/class-token-auth.php:599
+#: includes/services/class-token-auth.php:684
 msgid "Unable to generate sign-in link. Please try again."
 msgstr ""
 
-#: includes/services/class-token-auth.php:602
+#: includes/services/class-token-auth.php:687
 msgid "Your magic sign-in link"
 msgstr ""
 
-#: includes/services/class-token-auth.php:603
+#: includes/services/class-token-auth.php:688
 msgid "Click to sign in: {magic_link}"
 msgstr ""
 
-#: includes/services/class-token-auth.php:741
+#: includes/services/class-token-auth.php:706
+msgid "Your sign-in link is on its way. If it doesn't arrive within a few minutes, check your spam folder."
+msgstr ""
+
+#: includes/services/class-token-auth.php:827
 msgid "You're requesting codes too quickly. Please wait a few seconds and try again."
 msgstr ""
 
-#: includes/services/class-token-auth.php:748
-#: includes/services/class-token-auth.php:756
+#: includes/services/class-token-auth.php:841
+#: includes/services/class-token-auth.php:859
 msgid "Unable to generate verification code. Please try again."
 msgstr ""
 
-#: includes/services/class-token-auth.php:759
+#: includes/services/class-token-auth.php:844
 msgid "Your sign-in code"
 msgstr ""
 
-#: includes/services/class-token-auth.php:761
+#: includes/services/class-token-auth.php:846
 msgid "Your code: {otp_code}. Expires in {expires_in} minutes."
 msgstr ""
 
-#: includes/services/class-token-auth.php:836
-#: includes/services/class-token-auth.php:848
-#: includes/services/class-token-auth.php:862
 #: includes/services/class-token-auth.php:870
+msgid "Your verification code is on its way. If it doesn't arrive within a few minutes, check your spam folder."
+msgstr ""
+
+#: includes/services/class-token-auth.php:928
+#: includes/services/class-token-auth.php:940
+#: includes/services/class-token-auth.php:954
+#: includes/services/class-token-auth.php:962
 msgid "Invalid code."
 msgstr ""
 
-#: includes/services/class-token-auth.php:939
+#: includes/services/class-token-auth.php:1037
 msgid "Sign-in Unavailable"
 msgstr ""
 
-#: includes/services/class-token-auth.php:956
+#: includes/services/class-token-auth.php:1054
 msgid "Invalid or expired link."
 msgstr ""
 
-#: includes/services/class-token-auth.php:958
+#: includes/services/class-token-auth.php:1056
 msgid "Link already used."
 msgstr ""
 
-#: includes/services/class-token-auth.php:961
+#: includes/services/class-token-auth.php:1059
 msgid "Link expired."
 msgstr ""
 
-#: includes/services/class-token-auth.php:976
+#: includes/services/class-token-auth.php:1074
 msgid "VentraConnect Pro Required"
 msgstr ""
 
-#: includes/services/class-token-auth.php:1082
+#: includes/services/class-token-auth.php:1180
 msgid "You are already logged in as a different user."
 msgstr ""
 
-#: includes/services/class-token-auth.php:1088
+#: includes/services/class-token-auth.php:1186
 msgid "You are already logged in."
 msgstr ""
 
-#: includes/services/class-token-auth.php:1145
+#: includes/services/class-token-auth.php:1243
 msgid "New registrations are disabled for this login method. Please use your existing account to sign in."
 msgstr ""
 
-#: includes/services/class-token-auth.php:1204
+#: includes/services/class-token-auth.php:1302
 msgid "Unable to log you in."
 msgstr ""
 
 #. translators: %s: current PHP version.
-#: ventraconnect-social-login.php:359
+#: ventraconnect-social-login.php:378
 #, php-format
 msgid "Passkeys require PHP 8.2 or higher. Your site is currently running PHP %s. Please update PHP to use passkeys."
 msgstr ""

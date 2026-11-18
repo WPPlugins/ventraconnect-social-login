@@ -1416,17 +1416,23 @@ document.addEventListener('click', async function (e) {
   // Test email buttons for Magic Link / OTP
   if (window.jQuery){
     (function($){
+      // Report what the server said: success only for { success: true, data: { ok: true } }; HTTP 200 alone is not enough.
+      function sendTestEmail(action, email){
+        const auth = window.VCS_AUTH || {};
+        const data = { action: action, nonce: auth.nonce || auth.nonce_legacy || '', email: email, context: 'admin-test' };
+        $.post((window.ajaxurl || ''), data).always(function(first, status){
+          const resp = status === 'success' ? first : (first && first.responseJSON);
+          const body = resp && typeof resp === 'object' ? resp : {};
+          const ok = body.success === true && !!body.data && body.data.ok === true;
+          const msg = (body.data && typeof body.data.message === 'string' && body.data.message) || (typeof body.message === 'string' && body.message) || '';
+          alert(msg || (ok ? (auth.test_email_accepted || 'Your site\'s mail system accepted the test email. Check the inbox, including the spam folder.') : (auth.test_email_failed || 'The test email could not be sent. Reload the page and try again.')));
+        });
+      }
       $(document).on('click', '#vcs-test-magic', function(){
-        const email = $(this).data('email') || '';
-        const nonce = (window.VCS_AUTH && (VCS_AUTH.nonce || VCS_AUTH.nonce_legacy)) || '';
-        const data = { action: 'ventraconnect_sl_magic_link_send', nonce: nonce, email: email, context: 'admin-test' };
-        $.post((window.ajaxurl || ''), data).done(function(){ alert('Test magic link sent to ' + email); }).fail(function(){ alert('Failed to send'); });
+        sendTestEmail('ventraconnect_sl_magic_link_send', $(this).data('email') || '');
       });
       $(document).on('click', '#vcs-test-otp', function(){
-        const email = $(this).data('email') || '';
-        const nonce = (window.VCS_AUTH && (VCS_AUTH.nonce || VCS_AUTH.nonce_legacy)) || '';
-        const data = { action: 'ventraconnect_sl_otp_send', nonce: nonce, email: email, context: 'admin-test' };
-        $.post((window.ajaxurl || ''), data).done(function(){ alert('Test OTP sent to ' + email); }).fail(function(){ alert('Failed to send'); });
+        sendTestEmail('ventraconnect_sl_otp_send', $(this).data('email') || '');
       });
     })(window.jQuery);
   }

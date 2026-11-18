@@ -4,7 +4,7 @@ Tags: social login, passwordless login, magic link, email otp, passkeys
 Requires at least: 6.2
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.4.7
+Stable tag: 1.4.8
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -378,6 +378,19 @@ Each provider has its own Terms of Service and Privacy Policy. You are responsib
 
 == Changelog ==
 
+= 1.4.8 =
+* Fixed: Improved Passkey registration and sign-in reliability across different WordPress timezone configurations.
+* Improved: Clearer Passkey authentication and error messages.
+* Fixed: More accurate email-sending feedback for Magic Link, Email OTP, and test emails.
+* Improved: Email OTP resend reliability and verification handling.
+* Improved: Email-delivery setup guidance for Magic Link and Email OTP.
+* Improved: Easier access to VentraConnect Pro inline form shortcodes from authentication settings.
+* Improved: Mobile and tablet responsiveness across the VentraConnect admin settings.
+* Fixed: Improved settings validation and preservation during configuration updates.
+* Changed: Simplified redirect settings and clarified the existing redirect safety behaviour.
+* Changed: OAuth popup sign-in is enabled by default for new installations. Existing sites retain their preferences.
+* Fixed: Improved OAuth popup reliability on mobile devices and refined popup fallback handling.
+
 = 1.4.7 =
 * Security: Fixed disabled Magic Link and Email OTP methods allowing authentication or account creation.
 * Security: Strengthened account creation checks for Social Login, Magic Link, and Email OTP.
@@ -484,5 +497,5 @@ Each provider has its own Terms of Service and Privacy Policy. You are responsib
 
 == Upgrade Notice ==
 
-= 1.4.7 =
-Important security update improving Magic Link, Email OTP, and account registration controls. Adds Passkey registration restrictions and improves WooCommerce compatibility. VentraConnect Pro users should also update to version 1.4.4.
+= 1.4.8 =
+Fixes Passkey sign-in on sites in timezones ahead of UTC and stops Magic Link and Email OTP from reporting success when an email cannot be sent. Compatible with VentraConnect Pro 1.4.4.

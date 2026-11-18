@@ -17,16 +17,18 @@
             return null;
         }
     }
+    // Listener and timers of the current attempt; a new attempt replaces them so they never pile up.
+    var active = null;
+    function endAttempt() {
+        if (!active) { return; }
+        clearInterval(active.timer);
+        clearTimeout(active.handshakeTimeout);
+        window.removeEventListener('message', active.onMessage);
+        active = null;
+    }
     function handleAnchor(el) {
-        if (!el) { return; }
         var href = el.getAttribute('href');
-        // Let anchors with no-op href or token providers be handled by auth.js modal logic
-        if (!href || href === '#') { return; }
-        var provider = el.getAttribute('data-provider') || '';
-        if (provider === 'magic_link' || provider === 'otp_email') { return; }
-        // Prevent normal navigation
-    try { event && event.preventDefault(); } catch (e) {}
-    try { event && event.stopImmediatePropagation(); } catch (e) {}
+        endAttempt();
         // Open popup
         var popup = openPopup(href);
         if (!popup) {
@@ -48,9 +50,9 @@
         var handshakeTimeout = setTimeout(function(){
             // If timeout reached and popup still open, show fallback toast
             if (!closed) {
-                // Offer an explicit fallback to open the auth URL in a new tab
-                var href = popup && popup.location && popup.location.href ? popup.location.href : (href || '#');
-                var openLink = (href && href !== '#') ? (' <a href="' + href + '" target="_blank" rel="noopener">Open in new tab</a>') : '';
+                // Offer an explicit fallback to open the auth URL in a new tab. The popup is usually on the
+                // provider's domain here, where reading its location throws, so use the button's URL.
+                var openLink = ' <a href="' + href + '" target="_blank" rel="noopener">Open in new tab</a>';
                 showToast('Authentication taking longer than expected.' + openLink + ' <a href="#" onclick="return false;">If nothing happens, close this and try again.</a>');
             }
         }, 30000);
@@ -68,11 +70,11 @@
                 }
                 // Close any open popup polling
                 try { if (popup && !popup.closed) popup.close(); } catch (e) {}
-                clearTimeout(handshakeTimeout);
-                window.removeEventListener('message', onMessage);
+                endAttempt();
             }
         }
         window.addEventListener('message', onMessage, false);
+        active = { timer: timer, handshakeTimeout: handshakeTimeout, onMessage: onMessage };
     }
     function init() {
         // Attach to provider buttons (capture phase to preempt other handlers)
@@ -80,46 +82,18 @@
             return ev.target && (ev.target.closest ? ev.target.closest('a[data-provider]') : null);
         }
 
-        // Early preempt: mousedown / touchstart so other handlers that call native navigation
-        // can't immediately navigate the main window.
-        document.addEventListener('mousedown', function(ev){
-            var a = findAnchorFromEvent(ev);
-                if (!a) return;
-                // Skip token providers and no-op anchors so auth.js can open modals
-                var href = a.getAttribute('href');
-                var provider = a.getAttribute('data-provider') || '';
-                if (!href || href === '#' || provider === 'magic_link' || provider === 'otp_email') { return; }
-                try { ev.preventDefault(); ev.stopImmediatePropagation(); } catch(e) {}
-                // mark handled to avoid duplicate click handling
-                a.setAttribute('data-vcs-handled', '1');
-                handleAnchor(a);
-        }, true);
-        document.addEventListener('touchstart', function(ev){
-            var a = findAnchorFromEvent(ev);
-            if (!a) return;
-            // Skip token providers and no-op anchors
-            var href = a.getAttribute('href');
-            var provider = a.getAttribute('data-provider') || '';
-            if (!href || href === '#' || provider === 'magic_link' || provider === 'otp_email') { return; }
-            try { ev.preventDefault(); ev.stopImmediatePropagation(); } catch(e) {}
-            a.setAttribute('data-vcs-handled', '1');
-            handleAnchor(a);
-        }, true);
-
+        // Open the popup from click only: it fires once per activation (mouse, touch or keyboard) and every browser
+        // allows window.open in it. A touchstart handler cannot cancel the click that follows (document touch
+        // listeners are passive) and phones block window.open in touchstart, so handling both opened two windows
+        // and showed "Popup blocked" although the second one opened.
         document.addEventListener('click', function(ev){
             var a = findAnchorFromEvent(ev);
             if (!a) return;
-            // If already handled by mousedown/touchstart, consume the click and ignore
-            if (a.getAttribute('data-vcs-handled') === '1') {
-                try { ev.preventDefault(); ev.stopImmediatePropagation(); } catch(e) {}
-                a.removeAttribute('data-vcs-handled');
-                return;
-            }
             // Skip token providers and no-op anchors so auth.js can handle them
             var href = a.getAttribute('href');
             var provider = a.getAttribute('data-provider') || '';
             if (!href || href === '#' || provider === 'magic_link' || provider === 'otp_email') { return; }
-            // Fallback: handle click if not already handled
+            // Capture phase: keep other handlers from navigating the main window.
             try { ev.preventDefault(); ev.stopImmediatePropagation(); } catch(e) {}
             handleAnchor(a);
         }, true);

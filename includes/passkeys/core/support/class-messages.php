@@ -61,6 +61,7 @@ class VentraConnect_SL_Passkeys_Messages {
 			'public_passkey_login_failed'           => __( 'Passkey login failed. Please try again or use another sign-in method.', 'ventraconnect-social-login' ),
 			'public_passkey_verify_failed'          => __( 'Passkey login could not be verified. Please try again or use another sign-in method.', 'ventraconnect-social-login' ),
 			'public_passkey_no_passkey_found'       => __( 'No passkey was found or selected. Use another sign-in method, then add a passkey from your profile.', 'ventraconnect-social-login' ),
+			'public_passkey_request_expired'        => __( 'This passkey request has expired. Please try again.', 'ventraconnect-social-login' ),
 			'public_passkey_email_required'         => __( 'Please enter your email address.', 'ventraconnect-social-login' ),
 			'public_passkey_verify_email_to_continue' => __( 'Check your email to continue setting up your passkey.', 'ventraconnect-social-login' ),
 			'public_passkey_verify_email_to_add'    => __( 'Check your email to verify your account before adding a passkey.', 'ventraconnect-social-login' ),

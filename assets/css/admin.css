@@ -1218,3 +1218,68 @@ width: 280px;
   padding-left: 14px;
   padding-bottom: 18px;
 }
+
+/* ============================================================
+   Small screens (WordPress mobile breakpoint): single-column layout.
+   Scoped to 782px and below; wider screens are unchanged.
+   `.vcsl-fluid` marks elements that carry an inline pixel width.
+   Selectors start with `.wrap.wsc-admin` so they outrank the shared
+   component styles, which load after this file.
+   ============================================================ */
+@media screen and (max-width: 782px) {
+    /* App shell: stack the VentraConnect menu above the content. */
+    .wrap.wsc-admin .vcsl-layout { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+    .wrap.wsc-admin .vcsl-sidebar { position: static; height: auto; }
+    .wrap.wsc-admin .vcsl-nav { height: auto; }
+
+    /* Single-column grids may shrink below their content's natural width. */
+    .wrap.wsc-admin .wsc-providers-dashboard,
+    .wrap.wsc-admin .wsc-grid,
+    .wrap.wsc-admin .wsc-stats-grid { grid-template-columns: minmax(0, 1fr); }
+
+    /* Header: title and actions wrap. */
+    .wrap.wsc-admin .vcsl-header { flex-wrap: wrap; gap: 12px; }
+    .wrap.wsc-admin .wsc-hero .vcsl-header__title { min-width: 0; flex: 1 1 100%; flex-wrap: wrap; font-size: 20px; overflow-wrap: anywhere; }
+
+    /* Inline pixel widths give way to the available width. */
+    .wrap.wsc-admin .vcsl-fluid { width: 100% !important; min-width: 0 !important; max-width: 100%; box-sizing: border-box; }
+
+    /* Settings tables stack completely; controls stay inside their cell. */
+    .wrap.wsc-admin .wsc-card .form-table,
+    .wrap.wsc-admin .wsc-card .form-table tbody,
+    .wrap.wsc-admin .wsc-card .form-table tr { display: block; width: 100%; }
+    .wrap.wsc-admin .wsc-card .form-table th { width: auto; }
+    .wrap.wsc-admin .wsc-card .form-table td { overflow-wrap: anywhere; }
+    .wrap.wsc-admin .wsc-card input,
+    .wrap.wsc-admin .wsc-card select,
+    .wrap.wsc-admin .wsc-card textarea { max-width: 100%; box-sizing: border-box; }
+
+    /* Button previews: the preview styles pin widths with !important; let them fit the card. */
+    .wrap.wsc-admin .wsc-card .vcs-btn--wide,
+    .wrap.wsc-admin .wsc-preview .vcs-btn--wide.vcs-btn,
+    .wrap.wsc-admin .vcs-admin-provider-preview .vcs-btn--wide,
+    .wrap.wsc-admin .vcs-admin-provider-preview .wsc-button,
+    .wrap.wsc-admin .wsc-buttons.wsc-style-wide .vcs-btn,
+    .wrap.wsc-admin .wsc-buttons.wsc-style-wide .wsc-button { width: auto !important; min-width: 0 !important; max-width: 100% !important; flex: 0 1 auto !important; }
+    .wrap.wsc-admin .vcs-btn--wide .vcs-btn__label,
+    .wrap.wsc-admin .wsc-preview .vcs-btn--wide .vcs-btn__label { white-space: normal !important; }
+
+    /* Card rows and the button layout picker. */
+    .wrap.wsc-admin .wsc-card--row { flex-wrap: wrap; }
+    .wrap.wsc-admin .wsc-card__content { min-width: 0; flex-basis: 100%; }
+    .wrap.wsc-admin .wsc-card__control { min-width: 0; max-width: 100%; }
+    .wrap.wsc-admin .vcs-layout-options { width: auto; max-width: 100%; }
+    .wrap.wsc-admin .vcs-layout-option,
+    .wrap.wsc-admin .wsc-preview-group,
+    .wrap.wsc-admin .wsc-preview-group__wide { min-width: 0; max-width: 100%; flex-wrap: wrap; }
+
+    /* Long button labels wrap instead of widening the card. */
+    .wrap.wsc-admin .wsc-card .button { white-space: normal; height: auto; }
+
+    /* Wide data tables scroll inside their own section. */
+    .wrap.wsc-admin .wsc-analytics-section,
+    .wrap.wsc-admin .wsc-diag-integrations { overflow-x: auto; }
+
+    /* Save bar sits at the end of the section instead of floating over settings. */
+    .wrap.wsc-admin .wsc-savebar { position: static; height: auto; flex-wrap: wrap; box-shadow: none; }
+}

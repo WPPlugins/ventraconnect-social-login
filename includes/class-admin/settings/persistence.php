@@ -29,6 +29,7 @@ class Persistence
             'passwordless_mode'                 => 'off',
             'providers'                         => [],
             'button_style'                      => 'wide',
+            // Stays false: new installs get true from the activation hook; sites without a saved value keep it off.
             'use_popup_oauth'                   => false,
             'debug_mode'                        => false,
             'integration_debug'                 => false,

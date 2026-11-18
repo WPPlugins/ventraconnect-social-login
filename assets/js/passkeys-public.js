@@ -60,15 +60,26 @@
 		);
 	}
 
+	// Server failures are classified by their stable error code, never by their (translated) message text.
+	function serverError( payload, message ) {
+		var error = new Error( message );
+
+		error.serverCode = payload && payload.data && payload.data.code ? String( payload.data.code ) : 'request_failed';
+
+		return error;
+	}
+
+	function isExpiredChallengeError( error ) {
+		var code = error && error.serverCode ? error.serverCode : '';
+
+		return 'invalid_authentication_challenge' === code || 'invalid_registration_challenge' === code;
+	}
+
+	// Cancellation, timeout and "no matching credential" come from the browser as DOMException names.
 	function isNoPasskeyBrowserError( error ) {
 		var errorName = error && error.name ? String( error.name ) : '';
-		var message = error && error.message ? String( error.message ) : '';
 
-		return (
-			'NotAllowedError' === errorName ||
-			'AbortError' === errorName ||
-			/security key|passkey|credential creation was canceled|timed out|no available authenticator/i.test( message )
-		);
+		return ! ( error && error.serverCode ) && ( 'NotAllowedError' === errorName || 'AbortError' === errorName );
 	}
 
 	function postAjax( payload ) {
@@ -283,7 +294,7 @@
 
 				if ( ! payload || ! payload.success || ! payload.data || ! payload.data.options || ! payload.data.options.publicKey ) {
 					message = payload && payload.data && payload.data.message ? payload.data.message : getMessage( 'discoverableAuthFailedMessage', 'Passkey login failed. Please try again or use another sign-in method.' );
-					throw new Error( message );
+					throw serverError( payload, message );
 				}
 
 				publicKey = prepareRequestOptions( payload.data.options.publicKey );
@@ -309,7 +320,7 @@
 
 				if ( ! payload || ! payload.success || ! payload.data ) {
 					message = payload && payload.data && payload.data.message ? payload.data.message : getMessage( 'discoverableVerifyFailedMessage', 'Passkey login could not be verified. Please try again or use another sign-in method.' );
-					throw new Error( message );
+					throw serverError( payload, message );
 				}
 
 				setStatus( statusElement, payload.data.message || getMessage( 'discoverableAuthSuccessMessage', 'Passkey login successful. Redirecting...' ), 'success' );
@@ -321,7 +332,9 @@
 			.catch( function( error ) {
 				var message = error && error.message ? error.message : getMessage( 'discoverableAuthFailedMessage', 'Passkey login failed. Please try again or use another sign-in method.' );
 
-				if ( isNoPasskeyBrowserError( error ) ) {
+				if ( isExpiredChallengeError( error ) ) {
+					message = getMessage( 'requestExpiredMessage', 'This passkey request has expired. Please try again.' );
+				} else if ( isNoPasskeyBrowserError( error ) ) {
 					message = getMessage( 'discoverableNoPasskeyMessage', 'No passkey was found or selected. Use another sign-in method, then add a passkey from your profile.' );
 				}
 
@@ -414,7 +427,7 @@
 
 				if ( ! payload || ! payload.success || ! payload.data || ! payload.data.options || ! payload.data.options.publicKey ) {
 					message = payload && payload.data && payload.data.message ? payload.data.message : getMessage( 'publicRegisterFailedMessage', 'Passkey setup could not be completed. Please try again.' );
-					throw new Error( message );
+					throw serverError( payload, message );
 				}
 
 				publicKey = prepareCreationOptions( payload.data.options.publicKey );
@@ -437,7 +450,7 @@
 
 				if ( ! payload || ! payload.success || ! payload.data ) {
 					message = payload && payload.data && payload.data.message ? payload.data.message : getMessage( 'publicRegisterFailedMessage', 'Passkey setup could not be completed. Please try again.' );
-					throw new Error( message );
+					throw serverError( payload, message );
 				}
 
 				setStatus( statusElement, payload.data.message || getMessage( 'verifiedPasskeyCreateSuccessMessage', 'Passkey registration successful. Redirecting...' ), 'success' );
@@ -449,7 +462,9 @@
 			.catch( function( error ) {
 				var message = error && error.message ? error.message : getMessage( 'publicRegisterFailedMessage', 'Passkey setup could not be completed. Please try again.' );
 
-				if ( isNoPasskeyBrowserError( error ) ) {
+				if ( isExpiredChallengeError( error ) ) {
+					message = getMessage( 'requestExpiredMessage', 'This passkey request has expired. Please try again.' );
+				} else if ( isNoPasskeyBrowserError( error ) ) {
 					message = getMessage( 'publicRegisterCancelledMessage', 'Passkey setup was cancelled. No passkey was added. Please try again when you are ready.' );
 				}
 

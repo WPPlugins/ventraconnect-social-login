@@ -71,9 +71,21 @@ if ( $raw_mode !== '' ) {
             $out['redirect_default_register'] = esc_url_raw($input['redirect_default_register']);
         }
         if (array_key_exists('redirect_blacklist', $input)) {
-            $lines = preg_split("/\r?\n/", (string) $input['redirect_blacklist']);
-            $lines = array_filter(array_map('trim', (array) $lines));
-            $out['redirect_blacklist'] = array_values($lines);
+            // The textarea posts one pattern per line. The stored list (an array) comes back through here
+            // whenever the whole settings array is saved again, e.g. by a provider pane's AJAX save.
+            $raw   = $input['redirect_blacklist'];
+            $lines = is_array($raw) ? $raw : preg_split("/\r?\n/", is_scalar($raw) ? (string) $raw : '');
+            $clean = [];
+            foreach ((array) $lines as $line) {
+                if (!is_scalar($line)) {
+                    continue;
+                }
+                $line = trim(wp_strip_all_tags(preg_replace('/[\x00-\x1F\x7F]/', '', (string) $line)));
+                if ('' !== $line) {
+                    $clean[] = $line;
+                }
+            }
+            $out['redirect_blacklist'] = $clean;
         }
 
         if (isset($input['passwordless_email_branding']) && is_array($input['passwordless_email_branding'])) {

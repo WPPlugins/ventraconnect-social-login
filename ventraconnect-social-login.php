@@ -4,7 +4,7 @@
  * Description:  Social login & passwordless login with Passkeys, Magic Link and Email OTP, plus Guardrails to control spam registrations.
  * Author: Fahad Aslam
  * Author URI: https://wpventra.com
- * Version: 1.4.7
+ * Version: 1.4.8
  * Requires at least: 6.2
  * Tested up to: 7.1
  * Requires PHP: 7.4
@@ -30,7 +30,7 @@ add_filter(
 
 // Core constants.
 if ( ! defined( 'VENTRACONNECT_SL_VERSION' ) ) {
-    define( 'VENTRACONNECT_SL_VERSION', '1.4.7' );
+    define( 'VENTRACONNECT_SL_VERSION', '1.4.8' );
 }
 if ( ! defined( 'VENTRACONNECT_SL_OTP_SECURITY_MIGRATION' ) ) {
     define( 'VENTRACONNECT_SL_OTP_SECURITY_MIGRATION', '2026_06_24_otp_hmac_v1' );
@@ -236,6 +236,25 @@ if ( ! function_exists( 'ventraconnect_sl_mark_password_set_by_user' ) ) {
         }
 
         update_user_meta( $user_id, '_ventraconnect_password_set_by_user', 'yes' );
+    }
+}
+
+if ( ! function_exists( 'ventraconnect_sl_maybe_repair_redirect_blacklist' ) ) {
+    /**
+     * Clear the ["Array"] value that provider saves in 1.4.7 and earlier wrote over the redirect blocklist.
+     * Only that exact value is cleared; any other list is left untouched. Runs before register_setting(), so the
+     * write does not go through the settings sanitizer. Nothing is written unless that value is present, so it is
+     * safe on every request: a refused write is retried on a later one, and a downgrade and re-upgrade is cleaned again.
+     *
+     * @return void
+     */
+    function ventraconnect_sl_maybe_repair_redirect_blacklist() {
+        $settings = get_option( 'ventraconnect_sl_settings', array() );
+        if ( ! is_array( $settings ) || ! isset( $settings['redirect_blacklist'] ) || array( 'Array' ) !== $settings['redirect_blacklist'] ) {
+            return;
+        }
+        $settings['redirect_blacklist'] = array();
+        update_option( 'ventraconnect_sl_settings', $settings );
     }
 }
 
@@ -535,6 +554,9 @@ add_filter(
 register_activation_hook(
     __FILE__,
     function() {
+        // Checked before anything below writes options: no settings option yet means a new installation.
+        $is_new_install = false === get_option( 'ventraconnect_sl_settings', false );
+
         // Prepare Free-owned passkeys DB tables only when the PHP support gate is open.
         ventraconnect_sl_maybe_upgrade_passkeys_core();
         ventraconnect_sl_maybe_run_otp_security_migration();
@@ -593,6 +615,12 @@ register_activation_hook(
             unset( $existing['provider_creds'] );
         }
 
+        // New installations open provider sign-in in a popup. Existing sites keep their saved choice, or the
+        // read-time default (off) when they never saved one, so reactivation never turns it on.
+        if ( $is_new_install ) {
+            $default_settings['use_popup_oauth'] = true;
+        }
+
         update_option( 'ventraconnect_sl_settings', wp_parse_args( $existing, $default_settings ) );
 
         /**
@@ -610,6 +638,7 @@ add_action(
     function() {
         ventraconnect_sl_maybe_upgrade_passkeys_core();
         ventraconnect_sl_maybe_run_otp_security_migration();
+        ventraconnect_sl_maybe_repair_redirect_blacklist();
     },
     1
 );

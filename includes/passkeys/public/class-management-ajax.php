@@ -46,16 +46,7 @@ class VentraConnect_SL_Passkeys_Management_Ajax {
 		$options = $this->webauthn_service->generate_registration_options( get_current_user_id() );
 
 		if ( is_wp_error( $options ) ) {
-			$error_data = array(
-				'code'    => $options->get_error_code(),
-				'message' => $options->get_error_message(),
-			);
-
-			if ( defined( 'WP_DEBUG' ) && WP_DEBUG ) {
-				$error_data['diagnostics'] = $this->webauthn_service->get_dependencies()->get_health_status();
-			}
-
-			wp_send_json_error( $error_data, 400 );
+			$this->send_registration_error( $options, 'registration_options', defined( 'WP_DEBUG' ) && WP_DEBUG ? $this->webauthn_service->get_dependencies()->get_health_status() : array() );
 		}
 
 		wp_send_json_success(
@@ -96,14 +87,7 @@ class VentraConnect_SL_Passkeys_Management_Ajax {
 		$result = $this->webauthn_service->verify_registration_response( get_current_user_id(), $credential );
 
 		if ( is_wp_error( $result ) ) {
-			wp_send_json_error(
-				array(
-					'code'    => $result->get_error_code(),
-					'message' => $result->get_error_message(),
-					'details' => is_array( $result->get_error_data() ) ? $result->get_error_data() : array(),
-				),
-				400
-			);
+			$this->send_registration_error( $result, 'verify_registration' );
 		}
 
 		$this->challenge_service->cleanup_expired();
@@ -174,6 +158,47 @@ class VentraConnect_SL_Passkeys_Management_Ajax {
 				'message'    => __( 'Passkey removed from this site. If your device still offers it, remove it from your device passkey settings too.', 'ventraconnect-social-login' ),
 				'passkey_id' => $passkey_id,
 			)
+		);
+	}
+
+	/**
+	 * Send a registration failure as a stable code plus a fixed translated message.
+	 *
+	 * Internal validation state (challenge/origin checks, library exception text, dependency health) stays
+	 * server-side and is written to the debug log only when WP_DEBUG is enabled.
+	 *
+	 * @param WP_Error $error         Failure from the WebAuthn service.
+	 * @param string   $stage         Which request failed.
+	 * @param array    $debug_context Extra server-side context for the debug log.
+	 * @return void
+	 */
+	protected function send_registration_error( WP_Error $error, $stage, array $debug_context = array() ) {
+		$code = sanitize_key( $error->get_error_code() );
+
+		if ( defined( 'WP_DEBUG' ) && WP_DEBUG ) {
+			\VentraConnect\SocialLogin\Logger::auth(
+				'passkeys',
+				array_merge(
+					$debug_context,
+					is_array( $error->get_error_data() ) ? $error->get_error_data() : array(),
+					array(
+						'event'   => 'Profile passkey ' . $stage . ' failed.',
+						'code'    => $code,
+						'detail'  => $error->get_error_message(),
+						'user_id' => get_current_user_id(),
+					)
+				)
+			);
+		}
+
+		wp_send_json_error(
+			array(
+				'code'    => $code,
+				'message' => 'invalid_registration_challenge' === $code
+					? VentraConnect_SL_Passkeys_Messages::get( 'public_passkey_request_expired' )
+					: VentraConnect_SL_Passkeys_Messages::get( 'public_passkey_register_failed' ),
+			),
+			400
 		);
 	}
 

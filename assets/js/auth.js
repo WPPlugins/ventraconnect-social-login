@@ -61,6 +61,14 @@
     area.hidden = false;
   }
 
+  // Server messages are plain text: any markup is dropped (parsed in an inert document, never inserted) and the
+  // result escaped, so notice() can keep composing its own trusted HTML around it.
+  function plainText(value){
+    let text = String(value == null ? '' : value);
+    try { text = new DOMParser().parseFromString(text, 'text/html').body.textContent || ''; } catch (e) { /* keep raw text; escaped below */ }
+    return text.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+
   function formatError(resp, fallback){
     if (!resp || typeof resp !== 'object') { return fallback; }
 
@@ -94,17 +102,17 @@
 
     // WordPress-style error: success === false with data.message
     if (resp.success === false && dataMessage) {
-      return dataMessage;
+      return plainText(dataMessage);
     }
 
     // Generic data.message
     if (dataMessage) {
-      return dataMessage;
+      return plainText(dataMessage);
     }
 
     // Top-level message (our custom { ok:false, message:'...' } cases)
     if (topMessage) {
-      return topMessage;
+      return plainText(topMessage);
     }
 
     return fallback;
@@ -450,7 +458,9 @@
             }
 
             const ttl = expiresIn ? ` It expires in <strong>${formatDuration(expiresIn)}</strong>.` : '';
-            notice(modalEl, `Check your inbox. We just sent a sign-in link.${ttl}`, 'success');
+            // Accepted by the site's mail system, not confirmed delivered: the server's message says so.
+            const sentMsg = (typeof resp?.data?.message === 'string' && plainText(resp.data.message)) || 'Your sign-in link is on its way. If it doesn\'t arrive within a few minutes, check your spam folder.';
+            notice(modalEl, `${sentMsg}${ttl}`, 'success');
             try { submitBtn.textContent = 'Send link again'; } catch (e) {}
             try { form.reset(); } catch (e) {}
           } else {
@@ -643,7 +653,8 @@
             }
 
             const ttl = expiresIn ? ` The code expires in <strong>${formatDuration(expiresIn)}</strong>.` : '';
-            notice(modalEl, `We emailed you a verification code.${ttl}`, 'success');
+            const sentMsg = (typeof resp?.data?.message === 'string' && plainText(resp.data.message)) || 'Your verification code is on its way. If it doesn\'t arrive within a few minutes, check your spam folder.';
+            notice(modalEl, `${sentMsg}${ttl}`, 'success');
             if (verifySection){ verifySection.hidden = false; }
             if (form.code){
               try { form.code.focus(); } catch (e) {}

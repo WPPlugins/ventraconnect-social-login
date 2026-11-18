@@ -52,6 +52,9 @@ class Assets {
                 'ajax_url'      => admin_url( 'admin-ajax.php' ),
                 'nonce'         => wp_create_nonce( 'ventraconnect_sl_auth' ),
                 'nonce_legacy'  => wp_create_nonce( 'ventraconnect_sl_auth' ),
+                // Fallbacks for the "Send test email" buttons when the response carries no message.
+                'test_email_accepted' => __( 'Your site\'s mail system accepted the test email. Check the inbox, including the spam folder.', 'ventraconnect-social-login' ),
+                'test_email_failed'   => __( 'The test email could not be sent. Reload the page and try again.', 'ventraconnect-social-login' ),
             ]
         );
     }

@@ -4,6 +4,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Every challenge timestamp (created_at, expires_at, used_at) is stored and compared in UTC,
+ * independent of the site timezone.
+ */
 class VentraConnect_SL_Passkeys_Core_Challenge_Repository {
 
 	public function create_challenge( array $data ) {
@@ -27,7 +31,7 @@ class VentraConnect_SL_Passkeys_Core_Challenge_Repository {
 				'ip_address'     => isset( $data['ip_address'] ) ? sanitize_text_field( $data['ip_address'] ) : null,
 				'user_agent'     => isset( $data['user_agent'] ) ? sanitize_textarea_field( $data['user_agent'] ) : null,
 				'expires_at'     => $expires_at,
-				'created_at'     => current_time( 'mysql' ),
+				'created_at'     => current_time( 'mysql', true ),
 			),
 			array(
 				'%d',
@@ -64,7 +68,7 @@ class VentraConnect_SL_Passkeys_Core_Challenge_Repository {
 				VentraConnect_SL_Passkeys_Core_Database::get_challenges_table(),
 				$challenge,
 				$challenge_type,
-				current_time( 'mysql' )
+				current_time( 'mysql', true )
 			)
 		);
 	}
@@ -81,7 +85,7 @@ class VentraConnect_SL_Passkeys_Core_Challenge_Repository {
 		$updated = $wpdb->update( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Passkey challenge state update must be immediate; caching is intentionally avoided.
 			VentraConnect_SL_Passkeys_Core_Database::get_challenges_table(),
 			array(
-				'used_at' => current_time( 'mysql' ),
+				'used_at' => current_time( 'mysql', true ),
 			),
 			array(
 				'id' => $id,
@@ -104,7 +108,7 @@ class VentraConnect_SL_Passkeys_Core_Challenge_Repository {
 			$wpdb->prepare(
 				'DELETE FROM %i WHERE expires_at < %s',
 				VentraConnect_SL_Passkeys_Core_Database::get_challenges_table(),
-				current_time( 'mysql' )
+				current_time( 'mysql', true )
 			)
 		);
 	}

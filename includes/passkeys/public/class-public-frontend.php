@@ -162,6 +162,7 @@ class VentraConnect_SL_Passkeys_Public_Frontend {
 			'discoverableAuthFailedMessage'             => VentraConnect_SL_Passkeys_Messages::get( 'public_passkey_login_failed' ),
 			'discoverableVerifyFailedMessage'           => VentraConnect_SL_Passkeys_Messages::get( 'public_passkey_verify_failed' ),
 			'discoverableNoPasskeyMessage'              => VentraConnect_SL_Passkeys_Messages::get( 'public_passkey_no_passkey_found' ),
+			'requestExpiredMessage'                     => VentraConnect_SL_Passkeys_Messages::get( 'public_passkey_request_expired' ),
 			'publicRegisterEmailRequiredMessage'        => VentraConnect_SL_Passkeys_Messages::get( 'public_passkey_email_required' ),
 			'passkeyVerifyEmailToContinueMessage'       => VentraConnect_SL_Passkeys_Messages::get( 'public_passkey_verify_email_to_continue' ),
 			'passkeyVerifyEmailToAddMessage'            => VentraConnect_SL_Passkeys_Messages::get( 'public_passkey_verify_email_to_add' ),

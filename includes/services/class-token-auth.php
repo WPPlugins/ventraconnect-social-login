@@ -306,7 +306,10 @@ class Token_Auth {
         return (int) $wpdb->insert_id;
     }
 
-    private static function revoke_active_otp_tokens( string $email ): bool {
+    /**
+     * Revoke the address's active OTP codes; with $older_than_id, only those issued before that row.
+     */
+    private static function revoke_active_otp_tokens( string $email, int $older_than_id = 0 ): bool {
         if ( ! self::ensure_table_ready() ) {
             return false;
         }
@@ -318,10 +321,12 @@ class Token_Auth {
         // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
         $result = $wpdb->query(
             $wpdb->prepare(
-                "UPDATE `{$table_safe}` SET `used_at` = %s WHERE `mode` = %s AND `email` = %s AND `used_at` IS NULL",
+                "UPDATE `{$table_safe}` SET `used_at` = %s WHERE `mode` = %s AND `email` = %s AND `used_at` IS NULL AND ( %d = 0 OR `id` < %d )",
                 current_time( 'mysql' ),
                 'otp_email',
-                self::normalize_otp_email( $email )
+                self::normalize_otp_email( $email ),
+                $older_than_id,
+                $older_than_id
             )
         );
         // phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
@@ -447,6 +452,86 @@ class Token_Auth {
                 remove_filter( 'wp_mail_from_name', $filter );
             }
         }
+    }
+
+    /**
+     * Hand a sign-in email to the site's mail system; end the request with an error when it is not accepted.
+     *
+     * Acceptance (wp_mail() returning true) does not confirm inbox delivery. On failure only the token issued
+     * by this request is invalidated (other rows are untouched) and the resend throttle already set stays in force.
+     * The response is the same for every address, so it reveals nothing about which accounts exist.
+     */
+    private static function send_or_fail( string $mode, int $token_id, string $to, string $subject, string $body_html, string $sender ): void {
+        $mail_error = null;
+        $capture    = static function ( $error ) use ( &$mail_error ) {
+            $mail_error = $error;
+        };
+        add_action( 'wp_mail_failed', $capture );
+        try {
+            $sent = self::email_send( $to, $subject, $body_html, $sender, true );
+        } finally {
+            remove_action( 'wp_mail_failed', $capture );
+        }
+        if ( $sent ) {
+            return;
+        }
+
+        self::mark_used( $token_id );
+        $admin_test = self::is_admin_test_request();
+        self::log_mail_failure( $mode, $admin_test, $mail_error );
+
+        wp_send_json_error(
+            [
+                'code'    => 'email_send_failed',
+                'message' => $admin_test
+                    ? __( 'Your site\'s mail system did not accept the test email. Check your SMTP or transactional email settings, then send another test. With WP_DEBUG_LOG enabled, the reason is recorded in the debug log.', 'ventraconnect-social-login' )
+                    : __( 'We couldn\'t send the email right now. Please try again later or use another sign-in option.', 'ventraconnect-social-login' ),
+            ],
+            500
+        );
+    }
+
+    /**
+     * Success message once the mail system accepted the email. Administrators testing from the settings screen
+     * are told acceptance is not delivery; visitors get the given public message.
+     */
+    private static function accepted_message( string $to, string $public_message ): string {
+        if ( ! self::is_admin_test_request() ) {
+            return $public_message;
+        }
+        return sprintf(
+            /* translators: %s: recipient email address of the administrator's test email. */
+            __( 'Your site\'s mail system accepted the test email for %s. This does not confirm delivery: check that inbox, including the spam folder.', 'ventraconnect-social-login' ),
+            $to
+        );
+    }
+
+    /**
+     * Local debug-log entry for a rejected sign-in email (WP_DEBUG only). Addresses are redacted from the
+     * mailer's reason; the message body, subject, headers and recipient are never logged.
+     */
+    private static function log_mail_failure( string $mode, bool $admin_test, $error ): void {
+        if ( ! defined( 'WP_DEBUG' ) || ! WP_DEBUG ) {
+            return;
+        }
+        $reason = 'wp_mail() returned false';
+        $code   = '';
+        if ( $error instanceof \WP_Error ) {
+            $reason = sanitize_text_field( (string) preg_replace( '/[^\s<>()"\',;:]+@[^\s<>()"\',;:]+/', '[email]', $error->get_error_message() ) );
+            $data   = $error->get_error_data();
+            if ( is_array( $data ) && isset( $data['phpmailer_exception_code'] ) ) {
+                $code = (int) $data['phpmailer_exception_code'];
+            }
+        }
+        \VentraConnect\SocialLogin\Logger::auth(
+            $mode,
+            [
+                'event'       => 'mail_send_failed',
+                'request'     => $admin_test ? 'admin_test' : 'public',
+                'mailer_code' => $code,
+                'reason'      => $reason,
+            ]
+        );
     }
 
     /* ---------- AJAX: Magic Link Send ---------- */
@@ -613,11 +698,12 @@ class Token_Auth {
             $body_html = wpautop( strtr( $body, $repl ) );
         }
         $sender = trim( (string) ( $s['email_sender'] ?? '' ) );
-        self::email_send( $email, $subj, $body_html, $sender, true );
+        self::send_or_fail( 'magic_link', (int) $token_id, $email, $subj, $body_html, $sender );
         wp_send_json_success( [
             'ok'        => true,
             'expires_in'=> (int) $expiry,
             'throttle'  => (int) $throttle,
+            'message'   => self::accepted_message( $email, __( 'Your sign-in link is on its way. If it doesn\'t arrive within a few minutes, check your spam folder.', 'ventraconnect-social-login' ) ),
         ] );
     }
 
@@ -744,9 +830,8 @@ class Token_Auth {
                 429
            );
        }
-        if ( ! self::revoke_active_otp_tokens( $email ) ) {
-            wp_send_json_error( [ 'code' => 'token_error', 'message' => __( 'Unable to generate verification code. Please try again.', 'ventraconnect-social-login' ) ], 500 );
-        }
+        // Earlier codes are revoked only once the replacement has been accepted by the mail system (below), so a
+        // failed resend leaves the code the user already has. Verification only checks the newest active code.
         $code = '';
         for ( $i = 0; $i < $len; $i++ ) {
             $code .= (string) random_int( 0, 9 );
@@ -766,7 +851,13 @@ class Token_Auth {
             $body_html = wpautop( strtr( $body, $repl ) );
         }
         $sender = trim( (string) ( $s['email_sender'] ?? '' ) );
-        self::email_send( $email, $subj, $body_html, $sender, true );
+        self::send_or_fail( 'otp_email', (int) $token_id, $email, $subj, $body_html, $sender );
+        // One valid code per address: revoke the older ones. Only rows issued before this one, so a concurrent newer
+        // resend is never revoked by this older request.
+        if ( ! self::revoke_active_otp_tokens( $email, (int) $token_id ) ) {
+            self::mark_used( (int) $token_id );
+            wp_send_json_error( [ 'code' => 'token_error', 'message' => __( 'Unable to generate verification code. Please try again.', 'ventraconnect-social-login' ) ], 500 );
+        }
         // Provide server_expires_at (ms since epoch) and server_now for clients that prefer server-derived times
         $server_now = round( microtime( true ) * 1000 );
         $server_expires_at = round( ( time() + (int) $expiry ) * 1000 );
@@ -776,6 +867,7 @@ class Token_Auth {
             'server_now'       => $server_now,
             'server_expires_at'=> $server_expires_at,
             'throttle'         => (int) $throttle,
+            'message'          => self::accepted_message( $email, __( 'Your verification code is on its way. If it doesn\'t arrive within a few minutes, check your spam folder.', 'ventraconnect-social-login' ) ),
         ] );
     }
 
@@ -885,6 +977,12 @@ class Token_Auth {
         if ( '' !== $flow_ctx ) {
             $_REQUEST['ventraconnect_sl_ctx'] = $flow_ctx;
             $_GET['ventraconnect_sl_ctx']     = $flow_ctx;
+        }
+
+        // A correct code retires the address's older codes before signing in. A resend still being sent has not
+        // revoked them yet; without this, the older code would become the newest active one once this is used.
+        if ( ! self::revoke_active_otp_tokens( (string) $row['email'], $row_id ) ) {
+            wp_send_json_error( [ 'code' => 'service_unavailable', 'message' => __( 'Service unavailable. Please try again later.', 'ventraconnect-social-login' ) ], 500 );
         }
 
         $result = self::login_or_create_by_email( $row['email'], 'otp_email', 'otp:' . $row_id, \VentraConnect\SocialLogin\Trusted_Context::from_token_row( $row, 'otp_email' ) );

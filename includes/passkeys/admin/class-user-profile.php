@@ -118,6 +118,7 @@ class VentraConnect_SL_Passkeys_User_Profile {
 				'addSuccessReloadMessage'   => VentraConnect_SL_Passkeys_Messages::get( 'profile_passkey_add_success_reload' ),
 				'addFailedMessage'          => VentraConnect_SL_Passkeys_Messages::get( 'profile_passkey_add_failed' ),
 				'addCancelledMessage'       => VentraConnect_SL_Passkeys_Messages::get( 'profile_passkey_cancelled' ),
+				'requestExpiredMessage'     => VentraConnect_SL_Passkeys_Messages::get( 'public_passkey_request_expired' ),
 				'removeConfirmMessage'      => VentraConnect_SL_Passkeys_Messages::get( 'profile_passkey_remove_confirm' ),
 				'removeLoadingMessage'      => VentraConnect_SL_Passkeys_Messages::get( 'profile_passkey_remove_loading' ),
 				'removeSuccessReloadMessage'=> VentraConnect_SL_Passkeys_Messages::get( 'profile_passkey_remove_success_reload' ),

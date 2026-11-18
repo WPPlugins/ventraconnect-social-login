@@ -120,12 +120,18 @@ class VentraConnect_SL_Passkeys_Public_Ajax {
 		$result = $this->webauthn_service->verify_discoverable_authentication_response( $assertion );
 
 		if ( is_wp_error( $result ) ) {
+			$message_key = 'public_passkey_verify_failed';
+
+			if ( 'passkey_not_found' === $result->get_error_code() ) {
+				$message_key = 'public_passkey_no_passkey_found';
+			} elseif ( 'invalid_authentication_challenge' === $result->get_error_code() ) {
+				$message_key = 'public_passkey_request_expired';
+			}
+
 			wp_send_json_error(
 				array(
 					'code'    => sanitize_key( $result->get_error_code() ),
-					'message' => $result->get_error_code() === 'passkey_not_found'
-						? VentraConnect_SL_Passkeys_Messages::get( 'public_passkey_no_passkey_found' )
-						: VentraConnect_SL_Passkeys_Messages::get( 'public_passkey_verify_failed' ),
+					'message' => VentraConnect_SL_Passkeys_Messages::get( $message_key ),
 				),
 				400
 			);
@@ -336,6 +342,16 @@ class VentraConnect_SL_Passkeys_Public_Ajax {
 			$this->email_verification->get_virtual_user_handle( $token ),
 			isset( $state['existing_user_id'] ) ? absint( $state['existing_user_id'] ) : 0
 		);
+
+		if ( is_wp_error( $validated_passkey ) && 'invalid_registration_challenge' === $validated_passkey->get_error_code() ) {
+			wp_send_json_error(
+				array(
+					'code'    => 'invalid_registration_challenge',
+					'message' => VentraConnect_SL_Passkeys_Messages::get( 'public_passkey_request_expired' ),
+				),
+				400
+			);
+		}
 
 		if ( is_wp_error( $validated_passkey ) ) {
 			$this->send_verified_registration_error();

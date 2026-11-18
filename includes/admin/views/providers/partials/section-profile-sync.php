@@ -54,7 +54,7 @@ if ( $pro_active ) {
 		}
 		$val = isset( $p[ $key ] ) ? $p[ $key ] : 'never';
 		echo '<div class="">';
-		echo '<label style="display:block;margin:4px 0;width:400px;">' . esc_html( $label ) . ' ';
+		echo '<label class="vcsl-fluid" style="display:block;margin:4px 0;width:400px;">' . esc_html( $label ) . ' ';
 		echo '<select class="wsc-admin wsc-select" name="ventraconnect_sl_settings[sync_pro][' . esc_attr( $slug ) . '][' . esc_attr( $key ) . ']">';
 		foreach ( $policies as $k => $lb ) {
 			echo '<option value="' . esc_attr( $k ) . '" ' . selected( $val, $k, false ) . '>' . esc_html( $lb ) . '</option>';
