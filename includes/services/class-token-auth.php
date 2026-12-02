@@ -23,6 +23,10 @@ class Token_Auth {
     const OTP_VERIFY_EMAIL_LIMIT = 10;
     const OTP_VERIFY_IP_LIMIT = 30;
     const OTP_VERIFY_EMAIL_IP_LIMIT = 10;
+    // Placements whose cached pages may use the cached-page compatibility path (see public_request_gate()).
+    // Core, unscoped surfaces only: WooCommerce, LMS, membership and add-on contexts always need a valid nonce.
+    // Registration placements are deliberately absent: a cached registration form still needs a valid nonce.
+    const CACHED_PAGE_CONTEXTS = [ 'login', 'wp_login', 'comments', 'wp_comments', 'shortcode' ];
 
     /** @var bool */
     private static $routes_registered = false;
@@ -536,7 +540,7 @@ class Token_Auth {
 
     /* ---------- AJAX: Magic Link Send ---------- */
     public static function ajax_magic_link_send() {
-        check_ajax_referer( 'ventraconnect_sl_auth', 'nonce' );
+        $gate = self::public_request_gate( 'magic_link', true );
         self::require_method_enabled_ajax( 'magic_link', true );
         if ( ! self::ensure_table_ready() ) {
             wp_send_json_error(
@@ -561,8 +565,9 @@ class Token_Auth {
             $context     = sanitize_text_field( $context_raw );
         }
         // A context claim, when present, is authoritative; one that is present but not valid is refused
-        // before any token, email or throttle work (it is never treated as "no claim").
-        $trust = self::verified_context_or_reject( 'magic_link', isset( $_POST['context'] ) ? $context : '' );
+        // before any token, email or throttle work (it is never treated as "no claim"). A cached-page request was
+        // already held to its claim by the gate.
+        $trust = $gate['trust'] ?? self::verified_context_or_reject( 'magic_link', isset( $_POST['context'] ) ? $context : '' );
         if ( 'verified' === $trust['status'] ) {
             $context = $trust['context'];
         }
@@ -709,7 +714,7 @@ class Token_Auth {
 
     /* ---------- AJAX: OTP Send ---------- */
     public static function ajax_otp_send() {
-        check_ajax_referer( 'ventraconnect_sl_auth', 'nonce' );
+        $gate = self::public_request_gate( 'otp_email', true );
         self::require_method_enabled_ajax( 'otp_email', true );
         if ( ! self::ensure_table_ready() ) {
             wp_send_json_error(
@@ -734,7 +739,7 @@ class Token_Auth {
             $context     = sanitize_text_field( $context_raw );
         }
         // See ajax_magic_link_send(): authoritative when valid, refused when present but invalid.
-        $trust = self::verified_context_or_reject( 'otp_email', isset( $_POST['context'] ) ? $context : '' );
+        $trust = $gate['trust'] ?? self::verified_context_or_reject( 'otp_email', isset( $_POST['context'] ) ? $context : '' );
         if ( 'verified' === $trust['status'] ) {
             $context = $trust['context'];
         }
@@ -873,7 +878,7 @@ class Token_Auth {
 
     /* ---------- AJAX: OTP Verify ---------- */
     public static function ajax_otp_verify() {
-          check_ajax_referer( 'ventraconnect_sl_auth', 'nonce' );
+          $gate = self::public_request_gate( 'otp_email', false );
           self::require_method_enabled_ajax( 'otp_email' );
           if ( ! self::ensure_table_ready() ) {
               wp_send_json_error(
@@ -932,6 +937,11 @@ class Token_Auth {
         }
 
         $row = self::find_active_otp_token( $email );
+        // Cached-page request: the newest active code must carry a stored claim of an ordinary core placement.
+        // Otherwise it is answered and counted exactly like "no active code", so the response reveals nothing.
+        if ( $row && 'cached' === $gate['mode'] && ! self::is_cached_page_trust( \VentraConnect\SocialLogin\Trusted_Context::from_token_row( $row, 'otp_email' ) ) ) {
+            $row = null;
+        }
         if ( ! $row ) {
             self::record_otp_verify_failure( $email, false );
             wp_send_json_error(
@@ -1153,6 +1163,156 @@ class Token_Auth {
             wp_send_json_error( \VentraConnect\SocialLogin\Trusted_Context::rejection( $trust ), 400 );
         }
         return $trust;
+    }
+
+    /**
+     * Nonce gate of the public Magic Link send, Email OTP send and Email OTP verify endpoints.
+     *
+     * A valid nonce returns mode 'nonce' and the request continues exactly as before.
+     *
+     * A page served from a page or browser cache can carry a nonce that has expired or belongs to another session.
+     * Such a request continues in mode 'cached' only when it is anonymous, same-origin, and vouched for by a signed
+     * claim of an ordinary core placement: the claim posted with a send (checked here), or the claim stored with the
+     * newest active code for a verification (checked in ajax_otp_verify()). Everything after the gate is unchanged.
+     * Every refusal here ends the request before any token, throttle, rate-limit or mail work.
+     *
+     * @param string $method 'magic_link' | 'otp_email'.
+     * @param bool   $send   True for a send (the posted claim is required), false for an OTP verification.
+     * @return array{mode:string,trust?:array} Mode 'nonce', or 'cached' (with the verified claim for a send).
+     */
+    private static function public_request_gate( string $method, bool $send ): array {
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- read only to choose how the nonce is checked.
+        $posted_context = isset( $_POST['context'] ) && is_string( $_POST['context'] ) ? strtolower( trim( sanitize_text_field( wp_unslash( $_POST['context'] ) ) ) ) : '';
+        // The administrator's test email: a valid nonce (else the original -1/403) and manage_options, whether or not
+        // the method is enabled. Anyone else is refused here, before any token, throttle or mail work.
+        if ( 'admin-test' === $posted_context ) {
+            check_ajax_referer( 'ventraconnect_sl_auth', 'nonce' );
+            if ( ! current_user_can( 'manage_options' ) ) {
+                wp_send_json_error(
+                    [
+                        'code'    => 'forbidden',
+                        'message' => __( 'You do not have permission to perform this action.', 'ventraconnect-social-login' ),
+                    ],
+                    403
+                );
+            }
+            return [ 'mode' => 'nonce' ];
+        }
+        if ( false !== check_ajax_referer( 'ventraconnect_sl_auth', 'nonce', false ) ) {
+            return [ 'mode' => 'nonce' ];
+        }
+
+        // A signed-in visitor shown a cached signed-out page: never sign in again or send anything.
+        if ( is_user_logged_in() ) {
+            wp_send_json_error(
+                [
+                    'code'    => 'already_signed_in',
+                    'message' => __( 'You\'re already signed in. Reload the page to continue.', 'ventraconnect-social-login' ),
+                ],
+                403
+            );
+        }
+        if ( ! self::cached_page_compat_enabled() || ! self::is_same_origin_request() ) {
+            self::reject_stale_page();
+        }
+        if ( ! $send ) {
+            return [ 'mode' => 'cached' ];
+        }
+        $trust = \VentraConnect\SocialLogin\Trusted_Context::from_cached_request( $method, $posted_context );
+        if ( ! self::is_cached_page_trust( $trust ) ) {
+            self::reject_stale_page();
+        }
+        return [
+            'mode'  => 'cached',
+            'trust' => $trust,
+        ];
+    }
+
+    /**
+     * Whether a Trusted_Context result may stand in for a nonce: verified, unscoped, and an ordinary core placement.
+     */
+    private static function is_cached_page_trust( array $trust ): bool {
+        $context = isset( $trust['context'] ) ? (string) $trust['context'] : '';
+        return 'verified' === ( $trust['status'] ?? '' )
+            && '' === ( $trust['scope'] ?? '' )
+            && in_array( $context, self::CACHED_PAGE_CONTEXTS, true )
+            && ! is_pro_integration_context( $context );
+    }
+
+    /**
+     * Emergency switch for the cached-page compatibility path. Return false to require a valid nonce again:
+     * add_filter( 'ventraconnect_sl_cached_page_compat', '__return_false' );
+     */
+    private static function cached_page_compat_enabled(): bool {
+        return (bool) apply_filters( 'ventraconnect_sl_cached_page_compat', true );
+    }
+
+    /**
+     * Strict same-origin provenance, decided only by headers the browser sets and page scripts cannot.
+     *
+     * Sec-Fetch-Site, when sent, must be exactly 'same-origin'. Origin, when sent, must exactly match the scheme,
+     * host and port of this site's home, site or admin URL (no Referer fallback, never the Host header). At least one
+     * of the two must be present. Contradictory values are refused.
+     */
+    private static function is_same_origin_request(): bool {
+        // phpcs:disable WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- compared against fixed values only.
+        $fetch_site = isset( $_SERVER['HTTP_SEC_FETCH_SITE'] ) ? strtolower( trim( (string) $_SERVER['HTTP_SEC_FETCH_SITE'] ) ) : '';
+        $origin     = isset( $_SERVER['HTTP_ORIGIN'] ) ? trim( (string) $_SERVER['HTTP_ORIGIN'] ) : '';
+        // phpcs:enable WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+        if ( '' !== $fetch_site && 'same-origin' !== $fetch_site ) {
+            return false;
+        }
+        if ( '' === $origin ) {
+            return 'same-origin' === $fetch_site;
+        }
+        $given = self::url_origin( $origin, true );
+        if ( '' === $given ) {
+            return false;
+        }
+        foreach ( [ home_url( '/' ), site_url( '/' ), admin_url( '/' ) ] as $url ) {
+            if ( $given === self::url_origin( $url, false ) ) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Normalized "scheme://host[:port]" of a URL ('' when it is not an http(s) origin).
+     *
+     * @param bool $bare Require a bare origin (an Origin header carries no path, query or credentials).
+     */
+    private static function url_origin( string $url, bool $bare ): string {
+        $parts = wp_parse_url( $url );
+        if ( ! is_array( $parts ) || empty( $parts['scheme'] ) || empty( $parts['host'] ) ) {
+            return '';
+        }
+        if ( $bare && ( isset( $parts['path'] ) || isset( $parts['query'] ) || isset( $parts['fragment'] ) || isset( $parts['user'] ) || isset( $parts['pass'] ) ) ) {
+            return '';
+        }
+        $scheme = strtolower( $parts['scheme'] );
+        if ( ! in_array( $scheme, [ 'http', 'https' ], true ) ) {
+            return '';
+        }
+        $port = isset( $parts['port'] ) ? (int) $parts['port'] : 0;
+        if ( ( 'http' === $scheme && 80 === $port ) || ( 'https' === $scheme && 443 === $port ) ) {
+            $port = 0;
+        }
+        return $scheme . '://' . strtolower( $parts['host'] ) . ( $port ? ':' . $port : '' );
+    }
+
+    /**
+     * Refusal for a request whose nonce failed and that cannot use the cached-page compatibility path.
+     * The same message as an expired page claim, so it reads the same in every frontend version.
+     */
+    private static function reject_stale_page(): void {
+        wp_send_json_error(
+            [
+                'code'    => 'page_expired',
+                'message' => __( 'This page has expired. Please reload the page and try again.', 'ventraconnect-social-login' ),
+            ],
+            403
+        );
     }
 
     /**

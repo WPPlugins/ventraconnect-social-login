@@ -2,9 +2,9 @@
 Contributors: fahdaslam, wpventra
 Tags: social login, passwordless login, magic link, email otp, passkeys
 Requires at least: 6.2
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.4.8
+Stable tag: 1.4.9
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -378,6 +378,10 @@ Each provider has its own Terms of Service and Privacy Policy. You are responsib
 
 == Changelog ==
 
+= 1.4.9 =
+* Fixed: Magic Link and Email OTP login failures caused by expired security tokens on cached pages.
+* Security: Improved permission checks for Magic Link and Email OTP test emails.
+
 = 1.4.8 =
 * Fixed: Improved Passkey registration and sign-in reliability across different WordPress timezone configurations.
 * Improved: Clearer Passkey authentication and error messages.
@@ -497,5 +501,5 @@ Each provider has its own Terms of Service and Privacy Policy. You are responsib
 
 == Upgrade Notice ==
 
-= 1.4.8 =
-Fixes Passkey sign-in on sites in timezones ahead of UTC and stops Magic Link and Email OTP from reporting success when an email cannot be sent. Compatible with VentraConnect Pro 1.4.4.
+= 1.4.9 =
+Fixed Magic Link and Email OTP login errors caused by expired security tokens on cached pages. Improved security checks for test emails. Compatible with VentraConnect Pro 1.4.4.

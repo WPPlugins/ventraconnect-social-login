@@ -37,6 +37,8 @@ final class Trusted_Context {
     const CLOCK_SKEW     = 300;
     const ISSUE_BUCKET   = HOUR_IN_SECONDS; // Stable output within the hour for cache validators.
     const MAX_CLAIM_LEN  = 1024;
+    // Cached-page compatibility only (see from_cached_request()): oldest original issue time still accepted.
+    const CACHED_PAGE_MAX_AGE = 35 * DAY_IN_SECONDS;
     const METHODS        = [ 'magic_link', 'otp_email' ];
 
     /**
@@ -142,8 +144,10 @@ final class Trusted_Context {
 
     /**
      * @param bool $enforce_expiry False only for claims stored with an already-issued token, which has its own expiry.
+     * @param int  $max_age        When > 0, the claim is 'expired' once its ORIGINAL issue time is older than this
+     *                             (cached-page compatibility; its own expiry is then not the limit).
      */
-    private static function check( string $claim, string $method, bool $enforce_expiry ): array {
+    private static function check( string $claim, string $method, bool $enforce_expiry, int $max_age = 0 ): array {
         $result = self::result( 'invalid', $claim );
         $now    = time();
 
@@ -201,6 +205,11 @@ final class Trusted_Context {
             $result['reason'] = 'expired';
             return $result;
         }
+        if ( $max_age > 0 && ( $now - $data['i'] ) > $max_age ) {
+            $result['status'] = 'expired';
+            $result['reason'] = 'max_age';
+            return $result;
+        }
 
         $result['status']  = 'verified';
         $result['reason']  = '';
@@ -232,6 +241,29 @@ final class Trusted_Context {
                 // A client that names one context and presents a claim for another is tampering.
                 return self::result( 'invalid', $raw, 'context_mismatch' );
             }
+        }
+        return $result;
+    }
+
+    /**
+     * Claim carried by a request from a cached page whose WordPress nonce no longer validates.
+     *
+     * Only for Token_Auth's cached-page compatibility path. Unlike from_request(): the claim and the posted
+     * context are both required and must match, and the claim is accepted until its ORIGINAL issue time is
+     * CACHED_PAGE_MAX_AGE old, so a page held by a long-lived page or browser cache can still be used. Nothing is
+     * renewed or re-issued. A missing claim is 'invalid' here, never 'absent'.
+     *
+     * @param string $posted_context The plain 'context' field the client sent.
+     */
+    public static function from_cached_request( string $method, string $posted_context ): array {
+        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- this IS the substitute for the nonce; the claim is authenticated by its own signature.
+        $raw = isset( $_POST[ self::REQUEST_PARAM ] ) && is_string( $_POST[ self::REQUEST_PARAM ] ) ? trim( wp_unslash( $_POST[ self::REQUEST_PARAM ] ) ) : '';
+        if ( '' === $raw ) {
+            return self::result( 'invalid', '', 'missing' );
+        }
+        $result = self::check( $raw, $method, false, self::CACHED_PAGE_MAX_AGE );
+        if ( 'verified' === $result['status'] && strtolower( trim( $posted_context ) ) !== $result['context'] ) {
+            return self::result( 'invalid', $raw, 'context_mismatch' );
         }
         return $result;
     }

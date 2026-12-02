@@ -5504,8 +5504,8 @@ class FieldsRenderer {
 		if ( 'pro' === $state ) {
 			echo '<p class="description">' . esc_html(
 				'magic_link' === $slug
-					? __( 'Add this shortcode to a page, an Elementor Shortcode widget or an Elementor popup to show the Magic Link form inline. It uses the settings on this screen.', 'ventraconnect-social-login' )
-					: __( 'Add this shortcode to a page, an Elementor Shortcode widget or an Elementor popup to show the Email OTP form inline. It uses the settings on this screen.', 'ventraconnect-social-login' )
+					? __( 'Add this shortcode to any WordPress page, post, widget or other shortcode-supported area to display the Magic Link form inline. It uses the settings configured on this screen.', 'ventraconnect-social-login' )
+					: __( 'Add this shortcode to any WordPress page, post, widget or other shortcode-supported area to display the Email OTP form inline. It uses the settings configured on this screen.', 'ventraconnect-social-login' )
 			) . '</p>';
 			echo '<div class="wsc-row" style="margin-top:6px;"><code id="' . esc_attr( $code_id ) . '">[' . esc_html( $shortcode ) . ']</code> <button type="button" class="button wsc-copy" data-copy="#' . esc_attr( $code_id ) . '" data-label="' . esc_attr__( 'Copy', 'ventraconnect-social-login' ) . '" data-copied-label="' . esc_attr__( 'Copied', 'ventraconnect-social-login' ) . '">' . esc_html__( 'Copy', 'ventraconnect-social-login' ) . '</button></div>';
 			echo '<p class="wsc-small" style="margin:6px 0 0;"><a href="' . esc_url( $docs_url ) . '" target="_blank" rel="noopener">' . esc_html__( 'Inline forms guide', 'ventraconnect-social-login' ) . '</a></p>';
@@ -5515,8 +5515,8 @@ class FieldsRenderer {
 		} else {
 			echo '<p class="description">' . esc_html(
 				'magic_link' === $slug
-					? __( 'VentraConnect Pro adds an inline Magic Link form for WordPress pages, Elementor layouts and Elementor popups, so visitors can request a link right where the form appears. It uses the settings on this screen.', 'ventraconnect-social-login' )
-					: __( 'VentraConnect Pro adds an inline Email OTP form for WordPress pages, Elementor layouts and Elementor popups, so visitors can request and enter a code right where the form appears. It uses the settings on this screen.', 'ventraconnect-social-login' )
+					? __( 'VentraConnect Pro adds an inline Magic Link form that you can place anywhere WordPress supports shortcodes, including pages, posts, widgets and compatible page builders. Visitors can request their sign-in link directly from the form. It uses the settings on this screen.', 'ventraconnect-social-login' )
+					: __( 'VentraConnect Pro adds an inline Email OTP form that you can place anywhere WordPress supports shortcodes, including pages, posts, widgets and compatible page builders. Visitors can request and enter their code directly within the form. It uses the settings on this screen.', 'ventraconnect-social-login' )
 			) . '</p>';
 			echo '<p class="wsc-small" style="margin:6px 0 0;"><a href="' . esc_url( $docs_url ) . '" target="_blank" rel="noopener">' . esc_html__( 'Learn about inline forms', 'ventraconnect-social-login' ) . '</a> &middot; <a href="' . esc_url( \VentraConnect\SocialLogin\Pro_Gates::upsell_link( 'inline_forms' ) ) . '" target="_blank" rel="noopener">' . esc_html__( 'Upgrade to Pro', 'ventraconnect-social-login' ) . '</a></p>';
 		}
