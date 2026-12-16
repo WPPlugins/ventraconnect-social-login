@@ -4,7 +4,7 @@
  * Description:  Social login & passwordless login with Passkeys, Magic Link and Email OTP, plus Guardrails to control spam registrations.
  * Author: Fahad Aslam
  * Author URI: https://wpventra.com
- * Version: 1.4.9
+ * Version: 1.4.10
  * Requires at least: 6.2
  * Requires PHP: 7.4
  * Text Domain: ventraconnect-social-login
@@ -29,7 +29,7 @@ add_filter(
 
 // Core constants.
 if ( ! defined( 'VENTRACONNECT_SL_VERSION' ) ) {
-    define( 'VENTRACONNECT_SL_VERSION', '1.4.9' );
+    define( 'VENTRACONNECT_SL_VERSION', '1.4.10' );
 }
 if ( ! defined( 'VENTRACONNECT_SL_OTP_SECURITY_MIGRATION' ) ) {
     define( 'VENTRACONNECT_SL_OTP_SECURITY_MIGRATION', '2026_06_24_otp_hmac_v1' );
@@ -721,11 +721,20 @@ add_action(
         /**
          * Allow the Pro add-on to register additional frontend modules.
          *
+         * Fires on init (priority 0), not plugins_loaded: Pro modules build translated defaults when constructed,
+         * and translations must not load before init. The modules only register render-time hooks.
+         *
          * @since 1.2.0
          *
          * @param \VentraConnect\SocialLogin\Buttons $buttons
          */
-        do_action( 'ventraconnect_sl_pro_register_frontend_modules', $buttons );
+        add_action(
+            'init',
+            static function () use ( $buttons ) {
+                do_action( 'ventraconnect_sl_pro_register_frontend_modules', $buttons );
+            },
+            0
+        );
 
         /**
          * Provide a hook for the Pro add-on to boot deeper integrations.

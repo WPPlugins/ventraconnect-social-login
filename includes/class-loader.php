@@ -23,9 +23,9 @@ spl_autoload_register( function ( $class ) {
         if ( $rel === 'providers/abstract_provider' ) {
             $path = $base . 'includes/providers/abstract-provider.php';
         } else {
-            $path = $base . 'includes/' . $rel . '.php';
-            $path = str_replace( '/providers/', '/providers/class-provider-', $path );
-            $path = str_replace( '_', '-', $path );
+            // Rewrite only the class-relative part: the installation path may itself contain '_' or '/providers/'.
+            $file = str_replace( '/providers/', '/providers/class-provider-', '/' . $rel );
+            $path = $base . 'includes' . str_replace( '_', '-', $file ) . '.php';
         }
     } elseif ( false !== strpos( $rel, 'integrations/' ) ) {
         $slug = basename( $rel );

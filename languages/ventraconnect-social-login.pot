@@ -2,7 +2,7 @@
 # This file is distributed under the GPLv2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Social Login, Passkeys, Magic Link & Email OTP – Passwordless Login by VentraConnect 1.4.9\n"
+"Project-Id-Version: Social Login, Passkeys, Magic Link & Email OTP – Passwordless Login by VentraConnect 1.4.10\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/ventraconnect-social-login\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
